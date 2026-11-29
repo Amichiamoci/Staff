@@ -56,7 +56,7 @@ jobs:
           MYSQL_HOST: ${{ secrets.DB_ADDRESS }}
           MYSQL_USER: ${{ secrets.DB_USER }}
           MYSQL_PASSWORD: ${{ secrets.DB_PASSWORD }}
-          MYSQL_DB: ${{ secrets.DB_MASTER_DATABASE }}
+          MYSQL_DATABASE: ${{ secrets.DB_MASTER_DATABASE }}
           RECAPTCHA_PUBLIC_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
           RECAPTCHA_SECRET_KEY: ${{ secrets.RECAPTCHA_SECRET }}
           MAIL_OUTPUT_ADDRESS: ${{ secrets.SMTP_USER }}
@@ -73,7 +73,7 @@ jobs:
           import os
 
           keys = (
-              "MYSQL_HOST", "MYSQL_USER", "MYSQL_PASSWORD", "MYSQL_DB",
+              "MYSQL_HOST", "MYSQL_USER", "MYSQL_PASSWORD", "MYSQL_DATABASE",
               "RECAPTCHA_PUBLIC_KEY", "RECAPTCHA_SECRET_KEY", "MAIL_OUTPUT_ADDRESS",
               "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD",
               "CODICE_COMITATO_CSI", "CODICE_SOCIETA_CSI",

@@ -202,33 +202,21 @@ extends Controller
     #[RequireLogin(requireAdmin: true)]
     public function settings(
         ?string $csrf_token = null,
-        ?string $subscriptions_enabled = null,
-        ?string $teams_enabled = null,
-        ?string $tournaments_enabled = null,
-        ?string $api_enabled = null,
-        ?string $email_tracking_enabled = null,
+        ?string $name = null,
+        ?string $enabled = null,
     ): StatusCode {
         if ($this->IsPost()) {
             if (!$this->ValidAccountToken($csrf_token)
-                || !in_array($subscriptions_enabled, [null, '1'], true)
-                || !in_array($teams_enabled, [null, '1'], true)
-                || !in_array($tournaments_enabled, [null, '1'], true)
-                || !in_array($api_enabled, [null, '1'], true)
-                || !in_array($email_tracking_enabled, [null, '1'], true)
+                || !array_key_exists($name ?? '', Settings::Read($this->DB))
+                || !in_array($enabled, ['0', '1'], true)
             ) {
                 return $this->BadRequest();
             }
 
-            Settings::Save(
-                $this->DB,
-                $subscriptions_enabled === '1',
-                $teams_enabled === '1',
-                $tournaments_enabled === '1',
-                $api_enabled === '1',
-                $email_tracking_enabled === '1',
-            );
-
-            return $this->RedirectWithStatus($this->PathPrefix . '/settings', StatusCode::SeeOther);
+            Settings::Save($this->DB, $name, $enabled === '1');
+            return $this->Json(object: [
+                'saved' => true,
+            ]);
         }
 
         $phpInfo = '';

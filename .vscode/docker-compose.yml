@@ -14,12 +14,10 @@ services:
     environment:
       - MYSQL_USER=root
       - MYSQL_PASSWORD=root
-      - MYSQL_DB=amichiamoci
+      - MYSQL_DATABASE=amichiamoci
       - MYSQL_HOST=mariadb
       - ADMIN_USERNAME=admin
       - ADMIN_PASSWORD=changeme
-      - CRON_ENABLE_HTTP=1
-      - ENABLE_API=1
     env_file:
       - ../.env
     volumes:

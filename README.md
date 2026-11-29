@@ -189,7 +189,7 @@ mariadb --host=127.0.0.1 --user=utente_test --password < /tmp/portale-mock.sql
 ```
 
 Lo script genera un nuovo database `amichiamoci` e stampa nel terminale il nome del database e le credenziali di prova.
-Per scegliere un altro nome, passalo come argomento allo script e usa lo stesso valore per `MYSQL_DB` nel portale di test.
+Per scegliere un altro nome, passalo come argomento allo script e usa lo stesso valore per `MYSQL_DATABASE` nel portale di test.
 
 ## 🔐 Variabili d’ambiente
 
@@ -207,7 +207,7 @@ Conserva credenziali e chiavi in un gestore di segreti o in un file protetto.
 | `MYSQL_PORT` | Porta MariaDB, predefinita `3306`. |
 | `MYSQL_USER` | Utente MariaDB, predefinito `amichiamoci`. |
 | `MYSQL_PASSWORD` | Password dell’utente MariaDB. |
-| `MYSQL_DB` | Nome del database del portale. |
+| `MYSQL_DATABASE` | Nome del database del portale. |
 | `ADMIN_USERNAME` | Nome utente del primo amministratore, usato durante l’inizializzazione. |
 | `ADMIN_PASSWORD` | Password del primo amministratore, usata durante l’inizializzazione. |
 
@@ -224,6 +224,13 @@ Conserva credenziali e chiavi in un gestore di segreti o in un file protetto.
 | `LOG_ROTATING_MAX_FILES` | Numero di file giornalieri da conservare per il log delle richieste, predefinito `14`. |
 
 Gli errori interni sono registrati in `data/log/errors.log` e nel log PHP, che in Docker è visibile anche nell’output del container.
+
+### Configurazione generale
+
+Le modifiche agli interruttori in **Configurazione generale** vengono salvate singolarmente e automaticamente.
+Lo switch cron HTTP è disattivato per impostazione predefinita.
+Quando attivo, consente l’esecuzione di `script/cron.php` via HTTP senza autenticazione, se il server web espone quel percorso.
+Il cron è disponibile anche da CLI.
 
 ### 📧 Posta elettronica
 

@@ -359,9 +359,10 @@ INSERT INTO `settings` (`name`, `enabled`)
 VALUES
   ('subscriptions_enabled', TRUE),
   ('teams_enabled', TRUE),
-  ('tournaments_enabled', FALSE),
-  ('api_enabled', FALSE),
-  ('email_tracking_enabled', TRUE)
+  ('tournaments_enabled', TRUE),
+  ('api_enabled', TRUE),
+  ('email_tracking_enabled', FALSE),
+  ('cron_enable_http', FALSE)
 ON DUPLICATE KEY UPDATE `name` =
 VALUES(`name`);
 

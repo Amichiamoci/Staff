@@ -70,7 +70,7 @@ $db_host =      Security::LoadEnvironmentOrFromFile(var: 'MYSQL_HOST', default: 
 $db_port = (int)Security::LoadEnvironmentOrFromFile(var: 'MYSQL_PORT', default: '3306');
 $db_user =      Security::LoadEnvironmentOrFromFile(var: 'MYSQL_USER', default: 'amichiamoci');
 $db_password =  Security::LoadEnvironmentOrFromFile(var: 'MYSQL_PASSWORD');
-$db_name =      Security::LoadEnvironmentOrFromFile(var: 'MYSQL_DB');
+$db_name =      Security::LoadEnvironmentOrFromFile(var: 'MYSQL_DATABASE', default: 'amichiamoci');
 
 try {
     $connection = new \mysqli(

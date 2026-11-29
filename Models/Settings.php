@@ -18,24 +18,19 @@ final class Settings
             'teams_enabled' => (bool)($flags['teams_enabled']),
             'tournaments_enabled' => (bool)($flags['tournaments_enabled'] ?? false),
             'api_enabled' => (bool)($flags['api_enabled'] ?? false),
+            'cron_enable_http' => (bool)($flags['cron_enable_http'] ?? false),
             'email_tracking_enabled' => (bool)($flags['email_tracking_enabled'] ?? true),
         ];
     }
 
-    /** Saves the feature flags in one statement. */
-    public static function Save(
-        mysqli $connection,
-        bool $subscriptionsEnabled,
-        bool $teamsEnabled,
-        bool $tournamentsEnabled,
-        bool $apiEnabled,
-        bool $emailTrackingEnabled,
-    ): void {
+    /** Updates one existing feature flag without changing other settings. */
+    public static function Save(mysqli $connection, string $name, bool $enabled): void
+    {
         $connection->execute_query(
-            "INSERT INTO `settings` (`name`, `enabled`)
-             VALUES ('subscriptions_enabled', ?), ('teams_enabled', ?), ('tournaments_enabled', ?), ('api_enabled', ?), ('email_tracking_enabled', ?)
-            ON DUPLICATE KEY UPDATE `enabled` = VALUES(`enabled`)",
-            [(int)$subscriptionsEnabled, (int)$teamsEnabled, (int)$tournamentsEnabled, (int)$apiEnabled, (int)$emailTrackingEnabled],
+            'UPDATE `settings`
+            SET `enabled` = ?
+            WHERE `name` = ?',
+            [(int)$enabled, $name],
         );
     }
 }

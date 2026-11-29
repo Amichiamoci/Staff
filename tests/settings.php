@@ -69,7 +69,7 @@ foreach ([
     'capture@example.invalid', 'Attivo', '/file/list', 'name="tournaments_enabled"',
     'name="api_enabled"', 'name="email_tracking_enabled"', 'Reverse proxy HTTPS', 'Cookie sicuri non forzati',
     'id="open-php-info"', 'id="php-info-dialog"', 'sandbox', 'PHP Version',
-    'id="cron-list"', 'id="email_duplicates-list"',
+    'name="cron_enable_http"', 'id="settings-status"', 'id="cron-list"', 'id="email_duplicates-list"',
 ] as $expected) {
     if (!str_contains($html, $expected)) {
         throw new RuntimeException('The settings page omitted system information.');
@@ -78,16 +78,21 @@ foreach ([
 if (str_contains($html, 'synthetic-private-setting') || str_contains($html, 'synthetic-private-header')) {
     throw new RuntimeException('The PHP report exposed environment or request data.');
 }
+if (str_contains($html, 'Salva configurazione')) {
+    throw new RuntimeException('Settings still require a bulk save.');
+}
 if (str_contains($html, '/api/admin')) {
     throw new RuntimeException('The API token manager was shown while the API was disabled.');
 }
 $dispatch($admin, '/settings', StatusCode::BadRequest, [
     'csrf_token' => $_SESSION['account_csrf_token'],
-    'api_enabled' => 'invalid',
+    'name' => 'api_enabled',
+    'enabled' => 'invalid',
 ]);
 $dispatch($admin, '/settings', StatusCode::BadRequest, [
     'csrf_token' => $_SESSION['account_csrf_token'],
-    'email_tracking_enabled' => 'invalid',
+    'name' => 'unknown',
+    'enabled' => '1',
 ]);
 $dispatch($admin, '/settings', StatusCode::BadRequest, ['csrf_token' => 'invalid']);
 if (Settings::Read($db) !== [
@@ -95,11 +100,35 @@ if (Settings::Read($db) !== [
     'teams_enabled' => true,
     'tournaments_enabled' => false,
     'api_enabled' => false,
+    'cron_enable_http' => false,
     'email_tracking_enabled' => true,
 ]) {
     throw new RuntimeException('Feature defaults changed after an invalid submission.');
 }
-$dispatch($admin, '/settings', StatusCode::SeeOther, ['csrf_token' => $_SESSION['account_csrf_token']]);
+$applySchema();
+$update = static function (string $name, bool $enabled) use ($dispatch, $admin): void {
+    $response = $dispatch($admin, '/settings', StatusCode::Ok, [
+        'csrf_token' => $_SESSION['account_csrf_token'],
+        'name' => $name,
+        'enabled' => $enabled ? '1' : '0',
+    ]);
+    if (json_decode($response, true) !== [
+        'saved' => true,
+    ]) {
+        throw new RuntimeException('A single setting update did not return confirmation.');
+    }
+};
+$before = Settings::Read($db);
+$update('cron_enable_http', true);
+$after = Settings::Read($db);
+$before['cron_enable_http'] = true;
+if ($after !== $before) {
+    throw new RuntimeException('Updating one setting changed other flags.');
+}
+$update('cron_enable_http', false);
+foreach (array_keys(Settings::Read($db)) as $name) {
+    $update($name, false);
+}
 $applySchema();
 if (Settings::Read($db)['email_tracking_enabled']) {
     throw new RuntimeException('The administrator could not disable tracking for new email.');
@@ -174,19 +203,17 @@ try {
     $db->query('DROP PROCEDURE SingolaIscrizione');
 }
 
-$dispatch($admin, '/settings', StatusCode::SeeOther, [
-    'csrf_token' => $_SESSION['account_csrf_token'],
-    'subscriptions_enabled' => '1',
-    'teams_enabled' => '1',
-    'tournaments_enabled' => '1',
-    'api_enabled' => '1',
-    'email_tracking_enabled' => '1',
-]);
+foreach (array_keys(Settings::Read($db)) as $name) {
+    if ($name !== 'cron_enable_http') {
+        $update($name, true);
+    }
+}
 if (Settings::Read($db) !== [
     'subscriptions_enabled' => true,
     'teams_enabled' => true,
     'tournaments_enabled' => true,
     'api_enabled' => true,
+    'cron_enable_http' => false,
     'email_tracking_enabled' => true,
 ]) {
     throw new RuntimeException('The feature flags could not be re-enabled.');
@@ -214,12 +241,7 @@ $dispatch($staffUser, '/sport/tournament_create', StatusCode::BadRequest, [
     'edition' => '1', 'sport' => '1', 'type' => '1', 'name' => 'Fixture',
 ]);
 
-$dispatch($admin, '/settings', StatusCode::SeeOther, [
-    'csrf_token' => $_SESSION['account_csrf_token'],
-    'subscriptions_enabled' => '1',
-    'teams_enabled' => '1',
-    'tournaments_enabled' => '1',
-]);
+$update('api_enabled', false);
 if (Settings::Read($db)['api_enabled']) {
     throw new RuntimeException('The API could not be disabled again.');
 }

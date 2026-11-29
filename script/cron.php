@@ -1,13 +1,13 @@
 <?php
 
-if (PHP_SAPI !== 'cli') {
-    http_response_code(404);
-    exit;
-}
-
 $_SERVER['DOCUMENT_ROOT'] = dirname(__DIR__);
 
 require_once dirname(path: __DIR__) . '/config.php';
+
+if (PHP_SAPI !== 'cli' && (!$connection || !\Amichiamoci\Models\Settings::Read($connection)['cron_enable_http'])) {
+    http_response_code(404);
+    exit;
+}
 
 use Amichiamoci\Utils\{Email, Security};
 use Amichiamoci\Models\Cron;

@@ -2,6 +2,9 @@
 
 - Use the PHP and Composer versions documented in the README.
   Update `composer.lock` alongside changes to dependency requirements.
+- Use `MYSQL_DATABASE` (or `MYSQL_DATABASE_FILE`) for the database name in configuration, scripts, and test environments.
+- Store administrator feature switches in `settings`, including `cron_enable_http` (default `false`).
+  Save each switch asynchronously with an individual validated, CSRF-protected request and a parameterized SQL `UPDATE`.
 - Keep controllers responsible for HTTP handling, models for database access, and views for escaped output.
   Verify route, form and JavaScript callers together when changing a request.
 - Declare concrete controller action parameter types and choose defaults that reflect optional inputs.

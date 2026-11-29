@@ -23,7 +23,7 @@ function rebuild_db(): void {
     $port = (int)Security::LoadEnvironmentOrFromFile(var: 'MYSQL_PORT', default: '3306');
     $user =      Security::LoadEnvironmentOrFromFile(var: 'MYSQL_USER', default: 'amichiamoci');
     $pass =      Security::LoadEnvironmentOrFromFile(var: 'MYSQL_PASSWORD');
-    $name =      Security::LoadEnvironmentOrFromFile(var: 'MYSQL_DB');
+    $name =      Security::LoadEnvironmentOrFromFile(var: 'MYSQL_DATABASE');
 
     echo "Rebuilding db..." . PHP_EOL;
 

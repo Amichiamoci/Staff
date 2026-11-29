@@ -10,6 +10,7 @@ assert(isset($recaptcha_enabled) && is_bool($recaptcha_enabled));
 assert(isset($api_enabled) && is_bool($api_enabled));
 assert(isset($email_tracking_enabled) && is_bool($email_tracking_enabled));
 assert(isset($session_cookie_secure) && is_bool($session_cookie_secure));
+assert(isset($cron_enable_http) && is_bool($cron_enable_http));
 assert(isset($php_info) && is_string($php_info));
 ?>
 <header class="bg-primary-subtle text-primary-emphasis rounded-4 p-4 mb-4">
@@ -27,6 +28,8 @@ assert(isset($php_info) && is_string($php_info));
 <div class="row g-4 align-items-start">
     <div class="col-12 col-lg-7">
         <form
+            aria-label="Configurazione funzionalità"
+            id="settings-form"
             class="card shadow-sm"
             method="post"
             action="<?= $P ?>/settings"
@@ -57,6 +60,11 @@ assert(isset($php_info) && is_string($php_info));
                             'Consenti la creazione e la modifica dei tornei',
                             'Gli staffisti possono anche aggiungere o rimuovere squadre e generare il calendario.',
                             $tournaments_enabled,
+                        ],
+                        'cron_enable_http' => [
+                            'Consenti esecuzione cron via HTTP',
+                            'Consente di avviare script/cron.php tramite HTTP senza autenticazione.',
+                            $cron_enable_http,
                         ],
                         'api_enabled' => [
                             'Abilita API',
@@ -101,19 +109,11 @@ assert(isset($php_info) && is_string($php_info));
                     <?php } ?>
                 </div>
             </fieldset>
-            <div class="card-footer bg-body-tertiary px-4 py-3">
-                <button
-                    type="submit"
-                    class="btn btn-primary"
-                    title="Salva la configurazione"
-                >
-                    <i
-                        class="bi bi-check-lg me-1"
-                        aria-hidden="true"
-                    ></i>
-                    Salva configurazione
-                </button>
-            </div>
+            <p  class="px-4 pb-3 mb-0 small"
+                id="settings-status"
+                role="status"
+                aria-live="polite"
+            >Le modifiche vengono salvate automaticamente.</p>
         </form>
     </div>
 
@@ -244,6 +244,32 @@ assert(isset($php_info) && is_string($php_info));
 </dialog>
 
 <script>
+    $(() => {
+        const settingsForm = $('#settings-form');
+        settingsForm.on('submit', (event) => event.preventDefault());
+        settingsForm.find(':checkbox').on('change', function () {
+            if (!settingsForm.valid()) return;
+            const control = $(this);
+            const enabled = control.prop('checked');
+            control.prop('disabled', true);
+            $('#settings-status').text('Salvataggio in corso…');
+            $.ajax({
+                url: settingsForm.attr('action'),
+                method: 'POST',
+                dataType: 'json',
+                data: {
+                    csrf_token: settingsForm.find('[name="csrf_token"]').val(),
+                    name: control.attr('name'),
+                    enabled: enabled ? '1' : '0',
+                },
+            }).done(() => {
+                $('#settings-status').text('Modifica salvata.');
+            }).fail(() => {
+                control.prop('checked', !enabled);
+                $('#settings-status').text('Salvataggio non riuscito. Riprova.');
+            }).always(() => control.prop('disabled', false));
+        });
+    });
     $('#open-php-info').on('click', () => {
         $('#php-info-dialog')[0].showModal();
     });
