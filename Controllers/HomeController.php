@@ -9,6 +9,8 @@ use Richie314\SimpleMvc\Utils\Cookie;
 use Amichiamoci\Models\{
     Anagrafica,
     AnagraficaConIscrizione,
+    Commissione,
+    Message,
     Cron,
     DashboardStatistics,
     Edizione,
@@ -199,6 +201,91 @@ extends Controller
         ));
     }
     
+    #[RequireLogin(requireAdmin: true)]
+    public function parrocchie(
+        ?int $id = null,
+        ?string $nome = null,
+        ?string $indirizzo = null,
+        ?string $website = null,
+        ?string $operation = null,
+        ?string $csrf_token = null,
+    ): StatusCode {
+        return $this->ManageDirectory(Parrocchia::class, 'parrocchie', 'Parrocchie', $id, $nome, $operation, $csrf_token, $indirizzo, $website);
+    }
+
+    #[RequireLogin(requireAdmin: true)]
+    public function commissioni(
+        ?int $id = null,
+        ?string $nome = null,
+        ?string $operation = null,
+        ?string $csrf_token = null,
+    ): StatusCode {
+        return $this->ManageDirectory(Commissione::class, 'commissioni', 'Commissioni', $id, $nome, $operation, $csrf_token);
+    }
+
+    private function ManageDirectory(
+        string $model,
+        string $path,
+        string $title,
+        ?int $id,
+        ?string $nome,
+        ?string $operation,
+        ?string $csrfToken,
+        ?string $indirizzo = null,
+        ?string $website = null,
+    ): StatusCode {
+        if ($id !== null && $id <= 0) {
+            return $this->BadRequest();
+        }
+        $entry = $id === null ? null : $model::ById($this->DB, $id);
+        if ($id !== null && $entry === null) {
+            return $this->NotFound();
+        }
+        if ($this->IsPost()) {
+            if (!$this->ValidAccountToken($csrfToken) || !in_array($operation, ['save', 'delete'], true)) {
+                return $this->BadRequest();
+            }
+            if ($operation === 'delete') {
+                if ($id === null) {
+                    return $this->BadRequest();
+                }
+                $deleted = $model::Delete($this->DB, $id);
+                $this->Message($deleted
+                    ? Message::Success('Elemento eliminato.')
+                    : Message::Warn('Impossibile eliminare: elemento ancora utilizzato.'));
+            } else {
+                $nome = trim($nome ?? '');
+                $indirizzo = trim($indirizzo ?? '');
+                $website = trim($website ?? '');
+                if ($nome === '' || mb_strlen($nome) > 256 || mb_strlen($indirizzo) > 256 || mb_strlen($website) > 128
+                    || ($website !== '' && (!filter_var($website, FILTER_VALIDATE_URL)
+                        || !in_array(strtolower(parse_url($website, PHP_URL_SCHEME) ?? ''), ['http', 'https'], true)))
+                ) {
+                    return $this->BadRequest();
+                }
+                if ($model === Parrocchia::class) {
+                    Parrocchia::SaveDetails($this->DB, $id, $nome, $indirizzo === '' ? null : $indirizzo, $website === '' ? null : $website);
+                } else {
+                    $model::SaveName($this->DB, $id, $nome);
+                }
+                $this->Message(Message::Success('Elemento salvato.'));
+            }
+            return $this->RedirectWithStatus($this->PathPrefix . '/' . $path, StatusCode::SeeOther);
+        }
+        return $this->Render(
+            view: 'Home/directory',
+            title: $title,
+            data: [
+                'entries' => $model::All($this->DB),
+                'entry' => $entry,
+                'directory_path' => $path,
+                'directory_title' => $title,
+                'is_parish' => $model === Parrocchia::class,
+                'csrf_token' => $this->AccountToken(),
+            ],
+        );
+    }
+
     #[RequireLogin(requireAdmin: true)]
     public function settings(
         ?string $csrf_token = null,

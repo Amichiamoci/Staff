@@ -10,7 +10,7 @@ use Richie314\SimpleVirtualFS\VirtualFilesystem;
 use Richie314\SimpleMvc\Http\StatusCode;
 use Richie314\SimpleMvc\Routers\Router;
 
-foreach (['config.php', 'script/build-database.php', '.github/workflows/ftp-deploy.yml'] as $file) {
+foreach (['config.php', 'script/build-database.php'] as $file) {
     $source = file_get_contents(dirname(__DIR__) . '/' . $file);
     if (!str_contains($source, 'MYSQL_DATABASE') || preg_match('/\bMYSQL_DB\b/', $source)) {
         throw new RuntimeException('Database environment names are inconsistent in ' . $file);

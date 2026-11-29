@@ -407,6 +407,19 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                                     Staff per il <?= date(format: "Y") ?>
                                 </a>
                             </li>
+                            <?php if ($user->Admin) { ?>
+                                <li>
+                                    <a  class="dropdown-item"
+                                        href="<?= $P ?>/commissioni"
+                                        title="Gestisci le commissioni"
+                                    >
+                                        <i  class="bi bi-sort-alpha-up me-2"
+                                            aria-hidden="true"
+                                        ></i>
+                                        Tutte le commissioni
+                                    </a>
+                                </li>
+                            <?php } ?>
                             <li>
                                 <hr class="dropdown-divider">
                             </li>
@@ -440,12 +453,25 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                                     href="<?= $P ?>/staff/church_leaderboard"
                                     title="Classifica parrocchiale"
                                 >
-                                    <i  class="bi bi-list-ol me-2"
+                                    <i  class="bi bi-sort-numeric-down me-2"
                                         aria-hidden="true"
                                     ></i>
                                     Classifica parrocchiale
                                 </a>
                             </li>
+                            <?php if ($user->Admin) { ?>
+                                <li>
+                                    <a  class="dropdown-item"
+                                        href="<?= $P ?>/parrocchie"
+                                        title="Gestisci le parrocchie"
+                                    >
+                                        <i  class="bi bi-buildings me-2"
+                                            aria-hidden="true"
+                                        ></i>
+                                        Tutte le parrocchie
+                                    </a>
+                                </li>
+                            <?php } ?>
                             <li>
                                 <hr class="dropdown-divider">
                             </li>

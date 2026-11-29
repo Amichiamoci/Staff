@@ -154,6 +154,8 @@ assert(isset($php_info) && is_string($php_info));
             <h2 class="card-header h5 bg-body-tertiary px-4 py-3">Strumenti di amministrazione</h2>
             <ul class="list-group list-group-flush">
                 <?php foreach ([
+                    ['/parrocchie', 'Parrocchie', 'Gestisci le parrocchie', 'bi-buildings'],
+                    ['/commissioni', 'Commissioni', 'Gestisci le commissioni', 'bi-people'],
                     ['/file/list', 'Sorgenti file', 'Sfoglia le sorgenti file', 'bi-folder2-open'],
                     ...($api_enabled ? [['/api/admin', 'Token API', 'Gestisci i token API', 'bi-key']] : []),
                 ] as [$path, $label, $title, $icon]) { ?>

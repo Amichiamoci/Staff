@@ -66,7 +66,7 @@ $dispatch = static function (
 $db->query("DELETE FROM settings WHERE name IN ('tournaments_enabled', 'api_enabled', 'email_tracking_enabled')");
 $html = $dispatch($admin, '/settings', StatusCode::Ok);
 foreach ([
-    'capture@example.invalid', 'Attivo', '/file/list', 'name="tournaments_enabled"',
+    'capture@example.invalid', 'Attivo', '/file/list', '/parrocchie', '/commissioni', 'name="tournaments_enabled"',
     'name="api_enabled"', 'name="email_tracking_enabled"', 'Reverse proxy HTTPS', 'Cookie sicuri non forzati',
     'id="open-php-info"', 'id="php-info-dialog"', 'sandbox', 'PHP Version',
     'name="cron_enable_http"', 'id="settings-status"', 'id="cron-list"', 'id="email_duplicates-list"',
