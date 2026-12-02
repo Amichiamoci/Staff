@@ -146,6 +146,39 @@ final class ExternalAssets
         );
     }
 
+    /** Loads the Snow editor and, when requested, its Markdown shortcuts and converters. */
+    public static function quill(bool $markdown = false): void
+    {
+        self::stylesheet(
+            url: 'https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css',
+            integrity: 'sha384-ecIckRi4QlKYya/FQUbBUjS4qp65jF/J87Guw5uzTbO1C1Jfa/6kYmd6dXUF6D7i',
+        );
+        self::script(
+            url: 'https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js',
+            integrity: 'sha384-utBUCeG4SYaCm4m7GQZYr8Hy8Fpy3V4KGjBZaf4WTKOcwhCYpt/0PfeEe3HNlwx8',
+            defer: true,
+        );
+        if (!$markdown) {
+            return;
+        }
+
+        self::script(
+            url: 'https://cdn.jsdelivr.net/npm/quilljs-markdown@1.2.0/dist/quilljs-markdown.js',
+            integrity: 'sha384-Gwb0guszzhAeyFznj9ZI3TrjLu+Vqm7Usa0UnW92Hw7itY50ubixEIzcYsEFkE9G',
+            defer: true,
+        );
+        self::script(
+            url: 'https://cdn.jsdelivr.net/npm/markdown-it@14.1.1/dist/markdown-it.min.js',
+            integrity: 'sha384-VjNpj0uWy3ya2VFiHXeS6MxjLjWGb1mSZTNAF0xfbZguX+9CXmTkYSmOxEyUWJ9S',
+            defer: true,
+        );
+        self::script(
+            url: 'https://cdn.jsdelivr.net/npm/turndown@7.2.2/dist/turndown.js',
+            integrity: 'sha384-y1uQowoOYeryxQzS1ggrU/3yu31Fcejfc70pzL+TsVoVINnG7UC6g7ch3kdvfiJF',
+            defer: true,
+        );
+    }
+
     public static function sheetJS()
     {
         self::script(

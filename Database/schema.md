@@ -10,6 +10,33 @@ The email history index is `email_sent (sent)`, alongside `email_recipient (reci
 
 ```mermaid
 erDiagram
+    api_token ||--o{ web_app_login : "token_id"
+    event {
+        int id PK
+        varchar(256) name UK
+    }
+    edition_event {
+        int event_id PK,FK
+        year edition_year PK,FK
+        int parish FK
+        datetime starts_at
+        text description
+        varchar(32) registration_label
+        boolean show_food_needs
+    }
+    event_registration {
+        int event_id PK,FK
+        year edition_year PK,FK
+        int person_id PK,FK
+        int attendees
+        text food_needs
+        timestamp(6) created_at
+    }
+    event ||--o{ edition_event : "event_id"
+    edition ||--o{ edition_event : "edition_year"
+    parish ||--o{ edition_event : "parish"
+    edition_event ||--o{ event_registration : "event_id,edition_year"
+    person ||--o{ event_registration : "person_id"
     document_type {
         int id PK
         varchar(64) label
@@ -178,7 +205,7 @@ erDiagram
         binary(32) session_hash PK
         timestamp(6) logged_at
         varchar(64) email
-        int token_id
+        int token_id FK
         varchar(45) ip_address
     }
     cron {
@@ -244,3 +271,4 @@ erDiagram
 | `api_token` | `key` | `key` | Yes |
 | `web_app_login` | `web_app_login_logged_at` | `logged_at` | No |
 | `web_app_login` | `web_app_login_email` | `email` | No |
+| `event` | `name` | `name` | Yes |

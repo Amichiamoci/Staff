@@ -2,17 +2,17 @@
 
 namespace Amichiamoci\Controllers;
 
-use Richie314\SimpleMvc\Controllers\Attributes\RequireLogin;
-
 use DomainException;
 use InvalidArgumentException;
 use Throwable;
 
+use Richie314\SimpleMvc\Controllers\Attributes\RequireLogin;
 use Richie314\SimpleMvc\Http\{Method, StatusCode};
 use Richie314\SimpleMvc\Utils\Security;
 
 use Amichiamoci\Api\{Participants, Login, Sport, System};
 use Amichiamoci\Models\Api\Token as ApiToken;
+use Amichiamoci\Models\Event;
 use Amichiamoci\Models\Message;
 
 class ApiController
@@ -117,10 +117,30 @@ extends Controller
         return $this->respond(Method::Get, null);
     }
 
-    public function event(): StatusCode
+    public function edition(): StatusCode
     {
         $system = new System($this->DB, $this->Files());
         return $this->respond(Method::Get, fn() => $system->details());
+    }
+
+    public function events(): StatusCode
+    {
+        return $this->respond(Method::Get, fn() => Event::Schedule($this->DB));
+    }
+
+    public function register_event(
+        ?string $session = null,
+        int|string|null $event_id = null,
+        int|string|null $person_id = null,
+        int|string $attendees = 1,
+        ?string $food_needs = null,
+    ): StatusCode {
+        return $this->withParticipants(Method::Post, $session, fn(Participants $people) => $people->registerEvent(
+            $this->checkId($event_id, 'event_id'),
+            $this->checkId($person_id, 'person_id'),
+            $this->checkId($attendees, 'attendees'),
+            $food_needs,
+        ));
     }
 
     public function leaderboard(): StatusCode

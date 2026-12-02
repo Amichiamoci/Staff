@@ -232,6 +232,43 @@ final class Participants
         }
     }
 
+    /** Replaces an accessible person’s registration while the scheduled event accepts entries. */
+    public function registerEvent(int $event, int $person, int $attendees, ?string $needs): array
+    {
+        $needs = trim($needs ?? '');
+        if ($attendees < 1 || $attendees > 2147483647 || strlen($needs) > 65535) {
+            throw new InvalidArgumentException('Numero di persone o esigenze alimentari non validi.');
+        }
+
+        $needs = $needs === '' ? null : $needs;
+        $this->db->begin_transaction();
+        try {
+            $this->lockPerson($person);
+            $schedule = $this->db->execute_query('SELECT `edition_year`
+                FROM `edition_event`
+                WHERE `event_id` = ? AND `edition_year` = YEAR(CURRENT_DATE)
+                FOR UPDATE', [$event])->fetch_row();
+            // Recheck the deadline after acquiring the schedule lock.
+            $this->db->execute_query('INSERT INTO `event_registration`
+                (`event_id`, `edition_year`, `person_id`, `attendees`, `food_needs`)
+                SELECT `event_id`, `edition_year`, ?, ?, ?
+                FROM `edition_event`
+                WHERE `event_id` = ? AND `edition_year` = ? AND `registration_label` IS NOT NULL AND `starts_at` > CURRENT_TIMESTAMP(6)
+                ON DUPLICATE KEY UPDATE `attendees` = ?, `food_needs` = ?, `created_at` = CURRENT_TIMESTAMP(6)',
+                [$person, $attendees, $needs, $event, $schedule[0] ?? null, $attendees, $needs]);
+            if ($this->db->affected_rows === 0) {
+                throw new DomainException('Iscrizioni chiuse per questo evento.');
+            }
+            $this->db->commit();
+            return [
+                'registered' => true,
+            ];
+        } catch (Throwable $error) {
+            $this->db->rollback();
+            throw $error;
+        }
+    }
+
     private function lockPerson(int $id): array
     {
         $person = $this->db->execute_query(

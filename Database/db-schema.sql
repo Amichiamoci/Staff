@@ -271,6 +271,42 @@ CREATE TABLE `edition` (
 INSERT INTO `edition` (`year`)
 VALUES (YEAR(CURRENT_DATE));
 
+DROP TABLE IF EXISTS `event`;
+CREATE TABLE `event` (
+  `id`   INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
+  `name` VARCHAR(256) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
+
+DROP TABLE IF EXISTS `edition_event`;
+CREATE TABLE `edition_event` (
+  `event_id`           INT NOT NULL,
+  `edition_year`       YEAR NOT NULL,
+  `parish`             INT NOT NULL,
+  `starts_at`          DATETIME NOT NULL,
+  `description`        TEXT,
+  `registration_label` VARCHAR(32) CHECK (`registration_label` IN ('Segnala partecipazione', 'Iscrivi la tua squadra')),
+  `show_food_needs`    BOOLEAN NOT NULL DEFAULT TRUE,
+
+  PRIMARY KEY (`event_id`, `edition_year`),
+  FOREIGN KEY (`event_id`)     REFERENCES `event` (`id`),
+  FOREIGN KEY (`edition_year`) REFERENCES `edition` (`year`),
+  FOREIGN KEY (`parish`)       REFERENCES `parish` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
+
+DROP TABLE IF EXISTS `event_registration`;
+CREATE TABLE `event_registration` (
+  `event_id`     INT NOT NULL,
+  `edition_year` YEAR NOT NULL,
+  `person_id`    INT NOT NULL,
+  `attendees`    INT NOT NULL DEFAULT 1 CHECK (`attendees` >= 1),
+  `food_needs`   TEXT,
+  `created_at`   TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+
+  PRIMARY KEY (`event_id`, `edition_year`, `person_id`),
+  FOREIGN KEY (`event_id`, `edition_year`) REFERENCES `edition_event` (`event_id`, `edition_year`),
+  FOREIGN KEY (`person_id`)                REFERENCES `person` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
+
 DROP TABLE IF EXISTS `shirt_size`;
 CREATE TABLE `shirt_size` (
   `size` VARCHAR(8) NOT NULL PRIMARY KEY
@@ -347,7 +383,7 @@ CREATE TABLE IF NOT EXISTS `web_app_login` (
   `ip_address`   VARCHAR(45) NOT NULL,
 
   PRIMARY KEY (`session_hash`),
-  FOREIGN KEY (`token_id`) REFERENCES `api_token`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
+  FOREIGN KEY (`token_id`) REFERENCES `api_token` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   KEY `web_app_login_logged_at` (`logged_at`),
   KEY `web_app_login_email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;

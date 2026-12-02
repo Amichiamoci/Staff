@@ -1,6 +1,6 @@
 # Staff Portal HTTP API
 
-Use the Portal installation URL with paths such as `/api/event` when the API is enabled.
+Use the Portal installation URL with paths such as `/api/edition` when the API is enabled.
 The examples use `https://staff.example.invalid/api`.
 Keep any installation prefix before `/api`, such as `/staff/api`.
 
@@ -78,11 +78,11 @@ The list includes profiles with the verified email and those managed through a c
 ## Event and competition
 
 ```sh
-curl 'https://staff.example.invalid/api/event' \
+curl 'https://staff.example.invalid/api/edition' \
   -H 'App-Bearer: REPLACE_WITH_APP_TOKEN'
 ```
 
-### `GET /api/event`
+### `GET /api/edition`
 
 Returns the current edition, registration choices, fields, and document storage settings.
 `edition` is `null` if no edition has been configured for the current year, and `motto` can be `null`.
@@ -235,7 +235,7 @@ Use `GET /api/my_teams?session=REPLACE_WITH_SESSION` to find the user's team IDs
 `forfeitWinnerTeamId` identifies the awarded winner when a forfeit result exists and is otherwise `null`.
 `scores` contains the recorded score entries in order, or `[]` for matches without scores or with an awarded forfeit.
 Score values are strings.
-The embedded `field` has the same shape as a venue from `GET /api/event`, including nullable latitude and longitude.
+The embedded `field` has the same shape as a venue from `GET /api/edition`, including nullable latitude and longitude.
 It is `null` when the game has no assigned venue.
 
 ```json
@@ -299,7 +299,7 @@ Results use the same format as `GET /api/matches`.
 ### `GET /api/today_matches?parish_id=12`
 
 Returns today's matches for the current edition where either team belongs to the specified parish.
-Use a parish ID from `GET /api/event`.
+Use a parish ID from `GET /api/edition`.
 Results use the same format as `GET /api/matches`, including recorded scores and forfeits.
 A parish with no matches today receives `[]`.
 
@@ -312,7 +312,7 @@ An empty window returns `[]`.
 
 ## Document storage
 
-Read the `storage` object from `GET /api/event` on the Web App backend before accepting identity documents and medical certificates.
+Read the `storage` object from `GET /api/edition` on the Web App backend before accepting identity documents and medical certificates.
 `sources` lists the allowed URI roots and `preferred` identifies the default root.
 
 ```json
@@ -341,7 +341,7 @@ curl 'https://staff.example.invalid/api/people' \
 ```
 
 A managed profile is one whose email matches the signed-in user, or one whose current enrollment identifies a guardian with that email.
-Use `POST /api/people` to discover profile IDs, `GET /api/event` for the current edition and choices, and `POST /api/participants` to display registration status.
+Use `POST /api/people` to discover profile IDs, `GET /api/edition` for the current edition and choices, and `POST /api/participants` to display registration status.
 
 ### `POST /api/people`
 
@@ -417,7 +417,7 @@ A profile without a registration has no item in this list.
 
 The alias `POST /api/save_participat` accepts the same fields and enforces the same access checks.
 This endpoint creates or updates a managed profile's registration while the current edition is accepting new participants.
-Use `edition.year` for `editionYear`, a `parishes[].id` for `parishId`, and a value from `shirtSizes` for `shirtSize` in the `GET /api/event` response.
+Use `edition.year` for `editionYear`, a `parishes[].id` for `parishId`, and a value from `shirtSizes` for `shirtSize` in the `GET /api/edition` response.
 `certificateUri` and `guardianId` are optional.
 If supplied, `guardianId` must identify a different profile with the signed-in user's verified email as its direct email.
 Omitting either field during an update retains the previously saved value.
@@ -435,3 +435,17 @@ curl 'https://staff.example.invalid/api/save_participant' \
   --data-urlencode 'shirtSize=M' \
   --data-urlencode 'certificateUri=app:///certificati/2026_789def.pdf'
 ```
+
+## Scheduled events
+
+`GET /api/events` lists the current edition’s events with their ID, name, parish, venue, Italian local start time, Markdown description and registration flag.
+It requires the usual application bearer header.
+Show the signup form when `registration` is 1 and use `registration_label` as its submit label (“Segnala partecipazione” or “Iscrivi la tua squadra”).
+An event without signup has a null label, and an event past its start has `registration` set to 0.
+Show the optional dietary field when `show_food_needs` is 1.
+Both signup modes use the same registration request, including when the dietary field is hidden.
+`POST /api/register_event` also requires a participant session, `person_id` and `event_id`.
+The optional `attendees` field defaults to 1 and must be a positive integer.
+Use `food_needs` for allergy or dietary notes.
+A successful request returns `{"registered":true}` and replaces any previous registration for that person, event and edition, including its timestamp and notes.
+Only accessible profiles can register, and registrations close at the scheduled start.

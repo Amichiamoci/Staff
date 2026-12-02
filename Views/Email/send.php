@@ -1,5 +1,7 @@
 <?php
 
+use Amichiamoci\Models\ExternalAssets;
+
 assert(isset($P) && is_string($P), 'var $P not valid');
 assert(isset($csrfToken) && is_string($csrfToken), 'var $csrfToken not valid');
 assert(!isset($to) || is_string($to), 'var $to not valid');
@@ -8,14 +10,7 @@ assert(!isset($body) || is_string($body), 'var $body not valid');
 
 ?>
 
-<link
-    rel="stylesheet"
-    href="<?= $P ?>/quill/quill.snow.css"
->
-<script
-    src="<?= $P ?>/quill/quill.js"
-    defer
-></script>
+<?php ExternalAssets::quill(); ?>
 <script
     src="<?= $P ?>/js/email-editor.js"
     defer

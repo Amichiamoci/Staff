@@ -54,11 +54,12 @@ $logger->pushHandler(
 use Richie314\SimpleMvc\Routers\Router;
 use Richie314\SimpleMvc\Http\StatusCode;
 
-use Amichiamoci\Models\Settings;
+use Amichiamoci\Models\{Event, Settings};
 use Amichiamoci\Utils\Link;
 use Amichiamoci\Controllers\{
     ApiController,
     EmailController,
+    EventController,
     HomeController,
     UserController,
     FileController,
@@ -78,6 +79,8 @@ $router->AddController(controller: StaffController::class, route_base: '/staff')
 $router->AddController(controller: TeamsController::class, route_base: '/teams');
 $router->AddController(controller: SportController::class, route_base: '/sport');
 $router->AddController(controller: EmailController::class, route_base: '/email');
+
+$router->AddController(controller: EventController::class, route_base: '/events');
 
 // This controller is not present by default
 $apiEnabled = Settings::Read($connection)['api_enabled'];
@@ -117,6 +120,7 @@ if ($user !== null)
         $user = null;
     } elseif ($user !== null) {
         $router->SetUser(user: $user);
+        $router->SetDefaultVariable('navEvents', Event::Navigation($connection));
         $user->UpdateLogTs();
         $user->PutLogTsInSession();
         $user->UploadDbLog(connection: $connection);

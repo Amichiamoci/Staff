@@ -40,6 +40,40 @@ assert(isset($P) && is_string($P), 'var $P not valid');
         >
             <ul class="navbar-nav flex-grow-1">
                 <?php if (isset($user)) { ?>
+                    <?php if (!empty($navEvents) || $user->Admin) { ?>
+                        <li class="nav-item dropdown">
+                            <button
+                                class="nav-link text-reset dropdown-toggle"
+                                type="button"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                title="Eventi dell’edizione corrente"
+                            >Eventi</button>
+                            <ul class="dropdown-menu">
+                                <?php if ($user->Admin) { ?>
+                                    <li>
+                                        <a  class="dropdown-item"
+                                            href="<?= $P ?>/events/admin"
+                                            title="Gestisci gli eventi in programma"
+                                        >Gestisci programma</a>
+                                    </li>
+                                    <?php if (!empty($navEvents)) { ?>
+                                        <li>
+                                            <hr class="dropdown-divider">
+                                        </li>
+                                    <?php } ?>
+                                <?php } ?>
+                                <?php foreach ($navEvents ?? [] as $entry) { ?>
+                                    <li>
+                                        <a  class="dropdown-item"
+                                            href="<?= $P ?>/events/details?id=<?= $entry['id'] ?>"
+                                            title="Apri la pagina dell’evento"
+                                        ><?= htmlspecialchars($entry['name']) ?></a>
+                                    </li>
+                                <?php } ?>
+                            </ul>
+                        </li>
+                    <?php } ?>
                     <li class="nav-item dropdown">
                         <button
                             class="nav-link text-reset dropdown-toggle"
