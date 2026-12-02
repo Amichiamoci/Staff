@@ -133,7 +133,7 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                 <?php if (Authorization::CanAccessIdentityDocument($user)) { ?>
                     <a  href="<?= $P ?>/file/document?id=<?= $person->Id ?>"
                         download
-                        class="text-reset font-monospace"
+                        class="text-reset font-monospace link-underline link-underline-opacity-0"
                         title="Scarica il documento di <?= htmlspecialchars(string: $person->Name) ?>"
                     >
                         Presente

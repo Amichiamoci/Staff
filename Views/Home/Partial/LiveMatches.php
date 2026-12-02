@@ -26,7 +26,7 @@ assert(isset($live_matches) && is_array($live_matches));
                 <?php foreach ($live_matches as $match) { ?>
                     <li class="small border rounded-pill px-2 text-break">
                         <a  href="<?= $P ?>/sport/tournament?id=<?= $match->TournamentId ?>#match-<?= $match->Id ?>"
-                            class="link-body-emphasis"
+                            class="link-body-emphasis link-underline link-underline-opacity-0"
                             title="Vedi la partita di <?= htmlspecialchars($match->getSport()->Name) ?>"
                         >
                             <span aria-hidden="true">
