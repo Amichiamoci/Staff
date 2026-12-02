@@ -93,7 +93,7 @@ try {
     if ($status !== StatusCode::Ok || !str_contains($html, 'Staff &lt;fixture&gt;')
         || !str_contains($html, 'Parish fixture') || !str_contains($html, 'Outreach')
         || !str_contains($html, '75 min')
-        || str_contains($html, 'Gestione account') || str_contains($html, 'device fixture')
+        || str_contains($html, 'Gestione utente') || str_contains($html, 'device fixture')
     ) {
         throw new RuntimeException('The account page did not show the merged person and parish profile with login history.');
     }

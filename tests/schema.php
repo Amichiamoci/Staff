@@ -87,7 +87,7 @@ try {
         $db->execute_query('INSERT INTO `user_participation` (`user_id`, `edition_year`, `shirt_size`) VALUES (?, ?, ?)', [$user->Id, $edition->Year, 'M']);
         throw new RuntimeException('The database accepted duplicate user enrollment for one edition.');
     } catch (mysqli_sql_exception $error) {
-        $check($error->getCode() === 1452, 'A user can only have one enrollment row per edition.');
+        $check($error->getCode() === 1062, 'A user can only have one enrollment row per edition.');
     }
 
     foreach ([Committee::class, CsiMembership::class, DocumentType::class, Edition::class, EventParticipant::class,
@@ -111,7 +111,7 @@ try {
     $_SERVER['REQUEST_METHOD'] = 'GET';
     $router = new Router(applicationInstallationPath: dirname(__DIR__));
     $router->SetDbConnection($db);
-    $router->SetUser(new User($user->Id, 'Fixture admin', time(), admin: true));
+    $router->SetUser(User::ById($db, $user->Id));
     $router->AddController(HomeController::class, '/');
     $router->AddController(UserController::class, '/user');
     $router->AddController(StaffController::class, '/staff');

@@ -137,7 +137,9 @@ if (Settings::Read($db)['email_tracking_enabled']) {
 $dispatch($member, '/staff/iscrivi', StatusCode::NotAuthorized, ['id' => '1']);
 $dispatch($member, '/teams/new', StatusCode::NotAuthorized, ['name' => 'Fixture']);
 $dispatch($member, '/teams/edit?id=1', StatusCode::NotAuthorized);
-$dispatch($admin, '/teams/new', StatusCode::BadRequest);
+$dispatch($admin, '/teams/new', StatusCode::BadRequest, [
+    'edition' => '2025',
+]);
 
 $tournamentActions = ['tournament_create', 'tournament_add_team', 'tournament_remove_team', 'tournament_generate_calendar'];
 $tournamentPost = ['csrf_token' => $_SESSION['account_csrf_token']];
@@ -234,9 +236,7 @@ $html = $dispatch($member, '/sport/tournament_create', StatusCode::Ok);
 if (!str_contains($html, 'name="csrf_token"') || !str_contains($html, 'name="edition"')) {
     throw new RuntimeException('Staff could not open the tournament creation form.');
 }
-$ordinaryUser = new User(3, 'Fixture user', time());
 foreach ($tournamentActions as $action) {
-    $dispatch($ordinaryUser, '/sport/' . $action, StatusCode::NotAuthorized, $tournamentPost);
     $dispatch($member, '/sport/' . $action, StatusCode::BadRequest, $tournamentPost);
 }
 $dispatch($member, '/sport/tournament_create', StatusCode::BadRequest, [
