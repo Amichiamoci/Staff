@@ -9,12 +9,17 @@
 
 # Portale Staff Amichiamoci
 
-![version](https://img.shields.io/badge/version-3.0.0-blue)
+<div align="center">
+
+[![Latest version](https://img.shields.io/github/release/Amichiamoci/Staff.svg?style=flat-square)](https://github.com/Amichiamoci/Staff/releases)
 [![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-777BB4?logo=php&logoColor=white)](composer.json)
 [![MariaDB 12+](https://img.shields.io/badge/MariaDB-12%2B-003545?logo=mariadb&logoColor=white)](#preparazione-comune-per-apache-e-nginx)
 [![MySQL 8+](https://img.shields.io/badge/MySQL-8%2B-4479A1?logo=mysql&logoColor=white)](#preparazione-comune-per-apache-e-nginx)
+
 [![Docker release](https://github.com/Amichiamoci/Staff/actions/workflows/docker.yml/badge.svg)](https://github.com/Amichiamoci/Staff/actions/workflows/docker.yml)
 [![Deploy FTP](https://github.com/Amichiamoci/Staff/actions/workflows/ftp-deploy.yml/badge.svg)](https://github.com/Amichiamoci/Staff/actions/workflows/ftp-deploy.yml)
+
+</div>
 
 Questo repository contiene il codice sorgente del **Portale Staff**, il pannello di controllo di [Amichiamoci](https://www.amichiamoci.it), manifestazione diocesana che si svolge ogni anno a Livorno.
 
