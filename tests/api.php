@@ -8,7 +8,7 @@ use Richie314\SimpleMvc\Http\StatusCode;
 use Richie314\SimpleMvc\Routers\Router;
 use Richie314\SimpleVirtualFS\VirtualFilesystem;
 
-use Amichiamoci\Api\{Participants, Login, Sport};
+use Amichiamoci\Api\{Participants, Login};
 use Amichiamoci\Controllers\{ApiController, SportController};
 use Amichiamoci\Models\Api\Token;
 use Amichiamoci\Models\{MatchGame, Person, Score, Sport as SportModel, Team, Tournament, User};
@@ -100,13 +100,24 @@ try {
     $check($usage === ['192.0.2.20'], 'API token activity must use the MVC client address.');
     $event = $get('event');
     $check($event['participantsOpen'] === true, 'New participants should be accepted.');
-    $check($event['storage'] === ['sources' => ['app:///' => ['type' => 'built-in']], 'preferred' => 'app:///'], 'The empty mount list must prefer app storage.');
+    $check($event['storage'] === ['sources' => ['app:///'], 'preferred' => 'app:///'], 'The empty mount list must prefer app storage.');
+    $sport = [
+        'id' => 1,
+        'name' => 'Fixture sport',
+        'area' => 'Calcio',
+    ];
+    $check($get('tournaments')[0]['sport'] === $sport, 'Tournaments must include the complete sport.');
     $check($get('tournaments')[0]['matchesWithResults'] === 2, 'Scores and forfeits must be counted once per match.');
     $standings = $get('tournament_standings?tournament_id=1');
+    $check($standings[0]['sport'] === $sport, 'Ranked teams must include the complete sport.');
     $check(count($standings) === 2 && array_column($standings, 'matchesRemaining') === [0, 0],
         'Tournament standings must include both teams and treat forfeits as decided.');
     $check($event['fields'][0]['longitude'] === 12, 'Field coordinates must match the schedule.');
     $matches = $get('matches?team_id=2&tournament_id=1');
+    $check($matches[0]['field'] === $event['fields'][0] && $matches[1]['field'] === null,
+        'Matches must embed the venue and preserve unscheduled matches.');
+    $check($matches[0]['homeTeam']['sport'] === $sport && $matches[0]['awayTeam']['sport'] === $sport,
+        'Both sides must include the complete sport.');
     $check(count($matches) === 2 && count($matches[0]['scores']) === 2 && $matches[1]['fieldId'] === null && $matches[1]['forfeitWinnerTeamId'] === 2, 'Match results or scheduling data are incorrect.');
     $check($get('matches?team_id=3') === [], 'Match filters must return an empty list when there are no matches.');
     $get('matches?team_id=2.5', StatusCode::BadRequest);
@@ -129,7 +140,7 @@ try {
         'The dashboard and API must use the same live window.');
     $db->query('SET timestamp = DEFAULT');
 
-    foreach (['people', 'save_person', 'participants', 'save_participant', 'my_teams', 'login'] as $path) {
+    foreach (['people', 'save_person', 'participants', 'save_participant', 'my_teams', 'my_data', 'my_matches', 'save_participat', 'login'] as $path) {
         $response = $get($path . '?email=' . rawurlencode($email), StatusCode::BadRequest);
         $check(($response['error'] ?? null) === 'Unsupported method for this route.', "$path must reject GET requests.");
     }
@@ -140,16 +151,9 @@ try {
     $files->mountLocal('drive', sys_get_temp_dir(), key: $fixtureKey);
     $storage = $get('event')['storage'];
     $check($storage === [
-        'sources' => [
-            'app:///' => ['type' => 'built-in'],
-            'drive:///' => [
-                'type' => 'google-drive',
-                'config' => ['folderId' => 'EXAMPLE_FOLDER_ID'],
-                'encryptionKey' => base64_encode($fixtureKey),
-            ],
-        ],
+        'sources' => ['app:///', 'drive:///'],
         'preferred' => 'app:///',
-    ], 'Drive configuration must describe both sources and return the shared mount key.');
+    ], 'Storage must expose only the source list and preference.');
     $_SERVER['REQUEST_METHOD'] = 'POST';
     $_SERVER['CONTENT_TYPE'] = 'application/x-www-form-urlencoded';
     $postRouter = new Router(pathPrefix: '/staff', applicationInstallationPath: dirname(__DIR__));
@@ -183,6 +187,7 @@ try {
     ];
     $person = $post('save_person', $profile);
     $id = $person['id'];
+    $check($post('my_data', ['email' => $email])['people'] === [$person + ['participation' => null]], 'Unenrolled profiles must be included.');
     $check($person['email'] === $email && $person['hasDocument'] === true, 'The profile must include its verified email and document status.');
     $storedDocument = $db->execute_query('SELECT `document`
         FROM `person`
@@ -220,7 +225,21 @@ try {
     $check($other->participants() === [], 'An unrelated email must not see the participant.');
     $db->execute_query('INSERT INTO `team_participant` (`team`, `edition_year`, `person_id`)
         VALUES (2, ?, ?)', [$participant['editionYear'], $participant['personId']]);
-    $check((new Sport($db))->teams($email)[0]['teamId'] === 2, 'The team lookup must follow current enrollment membership.');
+    $team = [
+        'teamId' => 2,
+        'teamName' => 'Fixture away',
+        'parishId' => 2,
+        'sportId' => 1,
+        'sport' => $sport,
+    ];
+    $check($get('teams?parish_id=2') === [$team], 'Parish results must contain only public team fields.');
+    $check(array_column($get('teams?tournament_id=1'), 'teamId') === [2, 1], 'Both tournament teams must be listed.');
+    $check($get('teams?tournament_id=2') === [], 'Unrelated tournaments must have no teams.');
+    $check($post('my_teams', ['email' => $email]) === [$team], 'Personal teams must omit membership details.');
+    $check($post('my_matches', ['email' => $email]) === $get('matches?team_id=2'), 'Personal matches must include results.');
+    $check($post('my_matches', ['email' => $otherEmail]) === [], 'Unrelated profiles must have no personal matches.');
+    $check($get('parish_matches?parish_id=2') === $get('matches?team_id=2'), 'Parish matches must include all dates.');
+    $post('save_participat', array_replace($participantFields, ['email' => $otherEmail]), StatusCode::Forbidden);
 
     $wardRegistration = $post('save_participant', array_replace($participantFields, ['email' => $otherEmail, 'personId' => $ward['id']]));
     $db->execute_query('UPDATE `event_participant`
@@ -242,13 +261,22 @@ try {
         && array_values($indexes['web_app_login_email']) === ['email'],
         'The Web App login table must use the composite key and separate timestamp and email indexes.');
 
-    $check(!Login::record($db, $email, $tokenId, '192.0.2.10'), 'A profile without a Portal admin association must not be an admin.');
+    $login = static fn(string $identity, string $ip): array => $post('login', [
+        'email' => $identity,
+        'ipAddress' => $ip,
+    ]);
+    $data = $post('my_data', ['email' => $email]);
+    $check(array_column($data['people'], 'id') === [$id, $ward['id']]
+        && array_column($data['people'], 'participation') === $registration->participants(), 'Each accessible profile must carry its own registration.');
+    $check($login($email, '192.0.2.10') === $data && array_keys($data) === ['people'], 'Login and personal data must have identical contents.');
     $db->execute_query("INSERT INTO `user` (email, password, is_admin, person_id, parish) VALUES ('synthetic-admin@demo.amichiamoci.it', 'unused', 1, ?, 1)", [$id]);
     $adminId = $db->insert_id;
-    $check(Login::record($db, $email, $tokenId, '2001:db8::123'), 'The administrator’s person association must be recognized.');
+    $check($login($email, '2001:db8::123') === $data, 'Admin accounts must receive the same profile response.');
     $db->execute_query('UPDATE `user` SET is_blocked = 1 WHERE id = ?', [$adminId]);
-    $check(!Login::record($db, $email, $tokenId, '192.0.2.11'), 'A blocked administrator must not receive admin status.');
-    $check(!Login::record($db, 'unlinked@demo.amichiamoci.it', $tokenId, '192.0.2.12'), 'An unlinked email must not receive admin status.');
+    $check($login($email, '192.0.2.11') === $data, 'Portal account status must not affect the profile response.');
+    $check($login('unlinked@demo.amichiamoci.it', '192.0.2.12') === [
+        'people' => [],
+    ], 'An unlinked email must receive an empty profile list.');
 
     $logins = Login::recent($db, 0, 2);
     $check(count($logins) === 2 && $logins[0]['person_id'] === null && $logins[1]['person_id'] === $id, 'The log must include unlinked emails and resolve matching profiles.');

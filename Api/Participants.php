@@ -30,6 +30,19 @@ final class Participants
     {
     }
 
+    /** Returns the accessible profiles with their current registration, or null when unenrolled. */
+    public function myData(): array
+    {
+        $registrations = array_column($this->participants(), null, 'personId');
+        $people = $this->people();
+        foreach ($people as $index => $person) {
+            $people[$index]['participation'] = $registrations[$person['id']] ?? null;
+        }
+        return [
+            'people' => $people,
+        ];
+    }
+
     /** Lists records linked to the verified email directly or through a current guardian link. */
     public function people(): array
     {

@@ -8,10 +8,10 @@ Keep any installation prefix before `/api`, such as `/staff/api`.
 
 Send the active application token in the `App-Bearer` header on every request.
 Use HTTPS and make requests from the Web App backend.
-For profile, registration, and personal team requests, send the signed-in user's verified email in the POST body as `email`.
+For profile, registration, personal match and personal team requests, send the signed-in user's verified email in the POST body as `email`.
 Derive the email from the Web App session and prevent browsers from choosing its value.
 Email matching ignores surrounding whitespace and case.
-Keep the application token and any Drive encryption key out of browsers, logs and persistent response caches.
+Keep the application token out of browsers, logs and persistent response caches.
 When an administrator rotates the token, update the Web App backend to use the replacement.
 
 Success returns HTTP `200` and the JSON array or object for the requested route.
@@ -50,7 +50,6 @@ After a successful Web App sign-in, send the user's verified `email`.
 Supply `ipAddress` as the user's IPv4 or IPv6 address observed by the Web App backend.
 If omitted, the Portal uses its normal client IP lookup, which can use an address supplied by the Portal’s proxy.
 Each successful call records one login for the application token used.
-`isAdmin` is true when the email belongs to a profile associated with an active Portal administrator.
 
 ```sh
 curl 'https://staff.example.invalid/api/login' \
@@ -61,9 +60,16 @@ curl 'https://staff.example.invalid/api/login' \
 
 ```json
 {
-  "isAdmin": false
+  "people": []
 }
 ```
+
+### `POST /api/my_data`
+
+Send the verified `email` to retrieve the same response as `POST /api/login` without recording a login.
+Each entry in `people` contains the fields documented for `POST /api/people` plus `participation`.
+This field contains the current registration described under `POST /api/participants`, or `null` for an unenrolled person.
+The list includes profiles with the verified email and those managed through a current guardian relationship.
 
 ## Event and competition
 
@@ -97,7 +103,6 @@ Returns the current edition, registration choices, fields, and document storage 
     }
   ],
   "shirtSizes": [
-    "XXS",
     "XS",
     "S",
     "M",
@@ -116,11 +121,7 @@ Returns the current edition, registration choices, fields, and document storage 
     }
   ],
   "storage": {
-    "allowedSources": {
-      "app:///": {
-        "type": "built-in"
-      }
-    },
+    "sources": ["app:///"],
     "preferred": "app:///"
   }
 }
@@ -153,7 +154,11 @@ Returns current-edition tournaments.
     "id": 5,
     "name": "Tournament1Name",
     "sportId": 2,
-    "sport": "Volleyball",
+    "sport": {
+      "id": 2,
+      "name": "Pallavolo mista",
+      "area": "Pallavolo"
+    },
     "type": "Italiana (girone)",
     "teamCount": 2,
     "matchCount": 1,
@@ -173,6 +178,12 @@ Points and match counts can be `null` when unavailable.
     "teamId": 20,
     "teamName": "Team1Name",
     "parishId": 12,
+    "sportId": 2,
+    "sport": {
+      "id": 2,
+      "name": "Pallavolo mista",
+      "area": "Pallavolo"
+    },
     "points": 3,
     "matchesRemaining": 0,
     "matchesPlanned": 1
@@ -180,10 +191,16 @@ Points and match counts can be `null` when unavailable.
 ]
 ```
 
+### `GET /api/teams?parish_id=12` and `GET /api/teams?tournament_id=5`
+
+Supply at least one filter to list current-edition teams.
+When both filters are supplied, teams must match both.
+The response has the same team fields as `POST /api/my_teams`.
+
 ### `POST /api/my_teams`
 
 Send the verified `email` in the POST body.
-Returns current team memberships with one item per team and managed person.
+Returns each current team of a managed participant once.
 
 ```sh
 curl 'https://staff.example.invalid/api/my_teams' \
@@ -197,7 +214,12 @@ curl 'https://staff.example.invalid/api/my_teams' \
     "teamId": 20,
     "teamName": "Team1Name",
     "sportId": 2,
-    "personId": 101
+    "sport": {
+      "id": 2,
+      "name": "Pallavolo mista",
+      "area": "Pallavolo"
+    },
+    "parishId": 12
   }
 ]
 ```
@@ -211,7 +233,8 @@ Use `POST /api/my_teams` to find the user's team IDs.
 `forfeitWinnerTeamId` identifies the awarded winner when a forfeit result exists and is otherwise `null`.
 `scores` contains the recorded score entries in order, or `[]` for matches without scores or with an awarded forfeit.
 Score values are strings.
-Join `fieldId` to `fields[].id` from `GET /api/event` for the venue name, address, and optional coordinates.
+The embedded `field` has the same shape as a venue from `GET /api/event`, including nullable latitude and longitude.
+It is `null` when the game has no assigned venue.
 
 ```json
 [
@@ -221,14 +244,31 @@ Join `fieldId` to `fields[].id` from `GET /api/event` for the venue name, addres
     "date": "2026-06-20",
     "time": "17:30:00",
     "fieldId": 3,
+    "field": {
+      "id": 3,
+      "name": "Field1Name",
+      "address": "1 Example Street",
+      "latitude": 41.9,
+      "longitude": 12.5
+    },
     "forfeitWinnerTeamId": null,
     "homeTeam": {
       "id": 20,
-      "name": "Team1Name"
+      "name": "Team1Name",
+      "sport": {
+        "id": 2,
+        "name": "Pallavolo mista",
+        "area": "Pallavolo"
+      }
     },
     "awayTeam": {
       "id": 21,
-      "name": "Team2Name"
+      "name": "Team2Name",
+      "sport": {
+        "id": 2,
+        "name": "Pallavolo mista",
+        "area": "Pallavolo"
+      }
     },
     "scores": [
       {
@@ -243,6 +283,16 @@ Join `fieldId` to `fields[].id` from `GET /api/event` for the venue name, addres
   }
 ]
 ```
+
+### `POST /api/my_matches`
+
+Send the verified `email` to list current-edition matches involving any team of a managed participant.
+Each match appears once, with the same results and scheduling fields as `GET /api/matches`.
+
+### `GET /api/parish_matches?parish_id=12`
+
+Returns all current-edition matches where either team belongs to the parish, including unscheduled matches.
+Results use the same format as `GET /api/matches`.
 
 ### `GET /api/today_matches?parish_id=12`
 
@@ -261,30 +311,12 @@ An empty window returns `[]`.
 ## Document storage
 
 Read the `storage` object from `GET /api/event` on the Web App backend before accepting identity documents and medical certificates.
-With Drive enabled, use `drive:///` by default and use the same authorized Drive folder as the Portal.
-Use `config.folderId` to identify the shared folder and configure the Web App backend's Drive credentials separately.
-`preferred` names the default source in `allowedSources`.
-When `encryptionKey` is a base64 string, decode it to 32 bytes and use it as the mount key with `richie314/simple-virtualfs` for compatible Drive reads and writes.
-`encryptionKey` is `null` for an unencrypted Drive source.
-Use the same canonical URI for the upload and the reference you submit, since encryption authenticates that URI.
-
-The following `storage` object shows Drive enabled with a placeholder for the key.
+`sources` lists the allowed URI roots and `preferred` identifies the default root.
 
 ```json
 {
-  "allowedSources": {
-    "app:///": {
-      "type": "built-in"
-    },
-    "drive:///": {
-      "type": "google-drive",
-      "config": {
-        "folderId": "DRIVE_FOLDER_ID"
-      },
-      "encryptionKey": "BASE64_KEY_FROM_PORTAL"
-    }
-  },
-  "preferred": "drive:///"
+  "sources": ["app:///", "drive:///"],
+  "preferred": "app:///"
 }
 ```
 
@@ -337,7 +369,8 @@ Returns the managed profiles.
 
 Create a profile by omitting `id` and supplying `documentUri`.
 The new profile uses the verified email.
-To update a profile, supply its `id` and the same `taxCode`.
+Only the owner or a current guardian can update a profile.
+Supply its `id` and the same `taxCode`.
 The existing email and tax code stay fixed.
 `phone` is optional, as is `documentUri` when updating a profile.
 An omitted optional field preserves the saved value on an update.
@@ -380,7 +413,8 @@ A profile without a registration has no item in this list.
 
 ### `POST /api/save_participant`
 
-Creates or updates a managed profile's registration while the current edition is accepting new participants.
+The alias `POST /api/save_participat` accepts the same fields and enforces the same access checks.
+This endpoint creates or updates a managed profile's registration while the current edition is accepting new participants.
 Use `edition.year` for `editionYear`, a `parishes[].id` for `parishId`, and a value from `shirtSizes` for `shirtSize` in the `GET /api/event` response.
 `certificateUri` and `guardianId` are optional.
 If supplied, `guardianId` must identify a different profile with the signed-in user's verified email as its direct email.

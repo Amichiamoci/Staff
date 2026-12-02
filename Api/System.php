@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace Amichiamoci\Api;
 
-use InvalidArgumentException;
 use mysqli;
 
 use Richie314\SimpleVirtualFS\VirtualFilesystem;
 
 use Amichiamoci\Models\{Edition, Settings, ShirtSize};
-use Amichiamoci\Utils\Security;
 
 final class System
 {
@@ -55,27 +53,15 @@ final class System
 
     private function configuration(): array
     {
-        $config = [
-            'sources' => [
-                'app:///' => [
-                    'type' => 'built-in'
-                ],
-            ],
-            'preferred' => 'app:///',
-        ];
-        
+        $sources = ['app:///'];
         if (in_array('drive', array_column($this->files->listMounts(), 'scheme'), true)) {
-            $key = trim(Security::LoadEnvironmentOrFromFile(var: 'VFS_DRIVE_BASE_KEY') ?? '');
-            $config['sources']['drive:///'] = [
-                'type' => 'google-drive',
-                'config' => [
-                    'folderId' => Security::LoadEnvironmentOrFromFile(var: 'VFS_DRIVE_FOLDER_ID')
-                ],
-                'encryptionKey' => $key === '' ? null : $key,
-            ];
+            $sources[] = 'drive:///';
         }
 
-        return $config;
+        return [
+            'sources' => $sources,
+            'preferred' => 'app:///',
+        ];
     }
 
     /** Lists fields and coordinates for the match calendar. */

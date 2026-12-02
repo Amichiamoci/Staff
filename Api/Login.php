@@ -8,24 +8,14 @@ use mysqli;
 
 final class Login
 {
-    /** Records a Web App login and returns whether the email has an active Portal admin account. */
-    public static function record(mysqli $db, string $email, int $tokenId, string $ip): bool
+    /** Records a Web App login. */
+    public static function record(mysqli $db, string $email, int $tokenId, string $ip): void
     {
-        $admin = $db->execute_query(
-            'SELECT 1
-             FROM `api_admin_emails`
-             WHERE `email` = ?
-             LIMIT 1',
-            [$email],
-        )->fetch_row() !== null;
-
         $db->execute_query(
             'INSERT INTO `web_app_login` (`email`, `token_id`, `ip_address`)
              VALUES (?, ?, ?)',
             [$email, $tokenId, $ip],
         );
-
-        return $admin;
     }
 
     /** Lists the newest login records starting at the given offset, with optional token and profile associations. */

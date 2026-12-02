@@ -106,7 +106,8 @@ extends Controller
                 throw new InvalidArgumentException('L’indirizzo IP deve essere un indirizzo IPv4 o IPv6 valido.');
             }
 
-            return ['isAdmin' => Login::record($this->DB, $email, $tokenId, $ip)];
+            Login::record($this->DB, $email, $tokenId, $ip);
+            return (new Participants($this->DB, $email))->myData();
         });
     }
 
@@ -164,6 +165,36 @@ extends Controller
         ));
     }
 
+    public function my_data(?string $email = null): StatusCode
+    {
+        return $this->withParticipants($email, fn(Participants $participants) => $participants->myData());
+    }
+
+    public function my_matches(?string $email = null): StatusCode
+    {
+        $sport = new Sport($this->DB);
+        return $this->respond(Method::Post, fn() => $sport->myMatches($this->verifiedEmail($email)));
+    }
+
+    public function parish_matches(int|string|null $parish_id = null): StatusCode
+    {
+        $sport = new Sport($this->DB);
+        return $this->respond(Method::Get, fn() => $sport->parishMatches($this->checkId($parish_id, 'parish_id')));
+    }
+
+    public function teams(int|string|null $parish_id = null, int|string|null $tournament_id = null): StatusCode
+    {
+        return $this->respond(Method::Get, function () use ($parish_id, $tournament_id): array {
+            if ($parish_id === null && $tournament_id === null) {
+                throw new InvalidArgumentException('Specificare una parrocchia o un torneo.');
+            }
+            return (new Sport($this->DB))->teams(
+                $parish_id === null ? null : $this->checkId($parish_id, 'parish_id'),
+                $tournament_id === null ? null : $this->checkId($tournament_id, 'tournament_id'),
+            );
+        });
+    }
+
     public function people(?string $email = null): StatusCode
     {
         return $this->withParticipants($email, fn(Participants $participants) => $participants->people());
@@ -201,6 +232,18 @@ extends Controller
         return $this->withParticipants($email, fn(Participants $participants) => $participants->participants());
     }
 
+    public function save_participat(
+        ?string $email = null,
+        int|string|null $personId = null,
+        int|string|null $editionYear = null,
+        int|string|null $parishId = null,
+        ?string $shirtSize = null,
+        int|string|null $guardianId = null,
+        ?string $certificateUri = null,
+    ): StatusCode {
+        return $this->save_participant($email, $personId, $editionYear, $parishId, $shirtSize, $guardianId, $certificateUri);
+    }
+
     public function save_participant(
         ?string $email = null,
         int|string|null $personId = null,
@@ -223,13 +266,12 @@ extends Controller
     public function my_teams(?string $email = null): StatusCode
     {
         $sport = new Sport($this->DB);
-        return $this->respond(Method::Post, fn() => $sport->teams($this->verifiedEmail($email)));
+        return $this->respond(Method::Post, fn() => $sport->myTeams($this->verifiedEmail($email)));
     }
 
     private function withParticipants(?string $email, callable $action): StatusCode
     {
-        $participants = new Participants($this->DB, $this->verifiedEmail($email));
-        return $this->respond(Method::Post, fn() => $action($participants));
+        return $this->respond(Method::Post, fn() => $action(new Participants($this->DB, $this->verifiedEmail($email))));
     }
 
     private function verifiedEmail(?string $value): string
