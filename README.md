@@ -296,7 +296,7 @@ L'applicazione è disponibile come `amichiamoci/staff` su Docker Hub e come `ghc
 
 ## 📜 Licenza
 
-Il codice originale del _Portale Staff Amichiamoci_ è distribuito con la [PolyForm Noncommercial License 1.0.0](LICENSE).
+Il codice originale del _Portale Staff Amichiamoci_ è distribuito con la [PolyForm Noncommercial License 1.0.0](LICENSE.md).
 La licenza consente di usare, modificare e ridistribuire il codice per finalità non commerciali secondo le condizioni indicate nel testo.
 I componenti di terze parti e i servizi esterni restano soggetti alle rispettive licenze e condizioni d’uso.
 
