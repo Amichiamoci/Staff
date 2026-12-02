@@ -8,10 +8,11 @@ Keep any installation prefix before `/api`, such as `/staff/api`.
 
 Send the active application token in the `App-Bearer` header on every request.
 Use HTTPS and make requests from the Web App backend.
-For profile, registration, personal match and personal team requests, send the signed-in user's verified email in the POST body as `email`.
+Only `POST /api/login` accepts the signed-in user's verified email.
 Derive the email from the Web App session and prevent browsers from choosing its value.
 Email matching ignores surrounding whitespace and case.
-Keep the application token out of browsers, logs and persistent response caches.
+Keep the application token and session identifier on the Web App backend.
+Exclude session query strings from access logs and traces.
 When an administrator rotates the token, update the Web App backend to use the replacement.
 
 Success returns HTTP `200` and the JSON array or object for the requested route.
@@ -49,7 +50,9 @@ Use the status code for application logic.
 After a successful Web App sign-in, send the user's verified `email`.
 Supply `ipAddress` as the user's IPv4 or IPv6 address observed by the Web App backend.
 If omitted, the Portal uses its normal client IP lookup, which can use an address supplied by the Portal’s proxy.
-Each successful call records one login for the application token used.
+Each successful call returns a fresh `session` identifier bound to the application token used.
+The session expires 31 days after login, including when it has been used recently.
+An invalid, expired or wrong-application session returns HTTP `403`.
 
 ```sh
 curl 'https://staff.example.invalid/api/login' \
@@ -60,13 +63,14 @@ curl 'https://staff.example.invalid/api/login' \
 
 ```json
 {
+  "session": "REPLACE_WITH_SESSION",
   "people": []
 }
 ```
 
-### `POST /api/my_data`
+### `GET /api/my_data?session=REPLACE_WITH_SESSION`
 
-Send the verified `email` to retrieve the same response as `POST /api/login` without recording a login.
+Returns the same `people` array as login without creating a session.
 Each entry in `people` contains the fields documented for `POST /api/people` plus `participation`.
 This field contains the current registration described under `POST /api/participants`, or `null` for an unenrolled person.
 The list includes profiles with the verified email and those managed through a current guardian relationship.
@@ -195,17 +199,15 @@ Points and match counts can be `null` when unavailable.
 
 Supply at least one filter to list current-edition teams.
 When both filters are supplied, teams must match both.
-The response has the same team fields as `POST /api/my_teams`.
+The response has the same team fields as `GET /api/my_teams?session=REPLACE_WITH_SESSION`.
 
-### `POST /api/my_teams`
+### `GET /api/my_teams?session=REPLACE_WITH_SESSION`
 
-Send the verified `email` in the POST body.
 Returns each current team of a managed participant once.
 
 ```sh
-curl 'https://staff.example.invalid/api/my_teams' \
-  -H 'App-Bearer: REPLACE_WITH_APP_TOKEN' \
-  --data-urlencode 'email=participant1@example.invalid'
+curl 'https://staff.example.invalid/api/my_teams?session=REPLACE_WITH_SESSION' \
+  -H 'App-Bearer: REPLACE_WITH_APP_TOKEN'
 ```
 
 ```json
@@ -228,7 +230,7 @@ curl 'https://staff.example.invalid/api/my_teams' \
 
 Both filters are optional and can be combined.
 A team matches either side of the match.
-Use `POST /api/my_teams` to find the user's team IDs.
+Use `GET /api/my_teams?session=REPLACE_WITH_SESSION` to find the user's team IDs.
 `date`, `time`, and `fieldId` can be `null` while scheduling is pending.
 `forfeitWinnerTeamId` identifies the awarded winner when a forfeit result exists and is otherwise `null`.
 `scores` contains the recorded score entries in order, or `[]` for matches without scores or with an awarded forfeit.
@@ -284,9 +286,9 @@ It is `null` when the game has no assigned venue.
 ]
 ```
 
-### `POST /api/my_matches`
+### `GET /api/my_matches?session=REPLACE_WITH_SESSION`
 
-Send the verified `email` to list current-edition matches involving any team of a managed participant.
+Lists current-edition matches involving any team of a managed participant.
 Each match appears once, with the same results and scheduling fields as `GET /api/matches`.
 
 ### `GET /api/parish_matches?parish_id=12`
@@ -329,13 +331,13 @@ The API accepts references only.
 
 ## People and participants
 
-All requests in this section require the verified `email` in the POST body.
-For profile and participant lookups, the request body contains only the email.
+All requests in this section require the login identifier as `session` in the POST body.
+The API derives the verified email from that session.
 
 ```sh
 curl 'https://staff.example.invalid/api/people' \
   -H 'App-Bearer: REPLACE_WITH_APP_TOKEN' \
-  --data-urlencode 'email=participant1@example.invalid'
+  --data-urlencode 'session=REPLACE_WITH_SESSION'
 ```
 
 A managed profile is one whose email matches the signed-in user, or one whose current enrollment identifies a guardian with that email.
@@ -380,7 +382,7 @@ The response contains one profile object, with the same fields as a list item fr
 ```sh
 curl 'https://staff.example.invalid/api/save_person' \
   -H 'App-Bearer: REPLACE_WITH_APP_TOKEN' \
-  --data-urlencode 'email=participant1@example.invalid' \
+  --data-urlencode 'session=REPLACE_WITH_SESSION' \
   --data-urlencode 'firstName=FirstName1' \
   --data-urlencode 'lastName=LastName1' \
   --data-urlencode 'birthDate=2000-04-05' \
@@ -426,7 +428,7 @@ The response contains one registration object, with the same fields as a list it
 ```sh
 curl 'https://staff.example.invalid/api/save_participant' \
   -H 'App-Bearer: REPLACE_WITH_APP_TOKEN' \
-  --data-urlencode 'email=participant1@example.invalid' \
+  --data-urlencode 'session=REPLACE_WITH_SESSION' \
   --data-urlencode 'personId=101' \
   --data-urlencode 'editionYear=2026' \
   --data-urlencode 'parishId=12' \

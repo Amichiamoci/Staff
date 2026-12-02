@@ -82,7 +82,8 @@ try {
         ob_start();
         try {
             $actual = $router->Dispatch('/staff/api/' . $path);
-            $check($actual === $status, "Unexpected API status {$actual->value} for $path.");
+            $route = strtok($path, '?');
+            $check($actual === $status, "Unexpected API status {$actual->value} for $route.");
             return json_decode(ob_get_contents(), true, flags: JSON_THROW_ON_ERROR);
         } finally {
             ob_end_clean();
@@ -140,8 +141,8 @@ try {
         'The dashboard and API must use the same live window.');
     $db->query('SET timestamp = DEFAULT');
 
-    foreach (['people', 'save_person', 'participants', 'save_participant', 'my_teams', 'my_data', 'my_matches', 'save_participat', 'login'] as $path) {
-        $response = $get($path . '?email=' . rawurlencode($email), StatusCode::BadRequest);
+    foreach (['people', 'save_person', 'participants', 'save_participant', 'save_participat', 'login'] as $path) {
+        $response = $get($path, StatusCode::BadRequest);
         $check(($response['error'] ?? null) === 'Unsupported method for this route.', "$path must reject GET requests.");
     }
 
@@ -174,8 +175,27 @@ try {
     };
     $_SERVER['REQUEST_METHOD'] = 'GET';
 
+    $login = static fn(string $identity, string $ip): array => $post('login', [
+        'email' => $identity,
+        'ipAddress' => $ip,
+    ]);
+    $session = $login($email, '192.0.2.10')['session'];
+    $otherSession = $login($otherEmail, '192.0.2.10')['session'];
+    $check(preg_match('/\A[a-f0-9]{64}\z/', $session) === 1, 'Login must return a URL-safe 256-bit session.');
+    foreach (['my_data', 'my_teams', 'my_matches'] as $path) {
+        $get($path, StatusCode::Forbidden);
+        $get($path . '?session=invalid', StatusCode::Forbidden);
+        $post($path, [
+            'session' => $session,
+        ], StatusCode::BadRequest);
+    }
+    $secondApp = Token::New($db, 'Second fixture application');
+    $_SERVER['HTTP_APP_BEARER'] = $secondApp->Key;
+    $get("my_data?session=$session", StatusCode::Forbidden);
+    $_SERVER['HTTP_APP_BEARER'] = $appToken;
+
     $profile = [
-        'email' => $email,
+        'session' => $session,
         'firstName' => 'Fixture',
         'lastName' => 'Participant',
         'birthDate' => '2000-04-05',
@@ -187,24 +207,24 @@ try {
     ];
     $person = $post('save_person', $profile);
     $id = $person['id'];
-    $check($post('my_data', ['email' => $email])['people'] === [$person + ['participation' => null]], 'Unenrolled profiles must be included.');
+    $check($get("my_data?session=$session")['people'] === [$person + ['participation' => null]], 'Unenrolled profiles must be included.');
     $check($person['email'] === $email && $person['hasDocument'] === true, 'The profile must include its verified email and document status.');
     $storedDocument = $db->execute_query('SELECT `document`
         FROM `person`
         WHERE `id` = ?', [$id])->fetch_row()[0];
     $check($storedDocument === $profile['documentUri'], 'The API must store the supplied document reference as-is.');
-    $post('save_person', array_replace($profile, ['email' => $otherEmail]), StatusCode::Forbidden);
-    $ward = $post('save_person', array_replace($profile, ['email' => $otherEmail, 'taxCode' => 'FIXTUREWARD', 'lastName' => 'Ward']));
+    $post('save_person', array_replace($profile, ['session' => $otherSession]), StatusCode::Forbidden);
+    $ward = $post('save_person', array_replace($profile, ['session' => $otherSession, 'taxCode' => 'FIXTUREWARD', 'lastName' => 'Ward']));
 
     unset($profile['documentUri']);
     $profile['id'] = $id;
     $profile['firstName'] = 'Updated';
     $updated = $post('save_person', $profile);
     $check($updated['hasDocument'] === true && $updated['firstName'] === 'Updated', 'An update must retain the document reference.');
-    $post('save_person', array_replace($profile, ['email' => $otherEmail]), StatusCode::Forbidden);
+    $post('save_person', array_replace($profile, ['session' => $otherSession]), StatusCode::Forbidden);
 
     $participantFields = [
-        'email' => $email, 'personId' => $id, 'editionYear' => $year, 'parishId' => 1, 'shirtSize' => 'M',
+        'session' => $session, 'personId' => $id, 'editionYear' => $year, 'parishId' => 1, 'shirtSize' => 'M',
         'certificateUri' => 'app:///certificati/fixture storage reference',
     ];
     $participant = $post('save_participant', $participantFields);
@@ -216,7 +236,7 @@ try {
     $check($participant['hasCertificate'] === true && $post('save_participant', $participantFields) === $participant,
         'Retrying a participant must preserve its ID and certificate.');
     $check($post('participants', [
-        'email' => $email,
+        'session' => $session,
     ]) === [$participant], 'The participants endpoint must return the saved record.');
 
     $registration = new Participants($db, $email);
@@ -235,13 +255,13 @@ try {
     $check($get('teams?parish_id=2') === [$team], 'Parish results must contain only public team fields.');
     $check(array_column($get('teams?tournament_id=1'), 'teamId') === [2, 1], 'Both tournament teams must be listed.');
     $check($get('teams?tournament_id=2') === [], 'Unrelated tournaments must have no teams.');
-    $check($post('my_teams', ['email' => $email]) === [$team], 'Personal teams must omit membership details.');
-    $check($post('my_matches', ['email' => $email]) === $get('matches?team_id=2'), 'Personal matches must include results.');
-    $check($post('my_matches', ['email' => $otherEmail]) === [], 'Unrelated profiles must have no personal matches.');
+    $check($get("my_teams?session=$session") === [$team], 'Personal teams must omit membership details.');
+    $check($get("my_matches?session=$session") === $get('matches?team_id=2'), 'Personal matches must include results.');
+    $check($get("my_matches?session=$otherSession") === [], 'Unrelated profiles must have no personal matches.');
     $check($get('parish_matches?parish_id=2') === $get('matches?team_id=2'), 'Parish matches must include all dates.');
-    $post('save_participat', array_replace($participantFields, ['email' => $otherEmail]), StatusCode::Forbidden);
+    $post('save_participat', array_replace($participantFields, ['session' => $otherSession]), StatusCode::Forbidden);
 
-    $wardRegistration = $post('save_participant', array_replace($participantFields, ['email' => $otherEmail, 'personId' => $ward['id']]));
+    $wardRegistration = $post('save_participant', array_replace($participantFields, ['session' => $otherSession, 'personId' => $ward['id']]));
     $db->execute_query('UPDATE `event_participant`
         SET `guardian` = ?
         WHERE `edition_year` = ? AND `person_id` = ?', [$id, $wardRegistration['editionYear'], $wardRegistration['personId']]);
@@ -256,32 +276,41 @@ try {
     foreach ($db->query('SHOW INDEX FROM `web_app_login`')->fetch_all(MYSQLI_ASSOC) as $index) {
         $indexes[$index['Key_name']][(int)$index['Seq_in_index']] = $index['Column_name'];
     }
-    $check(array_values($indexes['PRIMARY']) === ['email', 'ip_address', 'logged_at']
+    $check(array_values($indexes['PRIMARY']) === ['session_hash']
         && array_values($indexes['web_app_login_logged_at']) === ['logged_at']
         && array_values($indexes['web_app_login_email']) === ['email'],
-        'The Web App login table must use the composite key and separate timestamp and email indexes.');
+        'The Web App login table must use the session key and separate timestamp and email indexes.');
 
-    $login = static fn(string $identity, string $ip): array => $post('login', [
-        'email' => $identity,
-        'ipAddress' => $ip,
-    ]);
-    $data = $post('my_data', ['email' => $email]);
+    $data = $get("my_data?session=$session");
     $check(array_column($data['people'], 'id') === [$id, $ward['id']]
         && array_column($data['people'], 'participation') === $registration->participants(), 'Each accessible profile must carry its own registration.');
-    $check($login($email, '192.0.2.10') === $data && array_keys($data) === ['people'], 'Login and personal data must have identical contents.');
+    $repeat = $login($email, '192.0.2.10');
+    $check($repeat['session'] !== $session && $repeat['people'] === $data['people']
+        && array_keys($data) === ['people'], 'Each login must issue a fresh session alongside the personal data.');
     $db->execute_query("INSERT INTO `user` (email, password, is_admin, person_id, parish) VALUES ('synthetic-admin@demo.amichiamoci.it', 'unused', 1, ?, 1)", [$id]);
     $adminId = $db->insert_id;
-    $check($login($email, '2001:db8::123') === $data, 'Admin accounts must receive the same profile response.');
+    $check($login($email, '2001:db8::123')['people'] === $data['people'], 'Admin accounts must receive the same profile response.');
     $db->execute_query('UPDATE `user` SET is_blocked = 1 WHERE id = ?', [$adminId]);
-    $check($login($email, '192.0.2.11') === $data, 'Portal account status must not affect the profile response.');
-    $check($login('unlinked@demo.amichiamoci.it', '192.0.2.12') === [
-        'people' => [],
-    ], 'An unlinked email must receive an empty profile list.');
+    $check($login($email, '192.0.2.11')['people'] === $data['people'], 'Portal account status must not affect the profile response.');
+    $check($login('unlinked@demo.amichiamoci.it', '192.0.2.12')['people'] === [], 'An unlinked email must receive an empty profile list.');
 
     $logins = Login::recent($db, 0, 2);
     $check(count($logins) === 2 && $logins[0]['person_id'] === null && $logins[1]['person_id'] === $id, 'The log must include unlinked emails and resolve matching profiles.');
     $older = Login::recent($db, 2, 2);
     $check($older[0]['ip_address'] === '2001:db8::123' && $older[0]['token_id'] === $tokenId && $older[0]['logged_at'] !== '', 'The log must preserve IPv6, token identity, and timestamp when paging.');
+
+    $db->query('SET timestamp = UNIX_TIMESTAMP(CURRENT_TIMESTAMP)');
+    $ageSession = static function (int $microseconds) use ($db, $session): void {
+        $db->execute_query("UPDATE `web_app_login`
+            SET `logged_at` = CURRENT_TIMESTAMP(6) - INTERVAL 31 DAY + INTERVAL ? MICROSECOND
+            WHERE `session_hash` = ?", [$microseconds, hash('sha256', $session, true)]);
+    };
+    $ageSession(1);
+    $check($get("my_data?session=$session") === $data, 'A session remains valid until its expiry instant.');
+    $ageSession(0);
+    $get("my_data?session=$session", StatusCode::Forbidden);
+    $post('save_person', $profile, StatusCode::Forbidden);
+    $db->query('SET timestamp = DEFAULT');
 
     $router->SetUser(new User($adminId, 'synthetic-admin@demo.amichiamoci.it', time(), admin: true));
     $router->SetDefaultVariable('api_routes_enabled', true);
@@ -309,7 +338,9 @@ try {
         && !str_contains($html, $appToken),
         'The token page must link the log from its header and navbar and retain both token actions.');
 
-    $profiles = $post('people?email=unlinked@example.invalid', ['email' => $email]);
+    $profiles = $post('people?session=invalid', [
+        'session' => $repeat['session'],
+    ]);
     $check(in_array($id, array_column($profiles, 'id'), true), 'POST must bind form body fields instead of query fields.');
 
     $router->AddController(SportController::class, '/sport');

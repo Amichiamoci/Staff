@@ -340,14 +340,16 @@ CREATE TABLE `api_usage` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 CREATE TABLE IF NOT EXISTS `web_app_login` (
-    `logged_at`  TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    `email`      VARCHAR(64) NOT NULL,
-    `token_id`   INT NOT NULL,
-    `ip_address` VARCHAR(45) NOT NULL,
+  `session_hash` BINARY(32) NOT NULL,
+  `logged_at`    TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `email`        VARCHAR(64) NOT NULL,
+  `token_id`     INT NOT NULL,
+  `ip_address`   VARCHAR(45) NOT NULL,
 
-    PRIMARY KEY (`email`, `ip_address`, `logged_at`),
-    KEY `web_app_login_logged_at` (`logged_at`),
-    KEY `web_app_login_email` (`email`)
+  PRIMARY KEY (`session_hash`),
+  FOREIGN KEY (`token_id`) REFERENCES `api_token`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
+  KEY `web_app_login_logged_at` (`logged_at`),
+  KEY `web_app_login_email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 DROP TABLE IF EXISTS `cron`;

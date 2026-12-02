@@ -175,10 +175,11 @@ erDiagram
         int hits
     }
     web_app_login {
-        timestamp(6) logged_at PK
-        varchar(64) email PK
+        binary(32) session_hash PK
+        timestamp(6) logged_at
+        varchar(64) email
         int token_id
-        varchar(45) ip_address PK
+        varchar(45) ip_address
     }
     cron {
         varchar(256) name PK
