@@ -5,8 +5,10 @@ assert(isset($admin) && is_bool($admin), 'var $admin not valid');
 assert(isset($csrf_token) && is_string($csrf_token), 'var $csrf_token not valid');
 assert(isset($people) && is_array($people), 'var $people not valid');
 assert(isset($parishes) && is_array($parishes), 'var $parishes not valid');
-assert(isset($person_id) && (is_int($person_id) || $person_id === null), 'var $person_id not valid');
-assert(isset($parish_id) && (is_int($parish_id) || $parish_id === null), 'var $parish_id not valid');
+$person_id ??= 0;
+assert(is_int($person_id), 'var $person_id not valid');
+$parish_id ??= 0;
+assert(is_int($parish_id), 'var $parish_id not valid');
 
 ?>
 
@@ -30,11 +32,21 @@ assert(isset($parish_id) && (is_int($parish_id) || $parish_id === null), 'var $p
             name="email"
             placeholder="abc@site.tld"
             value="<?= empty($email) ? '' : htmlspecialchars(string: $email) ?>"
+            list="email-suggestions"
         >
         <label for="email">Email</label>
         <div class="invalid-feedback">
             Per favore, immetti un'email
         </div>
+        <datalist id="email-suggestions">
+            <?php foreach ($people as $person) { ?>
+                <?php if (!empty($person->Email)) { ?>
+                    <option value="<?= htmlspecialchars($person->Email) ?>">
+                        <?= htmlspecialchars($person->Name . ' ' . $person->Surname) ?>
+                    </option>
+                <?php } ?>
+            <?php } ?>
+        </datalist>
     </div>
 
     <div class="form-floating mb-3">

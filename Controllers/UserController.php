@@ -524,10 +524,17 @@ extends Controller
             if (!$this->ValidAccountToken($csrf_token)) {
                 return $this->BadRequest();
             }
-            if ($email === null || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 64
-                || $person_id === null || !Person::IsAvailableForAccount($this->DB, $person_id)
-                || $parish_id === null || Parish::ById($this->DB, $parish_id) === null) {
-                $this->Message(Message::Error('Inserisci un’email valida e scegli una persona e una parrocchia disponibili.'));
+            if ($email === null 
+                || !filter_var($email, FILTER_VALIDATE_EMAIL) 
+                || strlen($email) > 64
+                || $person_id === null 
+                || !Person::IsAvailableForAccount($this->DB, $person_id)
+                || $parish_id === null 
+                || Parish::ById($this->DB, $parish_id) === null
+            ) {
+                $this->Message(
+                    Message::Error('Inserisci un’email valida e scegli una persona e una parrocchia disponibili.')
+                );
                 return $this->renderNewAccount($email, $admin, $person_id, $parish_id);
             }
 
@@ -556,7 +563,9 @@ extends Controller
                 connection: $this->DB, 
                 hide_output: true,
             )) {
-                $this->Message(message: Message::Error(content: 'Errore durante l\'invio dell\'email'));
+                $this->Message(
+                    message: Message::Error(content: 'Errore durante l\'invio dell\'email')
+                );
             }
             $this->Message(message: Message::Success(content: 'Utente creato correttamente'));
             return $this->view(id: $created_user->Id);
@@ -565,7 +574,12 @@ extends Controller
         return $this->renderNewAccount($email, $admin, $person_id, $parish_id);
     }
 
-    private function renderNewAccount(?string $email, bool $admin, ?int $personId = null, ?int $parishId = null): StatusCode
+    private function renderNewAccount(
+        ?string $email, 
+        bool $admin, 
+        ?int $personId = null, 
+        ?int $parishId = null,
+    ): StatusCode
     {
         return $this->Render(
             view: 'User/new', 
