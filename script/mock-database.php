@@ -78,7 +78,9 @@ $year = (int)$now->format('Y');
 $statements = [
     "SET time_zone = '" . $now->format('P') . "';",
     'START TRANSACTION;',
-    "UPDATE `edition` SET `motto` = 'Edizione di prova' WHERE `year` = $year;",
+    "INSERT INTO `edition` (`year`, `motto`)
+     VALUES ($year, 'Edizione di prova'), (" . ($year - 1) . ", 'Edizione di prova precedente')
+     ON DUPLICATE KEY UPDATE `motto` = VALUES(`motto`);",
     "UPDATE `parish` SET `name` = 'Parrocchia1' WHERE `id` = 1;",
     "UPDATE `settings` SET `enabled` = TRUE WHERE `name` = 'tournaments_enabled';",
 ];
@@ -115,15 +117,17 @@ foreach ($accounts as $index => [$email, $status]) {
 // Synthetic people and user accounts
 // ====================================================================
 
-$firstNames = ['Maria', 'Giovanni', 'Marta', 'Pietro', 'Elisabetta', 'Matteo'];
-$surnames = ['Rossi', 'Russo', 'Ferrari', 'Esposito', 'Bianchi'];
+$firstNames = ['Maria', 'Giovanni', 'Marta', 'Pietro', 'Elisabetta', 'Matteo', 'Lucia', 'Andrea', 'Sara', 'Davide', 'Chiara', 'Luca'];
+$surnames = ['Rossi', 'Russo', 'Ferrari', 'Esposito', 'Bianchi', 'Conti', 'Galli', 'Fontana', 'Marini', 'Costa', 'Moretti'];
 $birthplaces = [['Livorno', 'E625'], ['Pisa', 'G702'], ['Cecina', 'C415']];
 $shirts = ['S', 'M', 'L', 'XL'];
-for ($id = 1; $id <= 41; $id++) {
+$peopleCount = 185;
+for ($id = 1; $id <= $peopleCount; $id++) {
     $first = $firstNames[($id - 1) % count($firstNames)];
     $last = $surnames[($id - 1) % count($surnames)];
     [$city, $placeCode] = $birthplaces[($id - 1) % count($birthplaces)];
-    $birth = $today->modify($id <= 5 ? '-32 years' : '-18 years')->modify('-' . ($id - 1) . ' days');
+    $age = $id <= count($accounts) ? 32 : 12 + $id % 24;
+    $birth = $today->modify("-$age years")->modify('-' . ($id - 1) . ' days');
     $email = $id <= count($accounts)
         ? $accounts[$id - 1][0]
         : ($id % 7 === 0 ? null : "profilo$id@demo.amichiamoci.it");
@@ -136,7 +140,8 @@ for ($id = 1; $id <= 41; $id++) {
         'email' => $email,
         'tax_code' => codiceFiscale($first, $last, $birth, $id % 2 === 1, $placeCode),
         'document_type' => 1,
-        'document' => '',
+        'document' => $id % 5 === 0 ? '' : "staff:///documenti/mock-$id.pdf",
+        'document_expiry' => $id % 5 === 0 ? null : $today->modify($id % 7 === 0 ? '-1 month' : '+2 years')->format('Y-m-d'),
     ]);
     if ($id <= count($accounts)) {
         $statements[] = insert('user', [
@@ -155,6 +160,29 @@ for ($id = 1; $id <= 41; $id++) {
                 'shirt_size' => $shirts[$id - 1],
             ]);
         }
+        continue;
+    }
+
+    // The first 36 players fill twelve three-person team rosters.
+    $playerIndex = $id - count($accounts) - 1;
+    $onTeam = $playerIndex < 36;
+    $enrollment = [
+        'person_id' => $id,
+        'parish' => $onTeam ? intdiv($playerIndex, 3) + 1 : 1 + $playerIndex % 12,
+        'shirt_size' => $shirts[$id % count($shirts)],
+        'guardian' => $age < 18 && $id % 3 !== 0 ? 1 + $id % count($accounts) : null,
+        'medical_certificate' => $id % 4 === 0 ? null : "staff:///certificati/mock-$id.pdf",
+    ];
+    // Include current-only, returning, past-only and never-enrolled profiles.
+    if ($onTeam || $id % 4 < 2) {
+        $statements[] = insert('event_participant', $enrollment + [
+            'edition_year' => $year,
+        ]);
+    }
+    if ($id % 4 === 1 || $id % 4 === 2) {
+        $statements[] = insert('event_participant', $enrollment + [
+            'edition_year' => $year - 1,
+        ]);
     }
 }
 
@@ -168,6 +196,45 @@ $statements[] = insert('user_role', [
     'user_id' => 2,
     'edition_year' => $year,
 ]);
+
+// ====================================================================
+// Scheduled events and their registrations
+// ====================================================================
+
+$events = [
+    ['Festa Iniziale', 'Segnala partecipazione', true, 1, 16],
+    ['Festa Finale', 'Segnala partecipazione', true, 7, 18],
+    ['Caccia al tesoro', 'Iscrivi la tua squadra', false, 2, 10],
+    ['Cena con delitto', 'Iscrivi la tua squadra', true, 4, 20],
+];
+$endOfYear = $today->setDate($year, 12, 31);
+$foodNeeds = ['Senza glutine', 'Allergia alle noci', 'Pasto vegetariano'];
+foreach ($events as $index => [$name, $label, $showFoodNeeds, $daysAhead, $hour]) {
+    $eventId = $index + 1;
+    $start = min($today->modify("+$daysAhead days"), $endOfYear)->setTime($hour, 0);
+    $statements[] = insert('event', [
+        'id' => $eventId,
+        'name' => $name,
+    ]);
+    $statements[] = insert('edition_event', [
+        'event_id' => $eventId,
+        'edition_year' => $year,
+        'parish' => $eventId,
+        'starts_at' => $start->format('Y-m-d H:i:s'),
+        'registration_label' => $label,
+        'show_food_needs' => (int)$showFoodNeeds,
+    ]);
+    for ($person = 6 + $index; $person <= $peopleCount; $person += 3) {
+        $statements[] = insert('event_registration', [
+            'event_id' => $eventId,
+            'edition_year' => $year,
+            'person_id' => $person,
+            'attendees' => $label === 'Iscrivi la tua squadra' ? 3 + $person % 5 : 1 + $person % 4,
+            'food_needs' => $showFoodNeeds && $person % 5 === 0 ? $foodNeeds[intdiv($person, 15) % count($foodNeeds)] : null,
+            'created_at' => min($now, $start)->modify("-$person minutes")->format('Y-m-d H:i:s'),
+        ]);
+    }
+}
 
 // ====================================================================
 // Sports, teams and match fixtures
@@ -188,13 +255,6 @@ foreach ([1 => 'Calcio', 2 => 'Pallavolo', 3 => 'Basket'] as $sport => $label) {
         $statements[] = insert('tournament_team', ['tournament' => $sport, 'team' => $team]);
         $firstMember = 6 + ($team - 1) * 3;
         for ($member = $firstMember; $member < $firstMember + 3; $member++) {
-            $statements[] = insert('event_participant', [
-
-                'person_id' => $member,
-                'edition_year' => $year,
-                'parish' => $team,
-                'shirt_size' => $shirts[$member % count($shirts)],
-            ]);
             $statements[] = insert('team_participant', ['team' => $team, 'edition_year' => $year, 'person_id' => $member]);
         }
     }
@@ -210,11 +270,17 @@ foreach ([1 => 'Calcio', 2 => 'Pallavolo', 3 => 'Basket'] as $sport => $label) {
     };
     $fixtures = [
         [$now, 0, 1, [], false],
-        [$today->setTime(15, 30), 2, 3, [], false],
-        [$today->setTime(17, 0), 0, 2, [], true],
+        [$now->modify('+2 hours'), 2, 3, [], false],
+        [$now->modify('+4 hours'), 1, 2, [], false],
+        [$now->modify('+6 hours'), 0, 3, [], false],
+        [$today->modify('-1 day')->setTime(17, 0), 0, 2, [], true],
         [$today->modify('-1 day')->setTime(18, 30), 1, 3, $played, false],
-        [$today->modify('+1 day')->setTime(16, 30), 0, 3, [], false],
     ];
+    foreach ([$today->modify('+1 day'), $today->modify('+2 days')] as $day) {
+        foreach ([[9, 0, 1], [11, 2, 3], [14, 0, 2], [16, 1, 3], [18, 1, 2], [20, 0, 3]] as [$hour, $home, $away]) {
+            $fixtures[] = [$day->setTime($hour, 30), $home, $away, [], false];
+        }
+    }
     foreach ($fixtures as $index => [$kickoff, $home, $away, $scores, $forfeit]) {
         $id = ($sport - 1) * count($fixtures) + $index + 1;
         $statements[] = insert('match', [
