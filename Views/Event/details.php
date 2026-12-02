@@ -4,9 +4,11 @@ use Amichiamoci\Models\{ExternalAssets, User};
 
 assert(isset($user) && $user instanceof User);
 
-assert(isset($P, $event, $rows, $totals, $notes, $parishes, $csrf));
+assert(isset($P, $event, $rows, $totals, $parishes, $csrf));
 assert(is_string($P) && is_array($event) && is_array($rows) && is_array($totals));
-assert(is_int($notes) && is_array($parishes) && is_string($csrf));
+assert(is_array($parishes) && is_string($csrf));
+
+$attendees = array_sum(array_column($totals, 'count'));
 
 ?>
 <h1><?= htmlspecialchars($event['name']) ?></h1>
@@ -48,15 +50,36 @@ assert(is_int($notes) && is_array($parishes) && is_string($csrf));
     </div>
 </form>
 <h2>Iscrizioni</h2>
-<p><strong><?= array_sum(array_column($totals, 'count')) ?> persone</strong> in <?= count($rows) ?> iscrizioni</p>
-<?php if ($event['show_food_needs'] && $notes > 0) { ?>
-    <p class="alert alert-warning">Allergie o esigenze alimentari segnalate in <?= $notes ?> iscrizioni.</p>
+<p><strong><?= $attendees ?> persone</strong> in <?= count($rows) ?> iscrizioni</p>
+<?php if ($totals) { ?>
+    <figure class="event-parish-chart mb-4">
+        <figcaption class="h5">Persone per parrocchia</figcaption>
+        <div>
+            <canvas
+                id="event-parishes"
+                role="img"
+                aria-label="<?= htmlspecialchars(implode(', ', array_map(
+                    static fn(array $total): string => $total['name'] . ': ' . $total['count'],
+                    $totals,
+                ))) ?>"
+                data-totals="<?= htmlspecialchars(json_encode(array_values($totals), JSON_THROW_ON_ERROR)) ?>"
+            ></canvas>
+        </div>
+    </figure>
 <?php } ?>
-<ul>
-    <?php foreach ($totals as $total) { ?>
-        <li><?= htmlspecialchars($total['name']) ?> · <?= $total['count'] ?> persone</li>
-    <?php } ?>
-</ul>
+<button
+    type="button"
+    id="event-export"
+    data-title="Iscrizioni per <?= htmlspecialchars(mb_strtoupper($event['name'], 'UTF-8')) ?> <?= (int)$event['edition_year'] ?>"
+    data-logo="<?= $P ?>/images/banner.png"
+    class="btn btn-outline-primary mb-3"
+    title="Scarica l’elenco delle iscrizioni in formato Excel"
+>
+    <i  class="bi bi-download"
+        aria-hidden="true"
+    ></i>
+    Scarica come foglio Excel
+</button>
 <div class="table-responsive">
     <table
         id="event-list"
@@ -81,15 +104,17 @@ assert(is_int($notes) && is_array($parishes) && is_string($csrf));
             </tr>
         </thead>
         <tbody>
-            <?php foreach ($rows as $row) { ?>
+            <?php foreach ($rows as $row) {
+                $highlight = $event['show_food_needs'] && trim($row['food_needs'] ?? '') !== '';
+                ?>
                 <tr>
-                    <td data-t="s"><?= htmlspecialchars($row['surname'] . ' ' . $row['name']) ?></td>
-                    <td data-t="s"><?= htmlspecialchars($row['parish_name'] ?? 'Senza parrocchia') ?></td>
-                    <td><?= $row['attendees'] ?></td>
+                    <td class="<?= $highlight ? 'text-decoration-underline' : '' ?>"><?= htmlspecialchars($row['surname'] . ' ' . $row['name']) ?></td>
+                    <td class="<?= $highlight ? 'text-decoration-underline' : '' ?>"><?= htmlspecialchars($row['parish_name'] ?? '') ?></td>
+                    <td data-count><?= $row['attendees'] ?></td>
                     <?php if ($event['show_food_needs']) { ?>
-                        <td data-t="s"><?= htmlspecialchars($row['food_needs'] ?? '') ?></td>
+                        <td><?= htmlspecialchars($row['food_needs'] ?? '') ?></td>
                     <?php } ?>
-                    <td data-t="s"><?= htmlspecialchars($row['created_at']) ?></td>
+                    <td class="text-nowrap"><?= (new DateTimeImmutable($row['created_at']))->format('d/m/Y H:i') ?></td>
                     <?php if ($user->Admin) { ?>
                         <td data-registration-action>
                             <form
@@ -129,16 +154,27 @@ assert(is_int($notes) && is_array($parishes) && is_string($csrf));
                 </tr>
             <?php } ?>
         </tbody>
+        <tfoot class="table-group-divider fw-bold">
+            <tr>
+                <th scope="row">Totale</th>
+                <td><?= count($rows) ?> iscrizioni</td>
+                <td data-count><?= $attendees ?></td>
+                <?php if ($event['show_food_needs']) { ?>
+                    <td></td>
+                <?php } ?>
+                <td></td>
+                <?php if ($user->Admin) { ?>
+                    <td data-registration-action></td>
+                <?php } ?>
+            </tr>
+        </tfoot>
     </table>
 </div>
-<button
-    type="button"
-    id="event-export"
-    class="btn btn-outline-primary"
-    title="Scarica l’elenco delle iscrizioni in formato Excel"
->Esporta XLSX</button>
 <?php
-ExternalAssets::sheetJS();
+if ($totals) {
+    ExternalAssets::chart();
+}
+ExternalAssets::excelJS();
 ExternalAssets::quill(markdown: true);
 ?>
 <script

@@ -179,6 +179,16 @@ final class ExternalAssets
         );
     }
 
+    /** Loads the XLSX writer with support for embedded images. */
+    public static function excelJS(): void
+    {
+        self::script(
+            url: 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
+            integrity: 'sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz',
+            defer: true,
+        );
+    }
+
     public static function sheetJS()
     {
         self::script(

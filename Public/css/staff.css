@@ -169,3 +169,7 @@
     min-inline-size: 2.75rem;
     touch-action: manipulation;
 }
+
+.event-parish-chart {
+    max-inline-size: 19rem;
+}

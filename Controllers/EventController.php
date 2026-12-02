@@ -9,7 +9,7 @@ use mysqli_sql_exception;
 use Richie314\SimpleMvc\Controllers\Attributes\RequireLogin;
 use Richie314\SimpleMvc\Http\StatusCode;
 
-use Amichiamoci\Models\{Event, Parish};
+use Amichiamoci\Models\{Event, Message, Parish};
 
 final class EventController extends Controller
 {
@@ -106,11 +106,13 @@ final class EventController extends Controller
             $totals[$key]['count'] += $row['attendees'];
             $notes += (int)($row['food_needs'] !== null);
         }
+        if ($event['show_food_needs'] && $notes > 0) {
+            $this->Message(Message::Warn("Allergie o esigenze alimentari segnalate in $notes iscrizioni."));
+        }
         return $this->Render(view: 'Event/details', title: 'Dettagli evento', data: [
             'event' => $event,
             'rows' => $rows,
             'totals' => $totals,
-            'notes' => $notes,
             'parishes' => Parish::All($this->DB),
             'csrf' => $this->AccountToken(),
         ]);
