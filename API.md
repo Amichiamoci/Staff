@@ -35,7 +35,7 @@ Errors return a JSON object with an `error` string.
 | --- | --- |
 | `400` | Invalid input, body, or method |
 | `401` | Missing, invalid, or revoked token |
-| `403` | Profile access or save refused, subscriptions closed, or the subscription requires staff assistance |
+| `403` | Profile access or save refused, new participants disabled, or the participant requires staff assistance |
 | `404` | Unknown API resource |
 | `500` | Request failed on the server |
 
@@ -80,11 +80,10 @@ Returns the current edition, registration choices, fields, and document storage 
 ```json
 {
   "edition": {
-    "id": 7,
     "year": 2026,
     "motto": "motto here"
   },
-  "subscriptionsOpen": true,
+  "participantsOpen": true,
   "parishes": [
     {
       "id": 12,
@@ -296,10 +295,10 @@ For example, `app:///documenti/documento_123abc.pdf` and `drive:///certificati/2
 The Web App handles PDF preparation, file validation, storage, ownership, retrieval and orphan cleanup.
 The API accepts references only.
 
-## People and subscriptions
+## People and participants
 
 All requests in this section require the verified `email` in the POST body.
-For profile and subscription lookups, the request body contains only the email.
+For profile and participant lookups, the request body contains only the email.
 
 ```sh
 curl 'https://staff.example.invalid/api/people' \
@@ -308,7 +307,7 @@ curl 'https://staff.example.invalid/api/people' \
 ```
 
 A managed profile is one whose email matches the signed-in user, or one whose current enrollment identifies a guardian with that email.
-Use `POST /api/people` to discover profile IDs, `GET /api/event` for the current edition and choices, and `POST /api/subscriptions` to display registration status.
+Use `POST /api/people` to discover profile IDs, `GET /api/event` for the current edition and choices, and `POST /api/participants` to display registration status.
 
 ### `POST /api/people`
 
@@ -359,9 +358,9 @@ curl 'https://staff.example.invalid/api/save_person' \
   --data-urlencode 'documentUri=app:///documenti/documento_123abc.pdf'
 ```
 
-### `POST /api/subscriptions`
+### `POST /api/participants`
 
-Returns current-edition registrations for managed profiles even when subscriptions are closed.
+Returns current-edition registrations for managed profiles even when new participants are disabled.
 A profile without a registration has no item in this list.
 `guardianId` can be `null`.
 `hasCertificate` reports whether there is a saved reference.
@@ -369,9 +368,8 @@ A profile without a registration has no item in this list.
 ```json
 [
   {
-    "id": 42,
     "personId": 101,
-    "editionId": 7,
+    "editionYear": 2026,
     "parishId": 12,
     "shirtSize": "M",
     "guardianId": null,
@@ -380,22 +378,23 @@ A profile without a registration has no item in this list.
 ]
 ```
 
-### `POST /api/subscribe`
+### `POST /api/save_participant`
 
-Creates or updates a managed profile's registration while the current edition is open for subscriptions.
-Use `edition.id` for `editionId`, a `parishes[].id` for `parishId`, and a value from `shirtSizes` for `shirtSize` in the `GET /api/event` response.
+Creates or updates a managed profile's registration while the current edition is accepting new participants.
+Use `edition.year` for `editionYear`, a `parishes[].id` for `parishId`, and a value from `shirtSizes` for `shirtSize` in the `GET /api/event` response.
 `certificateUri` and `guardianId` are optional.
 If supplied, `guardianId` must identify a different profile with the signed-in user's verified email as its direct email.
 Omitting either field during an update retains the previously saved value.
-A repeated request for the same profile and edition returns the same registration ID.
-The response contains one registration object, with the same fields as a list item from `POST /api/subscriptions`.
+Each participant is identified by the pair `(editionYear, personId)`; there is no separate participant ID.
+A repeated request updates that same pair.
+The response contains one registration object, with the same fields as a list item from `POST /api/participants`.
 
 ```sh
-curl 'https://staff.example.invalid/api/subscribe' \
+curl 'https://staff.example.invalid/api/save_participant' \
   -H 'App-Bearer: REPLACE_WITH_APP_TOKEN' \
   --data-urlencode 'email=participant1@example.invalid' \
   --data-urlencode 'personId=101' \
-  --data-urlencode 'editionId=7' \
+  --data-urlencode 'editionYear=2026' \
   --data-urlencode 'parishId=12' \
   --data-urlencode 'shirtSize=M' \
   --data-urlencode 'certificateUri=app:///certificati/2026_789def.pdf'

@@ -56,10 +56,10 @@ class Cron
         $lastRun = new \DateTime(datetime: $row['last_run']);
         $interval = new \DateInterval(duration: 'PT' . $row['interval_hours'] . 'H');
         return new self(
-            name: $name, 
+            name:         $name, 
             functionName: $functionName, 
-            lastRun: $lastRun, 
-            interval: $interval
+            lastRun:      $lastRun, 
+            interval:     $interval
         );
     }
 
@@ -76,10 +76,10 @@ class Cron
         $cronJobs = [];
         while ($row = $result->fetch_assoc()) {
             $cronJobs[] = new self(
-                name: $row['name'], 
+                name:         $row['name'], 
                 functionName: $row['function_name'], 
-                lastRun: new \DateTime(datetime: $row['last_run']), 
-                interval: new \DateInterval(duration: 'PT' . $row['interval_hours'] . 'H')
+                lastRun:      new \DateTime(datetime: $row['last_run']), 
+                interval:     new \DateInterval(duration: 'PT' . $row['interval_hours'] . 'H')
             );
         }
         return $cronJobs;

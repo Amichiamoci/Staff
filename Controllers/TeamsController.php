@@ -6,28 +6,29 @@ use Richie314\SimpleMvc\Controllers\Attributes\RequireLogin;
 use Richie314\SimpleMvc\Http\StatusCode;
 
 use Amichiamoci\Models\{
-    Distinta,
-    Edizione,
-    Iscrizione,
-    Parrocchia,
+    TeamRoster,
+    Edition,
+    EventParticipant,
+    Parish,
     Settings,
     Sport,
-    Squadra,
+    Team,
     Message,
+    User,
 };
-use Amichiamoci\Controllers\Attributes\RequireStaff;
 
 class TeamsController
 extends Controller
 {
-    #[RequireStaff]
+    #[RequireLogin]
     public function index(?int $church = null, ?int $year = null): StatusCode
     {
+        assert($this->User instanceof User);
         if (empty($year))
             $year = (int)date(format: "Y");
         
-        if (!isset($church) && $this->Staff() !== null)
-            $church = $this->Staff()->Parrocchia->Id;
+        if (!isset($church))
+            $church = $this->User->Parish->Id;
 
         if (empty($church))
             return $this->BadRequest();
@@ -36,60 +37,61 @@ extends Controller
             view: 'Teams/index',
             title: 'Tutte le squadre',
             data: [
-                'teams' => Squadra::FromParrocchia(
+                'teams' => Team::FromParish(
                     connection: $this->DB, 
-                    parrocchia: $church, 
+                    parish_id: $church, 
                     year: $year,
                 ),
-                'id_parrocchia' => $church,
-                'anno' => $year,
-                'parrocchie' => Parrocchia::All(connection: $this->DB),
-                'edizioni' => Edizione::All(connection: $this->DB),
+                'parish_id' => $church,
+                'year' => $year,
+                'parishes' => Parish::All(connection: $this->DB),
+                'editions' => Edition::All(connection: $this->DB),
             ]
         );
     }
 
-    #[RequireStaff]
+    #[RequireLogin]
     public function new(
         ?int $id = null,
         ?string $name = null,
         ?int $church = null,
         ?int $sport = null,
         ?int $edition = null,
-        ?string $coach = null,
+        ?string $coaches = null,
         array $members = [],
     ): StatusCode
     {
-        if (!$this->getUser()->Admin && !Settings::Read($this->DB)['teams_enabled']) {
+        assert($this->User instanceof User);
+        if (!$this->User->Admin && !Settings::Read($this->DB)['teams_enabled']) {
             return $this->NotAuthorized('La creazione e la modifica delle squadre sono riservate agli amministratori.');
         }
 
-        if (!isset($church) && $this->Staff() !== null)
-            $church = $this->Staff()->Parrocchia->Id;
+        if (!isset($church))
+            $church = $this->User->Parish->Id;
         if (empty($church))
             return $this->BadRequest();
 
         if (!isset($edition))
-            $edition = Edizione::Current(connection: $this->DB);
+            $edition = Edition::Current(connection: $this->DB);
         if (!isset($edition))
             return $this->NotFound();
-        if ($edition instanceof Edizione)
-            $edition = $edition->Id;
+        if ($edition instanceof Edition)
+            $edition = $edition->Year;
 
         if ($this->IsPost())
         {
             if (empty($name) || empty($sport))
                 return $this->BadRequest();
 
-            $res = Squadra::Create(
+            $res = Team::Create(
                 connection: $this->DB, 
-                nome: $name, 
-                parrocchia: $church, 
-                sport: $sport, 
-                membri: implode(separator: ', ', array: $members), 
-                edizione: $edition,
-                coach: $coach,
-                id: $id,
+                name: $name, 
+                parish_id: $church, 
+                sport_id: $sport, 
+                members: implode(separator: ', ', array: $members), 
+                edition_year: $edition,
+                coaches: $coaches,
+                team_id: $id,
             );
             if ($res)
             {
@@ -115,42 +117,39 @@ extends Controller
             title: 'Crea squadra',
             data: [
                 'id' => $id,
-                'nome' => $name,
-                'sport_squadra' => $sport,
+                'name' => $name,
+                'team_sport_id' => $sport,
 
-                'parrocchia' => $church,
-                'parrocchie' => Parrocchia::All(connection: $this->DB),
+                'parish' => $church,
+                'parishes' => Parish::All(connection: $this->DB),
 
-                'edizione' => $edition,
-                'edizioni' => Edizione::All(connection: $this->DB),
+                'edition' => $edition,
+                'editions' => Edition::All(connection: $this->DB),
 
                 'sport' => Sport::All(connection: $this->DB),
-                'iscritti' => Iscrizione::All(connection: $this->DB),
+                'participants' => EventParticipant::All(connection: $this->DB, edition_year: $edition),
 
-                'membri' => [],
-                'coach' => $coach,
+                'members' => [],
+                'coaches' => $coaches,
             ],
         );
     }
 
-    #[RequireStaff]
+    #[RequireLogin]
     public function edit(
         ?int $id = null,
     ): StatusCode
     {
-        if (!$this->getUser()->Admin && !Settings::Read($this->DB)['teams_enabled']) {
+        assert($this->User instanceof User);
+        if (!$this->User->Admin && !Settings::Read($this->DB)['teams_enabled']) {
             return $this->NotAuthorized('La creazione e la modifica delle squadre sono riservate agli amministratori.');
         }
 
         if (empty($id))
             return $this->BadRequest();
 
-        $team = Squadra::ById(connection: $this->DB, id: $id);
+        $team = Team::ById(connection: $this->DB, id: $id);
         if ($team === null)
-            return $this->NotFound();
-
-        $edition = Edizione::Current(connection: $this->DB);
-        if (!isset($edition))
             return $this->NotFound();
 
         return $this->Render(
@@ -158,20 +157,20 @@ extends Controller
             title: 'Modifica squadra',
             data: [
                 'id' => $team->Id,
-                'nome' => $team->Nome,
-                'sport_squadra' => $team->Sport->Id,
+                'name' => $team->Name,
+                'team_sport_id' => $team->Sport->Id,
 
-                'parrocchia' => $team->Parrocchia->Id,
-                'parrocchie' => Parrocchia::All(connection: $this->DB),
+                'parish' => $team->Parish->Id,
+                'parishes' => Parish::All(connection: $this->DB),
 
-                'edizione' => $edition->Id,
-                'edizioni' => Edizione::All(connection: $this->DB),
+                'edition' => $team->Year,
+                'editions' => Edition::All(connection: $this->DB),
 
                 'sport' => Sport::All(connection: $this->DB),
-                'iscritti' => Iscrizione::All(connection: $this->DB),
+                'participants' => EventParticipant::All(connection: $this->DB, edition_year: $team->Year),
 
-                'membri' => array_keys(array: $team->MembriFull()),
-                'coach' => $team->Referenti,
+                'members' => array_keys(array: $team->FullMembers()),
+                'coaches' => $team->Coaches,
             ],
         );
     }
@@ -184,7 +183,7 @@ extends Controller
             if (empty($id)) 
                 return $this->BadRequest();
 
-            if (Squadra::Delete(connection: $this->DB, id: $id)) {
+            if (Team::Delete(connection: $this->DB, id: $id)) {
                 $this->Message(message: Message::Success(content: 'Squadra correttamente eliminata'));
             } else {
                 $this->Message(message: Message::Error(content: 'Impossibile eliminare la squadra'));
@@ -194,29 +193,30 @@ extends Controller
         return $this->index(church: $church, year: $year);
     }
 
-    #[RequireStaff]
+    #[RequireLogin]
     public function list(?int $church = null, ?int $year = null): StatusCode
     {
+        assert($this->User instanceof User);
         if (empty($year))
             $year = (int)date(format: "Y");
         
-        if (!isset($church) && $this->Staff() !== null)
-            $church = $this->Staff()->Parrocchia->Id;
+        if (!isset($church))
+            $church = $this->User->Parish->Id;
         if (empty($church))
             return $this->BadRequest();
 
         return $this->Json(
             object: array_values(array: array_map(
-                callback: function (Squadra $s): array {
+                callback: function (Team $s): array {
                     return [
                         'id' => $s->Id,
-                        'name' => $s->Nome,
-                        'sport' => $s->Sport->Nome,
+                        'name' => $s->Name,
+                        'sport' => $s->Sport->Name,
                     ];
                 }, 
-                array: Squadra::FromParrocchia(
+                array: Team::FromParish(
                     connection: $this->DB, 
-                    parrocchia: $church, 
+                    parish_id: $church, 
                     year: $year)
             ))
         );
@@ -230,30 +230,30 @@ extends Controller
 
         return $this->Json(
             object: array_values(array: array_map(
-                callback: function (Squadra $s): array {
+                callback: function (Team $s): array {
                     return [
                         'id' => $s->Id,
-                        'name' => $s->Nome,
-                        'sport' => $s->Sport->Nome,
-                        'church' => $s->Parrocchia->Nome,
+                        'name' => $s->Name,
+                        'sport' => $s->Sport->Name,
+                        'church' => $s->Parish->Name,
                     ];
                 }, 
-                array: Squadra::All(
+                array: Team::All(
                     connection: $this->DB, 
                     year: $year, 
-                    sport: $sport
+                    sport_id: $sport
                 )
             ))
         );
     }
 
-    #[RequireStaff]
+    #[RequireLogin]
     public function details(?int $id): StatusCode
     {
         if (empty($id))
             return $this->BadRequest();
 
-        $team = Distinta::ById(connection: $this->DB, id: $id);
+        $team = TeamRoster::ById(connection: $this->DB, id: $id);
         if ($team === null)
             return $this->NotFound();   
 

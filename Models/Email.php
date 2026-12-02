@@ -55,7 +55,7 @@ class Email implements DbEntity
                 LIMIT 500')
             : $connection->execute_query('SELECT *
                 FROM `email_history`
-                WHERE `destinatario` = ?
+                WHERE `recipient` = ?
                 ORDER BY `sent` DESC, `id` DESC', [$recipient]);
 
         $emails = [];
@@ -69,10 +69,10 @@ class Email implements DbEntity
     /** Lists distinct recorded recipient addresses in database sort order. */
     public static function Recipients(\mysqli $connection): array
     {
-        $result = $connection->query("SELECT DISTINCT `dest`
+        $result = $connection->query("SELECT DISTINCT `recipient`
             FROM `email`
-            WHERE `dest` <> ''
-            ORDER BY `dest`");
+            WHERE `recipient` <> ''
+            ORDER BY `recipient`");
         $recipients = array_column($result->fetch_all(MYSQLI_NUM), 0);
         $result->close();
         return $recipients;
@@ -82,14 +82,14 @@ class Email implements DbEntity
     private static function FromRow(array $row): self
     {
         return new self(
-            id: $row['id'],
-            receiver: $row['destinatario'],
-            sender: $row['invio_da'] ?? null,
-            subject: $row['oggetto'],
-            sent: $row['inviata'],
-            content: $row['testo'] ?? null,
-            opened: $row['aperta'],
-            received: $row['ricevuta'],
+            id:       $row['id'],
+            receiver: $row['recipient'],
+            sender:   $row['sent_by'] ?? null,
+            subject:  $row['subject'],
+            sent:     $row['sent_at_display'],
+            content:  $row['body'] ?? null,
+            opened:   $row['opened_at_display'],
+            received: $row['tracking_enabled'],
         );
     }
 

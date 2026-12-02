@@ -5,11 +5,9 @@ CREATE PROCEDURE GetAssociatedMail(IN u_id INT, OUT email_out VARCHAR(64))
 BEGIN
     SET email_out = NULL;
 
-    SELECT a.`email`
+    SELECT u.`email`
     INTO email_out
-    FROM `utenti` AS u
-    	INNER JOIN `staffisti` s   ON s.`id_utente` = u.`id`
-    	INNER JOIN `anagrafiche` a ON s.`dati_anagrafici` = a.`id`
+    FROM `user` AS u
     WHERE u.`id` = u_id;
 END; //
 
@@ -26,7 +24,7 @@ CREATE PROCEDURE CreateEmail(
     IN e_subj VARCHAR(128),
     IN e_body TEXT)
 BEGIN
-    INSERT INTO `email`(`dest`, `subject`, `body`, `opened`)
+    INSERT INTO `email`(`recipient`, `subject`, `body`, `opened`)
 
   VALUES (e_dest, e_subj, e_body, NULL);
     SELECT LAST_INSERT_ID() AS "id";

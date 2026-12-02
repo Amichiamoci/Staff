@@ -1,20 +1,20 @@
 <?php
 
-use Amichiamoci\Models\{Iscrizione, User};
+use Amichiamoci\Models\{EventParticipant, User};
 
-assert(isset($parrocchie) && is_array($parrocchie), 'var $parrocchie not valid');
+assert(isset($parishes) && is_array($parishes), 'var $parishes not valid');
 assert(isset($sport) && is_array($sport), 'var $sport not valid');
-assert(isset($edizioni) && is_array($edizioni), 'var $edizioni not valid');
-assert(isset($membri) && is_array($membri), 'var $membri not valid');
+assert(isset($editions) && is_array($editions), 'var $editions not valid');
+assert(isset($members) && is_array($members), 'var $members not valid');
 assert(isset($user) && ($user instanceof User), 'var $user not valid');
 assert(isset($P) && is_string($P), 'var $P not valid');
 assert(isset($title) && is_string($title), 'var $title not valid');
-assert(isset($iscritti) && is_array($iscritti), 'var $iscritti not valid');
+assert(isset($participants) && is_array($participants), 'var $participants not valid');
 
-$iscritti_per_parrocchia = array_reduce(
-    array: $iscritti,
-    callback: function (array $carry, Iscrizione $i): array {
-      $carry[$i->Parrocchia->Id][] = $i;
+$participants_by_parish = array_reduce(
+    array: $participants,
+    callback: function (array $carry, EventParticipant $i): array {
+      $carry[$i->Parish->Id][] = $i;
       return $carry;
     },
     initial: [],
@@ -45,7 +45,7 @@ $iscritti_per_parrocchia = array_reduce(
             class="form-control"
             id="name"
             name="name"
-            value="<?= is_string(value: $nome) ? htmlspecialchars(string: $nome) : '' ?>"
+            value="<?= is_string(value: $name) ? htmlspecialchars(string: $name) : '' ?>"
         >
         <label for="name">Nome</label>
         <div class="invalid-feedback">
@@ -63,12 +63,12 @@ $iscritti_per_parrocchia = array_reduce(
             id="church"
             name="church"
         >
-            <?php foreach ($parrocchie as $p) { ?>
+            <?php foreach ($parishes as $p) { ?>
                 <option
                     value="<?= $p->Id ?>"
-                    <?= ($p->Id === $parrocchia) ? 'selected' : '' ?>
+                    <?= ($p->Id === $parish) ? 'selected' : '' ?>
                 >
-                    <?= htmlspecialchars(string: $p->Nome) ?>
+                    <?= htmlspecialchars(string: $p->Name) ?>
                 </option>
             <?php } ?>
         </select>
@@ -93,9 +93,9 @@ $iscritti_per_parrocchia = array_reduce(
             <?php foreach ($sport as $s) { ?>
                 <option
                     value="<?= $s->Id ?>"
-                    <?= $s->Id === $sport_squadra ? 'selected' : '' ?>
+                    <?= $s->Id === $team_sport_id ? 'selected' : '' ?>
                 >
-                    <?= htmlspecialchars(string: $s->Nome) ?>
+                    <?= htmlspecialchars(string: $s->Name) ?>
                 </option>
             <?php } ?>
         </select>
@@ -105,7 +105,7 @@ $iscritti_per_parrocchia = array_reduce(
         </div>
     </div>
 
-    <?php if ($user->Admin) { ?>
+    <?php if ($user->Admin && empty($id)) { ?>
         <div class="form-floating mb-3">
             <select
                 required
@@ -113,10 +113,10 @@ $iscritti_per_parrocchia = array_reduce(
                 id="edition"
                 name="edition"
             >
-                <?php foreach ($edizioni as $e) { ?>
+                <?php foreach ($editions as $e) { ?>
                     <option
-                        value="<?= $e->Id ?>"
-                        <?= ($e->Id === $edizione) ? 'selected' : '' ?>
+                        value="<?= $e->Year ?>"
+                        <?= ($e->Year === $edition) ? 'selected' : '' ?>
                     >
                         <?= $e->Year ?>: <?= htmlspecialchars(string: $e->Motto) ?>
                     </option>
@@ -128,20 +128,20 @@ $iscritti_per_parrocchia = array_reduce(
         <input
             type="hidden"
             name="edition"
-            value="<?= $edizione ?>"
+            value="<?= $edition ?>"
         >
     <?php } ?>
 
     <div class="form-floating mb-3">
         <textarea
             class="form-control"
-            id="coach"
-            name="coach"
+            id="coaches"
+            name="coaches"
             style="resize: none;"
             rows="3"
             placeholder="Nome1 Cognome1, Nome2 Cognome2"
-        ><?= (isset($coach) && is_string(value: $coach)) ? htmlspecialchars(string: $coach) : '' ?></textarea>
-        <label for="coach">Referenti squadra (elencare separati da virgola o andando a capo)</label>
+        ><?= (isset($coaches) && is_string(value: $coaches)) ? htmlspecialchars(string: $coaches) : '' ?></textarea>
+        <label for="coaches">Referenti squadra (elencare separati da virgola o andando a capo)</label>
         <div class="invalid-feedback">
             Per favore, indica dei referenti
         </div>
@@ -156,35 +156,35 @@ $iscritti_per_parrocchia = array_reduce(
     <ul class="list-group overflow-y-scroll mb-3"
         style="max-height: 300px;"
     >
-        <?php foreach (array_keys(array: $iscritti_per_parrocchia) as $id_parrocchia) { ?>
+        <?php foreach (array_keys(array: $participants_by_parish) as $parish_id) { ?>
             <li class="list-group-item user-select-none"
-                id="church-<?= $id_parrocchia ?>"
+                id="church-<?= $parish_id ?>"
             >
                 <strong>
                     <?= htmlspecialchars(
-                        string: $iscritti_per_parrocchia[$id_parrocchia][0]->Parrocchia->Nome) 
+                        string: $participants_by_parish[$parish_id][0]->Parish->Name)
                     ?>
                 </strong>
             </li>
-            <?php foreach ($iscritti_per_parrocchia[$id_parrocchia] as $iscritto) { ?>
+            <?php foreach ($participants_by_parish[$parish_id] as $participant) { ?>
                 <li class="list-group-item user-select-none">
                     <div class="form-check">
                         <input
                             type="checkbox"
                             class="form-check-input"
                             name="members[]"
-                            id="member-<?= $iscritto->Id ?>"
-                            value="<?= $iscritto->Id ?>"
+                            id="member-<?= $participant->PersonId ?>"
+                            value="<?= $participant->PersonId ?>"
                             <?= 
-                                in_array(needle: $iscritto->Id, haystack: $membri) ?
+                                in_array(needle: $participant->PersonId, haystack: $members) ?
                                 'checked' : '' 
                             ?>
                         >
                         <label
-                            for="member-<?= $iscritto->Id ?>"
+                            for="member-<?= $participant->PersonId ?>"
                             class="form-check-label"
                         >
-                            <?= htmlspecialchars(string: $iscritto->Nome) ?>
+                            <?= htmlspecialchars(string: $participant->Name) ?>
                         </label>
                     </div>
                 </li>
@@ -209,6 +209,6 @@ $iscritti_per_parrocchia = array_reduce(
 
 <script>
     (() => {
-        $('#church-<?= $parrocchia ?>')[0].scrollIntoView();
+        $('#church-<?= $parish ?>')[0].scrollIntoView();
     })()
 </script>

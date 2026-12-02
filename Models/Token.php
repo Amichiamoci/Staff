@@ -102,14 +102,14 @@ class Token
         
         $row = $result->fetch_assoc();
         return new self(
-            value: $row['value'],
-            secret: $row['secret'],
-            generation_date: $row['generation_date'],
-            expiration_date: $row['expiration_date'],
-            usage_date: $row['usage_date'],
-            user_id: $row['user_id'],
-            email: $row['email'],
-            requesting_ip: $row['requesting_ip'],
+            value:              $row['value'],
+            secret:             $row['secret'],
+            generation_date:    $row['generation_date'],
+            expiration_date:    $row['expiration_date'],
+            usage_date:         $row['usage_date'],
+            user_id:            $row['user_id'],
+            email:              $row['email'],
+            requesting_ip:      $row['requesting_ip'],
             requesting_browser: $row['requesting_browser'],
         );
     }

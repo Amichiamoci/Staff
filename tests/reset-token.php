@@ -14,7 +14,7 @@ foreach (['fixture1', bin2hex(random_bytes(32))] as $secret) {
         expiration_date: '+2 hours',
         usage_date: null,
         user_id: 1,
-        email: 'fixture@example.invalid',
+        email: 'fixture@demo.amichiamoci.it',
     );
 
     if (!$token->Matches($secret) || $token->Matches('incorrect') || $token->IsUsed() || $token->IsExpired()) {

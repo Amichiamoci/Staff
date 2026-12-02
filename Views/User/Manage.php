@@ -8,16 +8,16 @@ assert(isset($csrf_token) && is_string($csrf_token), 'var $csrf_token not valid'
 
 $actions = [
     $target->IsBanned ? 'restore' : 'ban' => $target->IsBanned
-        ? ['Riabilita account', 'Consenti di nuovo l’accesso a questo account?', 'btn-outline-success']
-        : ['Blocca account', 'Impedire l’accesso a questo account?', 'btn-outline-warning'],
-    'reset' => ['Reimposta password', 'Generare una nuova password per questo account?', 'btn-outline-secondary'],
-    'delete' => ['Elimina account', 'Eliminare definitivamente questo account? L’operazione non può essere annullata.', 'btn-outline-danger'],
+        ? ['Riabilita utente', 'Consentire di nuovo l’accesso a questo utente?', 'btn-outline-success']
+        : ['Blocca utente', 'Impedire l’accesso a questo utente?', 'btn-outline-warning'],
+    'reset' => ['Reimposta password', 'Generare una nuova password per questo utente?', 'btn-outline-secondary'],
+    'delete' => ['Elimina utente', 'Eliminare definitivamente questo utente? L’operazione non può essere annullata.', 'btn-outline-danger'],
 ];
 
 ?>
 
 <section class="border rounded p-3 mb-4">
-    <h2 class="h4">Gestione account</h2>
+    <h2 class="h4">Gestione utente</h2>
     <div class="d-flex flex-wrap gap-2">
         <?php foreach ($actions as $action => [$label, $confirmation, $style]) { ?>
             <form

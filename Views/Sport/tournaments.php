@@ -1,18 +1,18 @@
 <?php
 
-use Amichiamoci\Models\{Torneo, User};
+use Amichiamoci\Models\{Tournament, User};
 
 assert(isset($P) && is_string($P), 'var $P not valid');
 assert(isset($user) && ($user instanceof User), 'var $user not valid');
 
-assert(isset($tornei) && is_array($tornei), 'var $tornei not valid');
-assert(isset($edizioni) && is_array($edizioni), 'var $edizioni not valid');
-assert(isset($anno) && is_int($anno), 'var $anno not valid');
+assert(isset($tournaments) && is_array($tournaments), 'var $tournaments not valid');
+assert(isset($editions) && is_array($editions), 'var $editions not valid');
+assert(isset($year) && is_int($year), 'var $year not valid');
 assert(isset($can_manage_tournaments) && is_bool($can_manage_tournaments));
 
-$tornei_per_sport = array_reduce(
-    array: $tornei,
-    callback: function (array $carry, Torneo $t): array {
+$tournaments_by_sport = array_reduce(
+    array: $tournaments,
+    callback: function (array $carry, Tournament $t): array {
       $carry[$t->Sport->Id][] = $t;
       return $carry;
     },
@@ -26,10 +26,10 @@ $tornei_per_sport = array_reduce(
             id="anno-selector"
             class="form-control"
         >
-            <?php foreach ($edizioni as $e) { ?>
+            <?php foreach ($editions as $e) { ?>
                 <option
                     value="<?= $e->Year ?>"
-                    <?= ($e->Year === $anno) ? 'selected' : '' ?>
+                    <?= ($e->Year === $year) ? 'selected' : '' ?>
                 >
                     <?= $e->Year ?>
                 </option>
@@ -38,19 +38,19 @@ $tornei_per_sport = array_reduce(
     </div>
     <script>
         (() => {
-            const $select_a = $('#anno-selector');
+            const $select_year = $('#anno-selector');
             const f = () => {
-                const a = Number($select_a.val());
-                $select_a.off('change', f);
+                const a = Number($select_year.val());
+                $select_year.off('change', f);
                 window.location.replace(`?year=${a}`);
             };
-            $select_a.on('change', f);
+            $select_year.on('change', f);
         })();
     </script>
 <?php } ?>
 
 <h1>
-    Tornei attivi: <output><?= count(value: $tornei) ?></output>
+    Tornei attivi: <output><?= count(value: $tournaments) ?></output>
 </h1>
 
 <?php if ($can_manage_tournaments) { ?>
@@ -62,21 +62,21 @@ $tornei_per_sport = array_reduce(
     </a>
 <?php } ?>
 
-<?php foreach (array_keys($tornei_per_sport) as $sport_id) { ?>
+<?php foreach (array_keys($tournaments_by_sport) as $sport_id) { ?>
     <details
         class="mt-1"
         open
     >
         <summary>
             <h4 class="d-inline">
-                <?= htmlspecialchars(string: $tornei_per_sport[$sport_id][0]->Sport->Nome) ?>
-                (<?= count(value: $tornei_per_sport[$sport_id]) ?>)
+                <?= htmlspecialchars(string: $tournaments_by_sport[$sport_id][0]->Sport->Name) ?>
+                (<?= count(value: $tournaments_by_sport[$sport_id]) ?>)
             </h4>
         </summary>
         <div class="row m-0">
-            <?php foreach ($tornei_per_sport[$sport_id] as $torneo) { ?>
+            <?php foreach ($tournaments_by_sport[$sport_id] as $tournament) { ?>
                 <div class="col col-xs-6 col-sm-4">
-                    <?php require dirname(path: __DIR__) . '/Shared/Torneo.php'; ?>
+                    <?php require dirname(path: __DIR__) . '/Shared/Tournament.php'; ?>
                 </div>
             <?php } ?>
         </div>

@@ -3,7 +3,7 @@
 require_once dirname(path: __DIR__) . '/config.php';
 
 use Amichiamoci\Utils\{Security, Database};
-use Amichiamoci\Models\User;
+use Amichiamoci\Models\{Person, User};
 
 echo "Testing db connection..." . PHP_EOL;
 
@@ -65,35 +65,50 @@ function rebuild_db(): void {
 function add_first_user(): void {
     global $connection;
 
-    $admin =          Security::LoadEnvironmentOrFromFile(var: 'ADMIN_USERNAME');
-    $admin_password = Security::LoadEnvironmentOrFromFile(var: 'ADMIN_PASSWORD');
-    
-    if (empty($admin) || empty($admin_password)) {
+    $users = $connection->query('SELECT `id` FROM `user` LIMIT 1');
+    if (!$users || $users->num_rows !== 0) {
         return;
     }
 
-    echo "Adding admin with username '$admin'" . PHP_EOL;
+    // Saint Carlo Acutis is the protector of web developers.
+    $email = 'carlo.acutis@demo.amichiamoci.it';
+    $password = 'amichiamoci';
+    $tax_code = 'CTSSCR95E03Z114X';
+    $person_id = Person::FromFiscalCode($connection, $tax_code)?->Id;
+    if ($person_id === null) {
+        $connection->execute_query(
+            'INSERT INTO `person` (`name`, `surname`, `birth_date`, `birth_place`, `email`, `tax_code`, `document_type`, `document`)
+             VALUES (?, ?, ?, ?, ?, ?, 1, ?)',
+            ['San Carlo', 'Acutis', '1995-05-03', 'Inghilterra (EE)', $email, $tax_code, ''],
+        );
+        $person_id = (int)$connection->insert_id;
+    }
+
     $user = User::Create(
-        connection: $connection, 
-        username: $admin, 
-        password: $admin_password, 
-        is_admin: true
+        connection: $connection,
+        email: $email,
+        password: $password,
+        is_admin: true,
+        person_id: $person_id,
+        parish_id: 1,
     );
-    if (!isset($user)) {
-        echo "⚠️ Creation of user account failed." . PHP_EOL;
+    if ($user === null) {
+        echo "⚠️ Creation of initial administrator failed." . PHP_EOL;
         exit(1);
     }
 
-    $id = $user->Id;
-    echo "User created with id $id" . PHP_EOL;
+    echo "Initial administrator created with id {$user->Id}." . PHP_EOL;
 }
 
 try {
-    $res = $connection->query(query: "SELECT * FROM `utenti` LIMIT 1");
-    if (!$res || $res->num_rows === 0) {
-        throw new \Error(message: 'Exit the block');
+    $res = $connection->query(query: "SELECT * FROM `user` LIMIT 1");
+    if (!$res) {
+        throw new \RuntimeException(message: 'Could not query the user table.');
     }
 } catch (\Throwable) {
     echo "Problems found with the database: rebuilding process will start now..." . PHP_EOL;
     rebuild_db();
+}
+if (isset($res) && $res->num_rows === 0) {
+    add_first_user();
 }

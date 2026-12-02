@@ -24,7 +24,7 @@
                     },
                     title: {
                         display: false,
-                        text: 'Provider email delle anagrafiche'
+                        text: 'Fornitori di posta delle anagrafiche'
                     }
                 }
             },

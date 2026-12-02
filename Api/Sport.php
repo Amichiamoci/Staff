@@ -18,11 +18,11 @@ final class Sport
         return $this->rows(
             'SELECT
                  `id`                        AS "parishId",
-                 `nome`                      AS "parishName",
-                 CAST(`punteggio` AS SIGNED) AS "points",
-                 `posizione`                 AS "rankPosition"
-             FROM `classifica_parrocchie`
-             ORDER BY `posizione`, `nome`, `id`'
+                 `name`                      AS "parishName",
+                 CAST(`score` AS SIGNED) AS "points",
+                 `rank`                 AS "rankPosition"
+             FROM `parish_standing`
+             ORDER BY `rank`, `name`, `id`'
         );
     }
 
@@ -63,7 +63,7 @@ final class Sport
     {
         return $this->matchList('EXISTS (
             SELECT 1
-            FROM `partite_live` l
+            FROM `live_match` l
             WHERE l.`id` = `api_matches`.`id`
         )', [], true);
     }
@@ -118,7 +118,7 @@ final class Sport
         return $this->db->execute_query(
             'SELECT DISTINCT a.`teamId`, a.`teamName`, a.`sportId`, a.`personId`
              FROM `api_team_members` a
-             WHERE ' . Iscrizioni::CanAccess('a.`personId`') . '
+             WHERE ' . Participants::CanAccess('a.`personId`') . '
              ORDER BY a.`teamName`, a.`teamId`, a.`personId`',
             [$email, $email],
         )->fetch_all(MYSQLI_ASSOC);

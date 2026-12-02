@@ -9,7 +9,7 @@ use RuntimeException;
 use Richie314\SimpleMvc\Controllers\Attributes\RequireLogin;
 use Richie314\SimpleMvc\Http\StatusCode;
 
-use Amichiamoci\Models\{Anagrafica, Iscrizione};
+use Amichiamoci\Models\{Person, EventParticipant};
 use Amichiamoci\Utils\Authorization;
 
 class FileController extends Controller
@@ -17,39 +17,36 @@ class FileController extends Controller
     #[RequireLogin]
     public function document(?int $id = null): StatusCode
     {
-        if (empty($id) || !Authorization::CanAccessIdentityDocument($this->getUser()))
+        if (empty($id) || !Authorization::CanAccessIdentityDocument($this->User))
         {
             return $this->NotFound();
         }
 
-        $anagrafica = Anagrafica::ById($this->DB, $id);
+        $anagrafica = Person::ById($this->DB, $id);
         if ($anagrafica === null) {
             return $this->NotFound();
         }
 
-        return $this->SendDownload($anagrafica->DocumentFileName);
+        return $this->SendDownload($anagrafica->Document);
     }
 
     #[RequireLogin]
-    public function certificate(?int $id = null): StatusCode
+    public function certificate(?int $year = null, ?int $person_id = null): StatusCode
     {
-        if (empty($id)) {
+        if (empty($year) || empty($person_id)) {
             return $this->NotFound();
         }
 
-        $iscrizione = Iscrizione::ById($this->DB, $id);
+        $iscrizione = EventParticipant::ByKey($this->DB, $year, $person_id);
         if ($iscrizione === null) {
             return $this->NotFound();
         }
 
-        $user = $this->getUser();
-        $staff = $this->Staff();
-
-        if (!Authorization::CanAccessCertificate($user, $staff, $iscrizione->Parrocchia)) {
+        if (!Authorization::CanAccessCertificate($this->User, $iscrizione->Parish)) {
             return $this->NotFound();
         }
 
-        return $this->SendDownload($iscrizione->Certificato);
+        return $this->SendDownload($iscrizione->Certificate);
     }
 
 

@@ -13,26 +13,23 @@ extends BaseUser
 implements DbEntity
 {
     public static string $COOKIE_NAME = "LoginSession";
-    public static string $USER_NAME = "user_name";
+    public static string $USER_EMAIL = "user_email";
     public static string $USER_ID = "user_id";
     public static string $LOGIN_TIME = "login_time";
     public static string $SESSION_FLAG = "login_flag";
     public static string $SESSION_DB_ID = "login_db_id";
     public static string $USER_IS_ADMIN = "is_admin";
-    public static string $GIVEN_NAME = "given_name";
-    public static string $ID_ANAGRAFICA = "id_anagrafica";
-    public static string $ID_STAFF = "id_staff";
 
     
     public int $LoginTime = 0;
     public string $SessionFlag = "";
     public int $SessionDbId = 0;
     public bool $IsBanned = false;
-
-    // Additional data
-    public ?string $RealName = null;
-    public ?int $IdStaff = null;
-    public ?int $IdAnagrafica = null;
+    public string $Email;
+    public Person $Person;
+    public Parish $Parish;
+    public array $Committees = [];
+    public ?ShirtSize $ShirtSize = null;
 
 
     public function __construct(
@@ -43,7 +40,8 @@ implements DbEntity
         bool $is_blocked = false
     ) {
         $this->Id = (int)$id;
-        $this->Name = $name;
+        $this->Email = strtolower(trim($name));
+        $this->Name = $this->Email;
         $this->Admin = $admin;
 
         if ($login_time !== null)
@@ -136,24 +134,25 @@ implements DbEntity
      */
     public static function Login(
         \mysqli $connection, 
-        string $username,
+        string $email,
         string $password,
         string $user_agent,
         string $user_ip,
     ) : bool
     {
+        $email = strtolower(trim($email));
         if (!$connection || 
-            empty($username) || 
+            filter_var($email, FILTER_VALIDATE_EMAIL) === false ||
+            strlen($email) > 64 ||
             empty($password)
         )
             return false;
 
-        // Compare against a bound value so the column's collation controls the lookup.
         $result = $connection->execute_query(
             query: 'SELECT `id`, `password`, `is_admin`
-                FROM `utenti`
-                WHERE LOWER(`user_name`) = LOWER(?) AND `is_blocked` = 0',
-            params: [trim($username)],
+                FROM `user`
+                WHERE `email` = ? AND `is_blocked` = 0',
+            params: [$email],
         );
         $row = $result->fetch_assoc();
         $result->close();
@@ -186,100 +185,141 @@ implements DbEntity
         }
 
         $_SESSION[self::$USER_ID] = $id;
-        $_SESSION[self::$USER_NAME] = $username;
+        $_SESSION[self::$USER_EMAIL] = $email;
         $_SESSION[self::$LOGIN_TIME] = time();
         $_SESSION[self::$USER_IS_ADMIN] = $admin;
         $_SESSION[self::$SESSION_FLAG] = $flag;
         $_SESSION[self::$SESSION_DB_ID] = $sessionId;
 
+        $user = new self($id, $email, time(), admin: $admin);
+        $user->SessionDbId = $sessionId;
+        $user->SessionFlag = $flag;
+        $user->LoadProfileData($connection);
+        $user->PutAdditionalInSession();
         return true;
     }
 
-    /** Reconstructs the user from the existing PHP session, including cached staff data when present. */
+    /** Reconstructs the user from the existing PHP session, including its cached person and parish profile. */
     public static function LoadFromSession(): ?self
     {
         if (session_status() !== PHP_SESSION_ACTIVE && !self::SessionStart())
             return null;
 
         if (!isset($_SESSION[self::$USER_ID]) || empty($_SESSION[self::$USER_ID]) ||
-            !isset($_SESSION[self::$USER_NAME]) || empty($_SESSION[self::$USER_NAME]) ||
+            !isset($_SESSION[self::$USER_EMAIL]) || empty($_SESSION[self::$USER_EMAIL]) ||
             !isset($_SESSION[self::$SESSION_FLAG]) || empty($_SESSION[self::$SESSION_FLAG]) ||
             !isset($_SESSION[self::$SESSION_DB_ID]) || $_SESSION[self::$SESSION_DB_ID] == 0 ||
             !isset($_SESSION[self::$LOGIN_TIME])
         )
             return null;
 
+        $cachedUser = $_SESSION['user_cache'] ?? null;
+        if ($cachedUser instanceof self &&
+            isset($cachedUser->Person, $cachedUser->Parish) &&
+            $cachedUser->Id === (int)$_SESSION[self::$USER_ID] &&
+            $cachedUser->Email === $_SESSION[self::$USER_EMAIL] &&
+            $cachedUser->SessionDbId === (int)$_SESSION[self::$SESSION_DB_ID] &&
+            $cachedUser->SessionFlag === $_SESSION[self::$SESSION_FLAG]
+        ) {
+            return $cachedUser;
+        }
+
         $user = new self(
-            id: $_SESSION[self::$USER_ID], 
-            name: $_SESSION[self::$USER_NAME], 
+            id:         $_SESSION[self::$USER_ID], 
+            name:       $_SESSION[self::$USER_EMAIL], 
             login_time: $_SESSION[self::$LOGIN_TIME], 
-            admin: isset($_SESSION[self::$USER_IS_ADMIN]) && (bool)$_SESSION[self::$USER_IS_ADMIN],
+            admin:      isset($_SESSION[self::$USER_IS_ADMIN]) && (bool)$_SESSION[self::$USER_IS_ADMIN],
         );
         $user->SessionDbId = (int)$_SESSION[self::$SESSION_DB_ID];
         $user->SessionFlag = $_SESSION[self::$SESSION_FLAG];
 
-        // Load optional paramters from db, if present
-        if (isset($_SESSION[self::$ID_ANAGRAFICA]) && $_SESSION[self::$ID_ANAGRAFICA] != 0)
-            $user->IdAnagrafica = (int)$_SESSION[self::$ID_ANAGRAFICA];
-
-        if (isset($_SESSION[self::$ID_STAFF]) && $_SESSION[self::$ID_STAFF] != 0)
-            $user->IdStaff = (int)$_SESSION[self::$ID_STAFF];
-
-        if (isset($_SESSION[self::$GIVEN_NAME]) && !empty($_SESSION[self::$GIVEN_NAME]))
-            $user->RealName = $_SESSION[self::$GIVEN_NAME];
-
         return $user;
     }
 
-    /** Loads the linked personal and staff IDs and the user’s display name from the database. */
-    public function LoadAdditionalData(\mysqli $connection): bool
+    /** Loads the account’s complete person and parish plus current-edition participation. */
+    public function LoadProfileData(\mysqli $connection): bool
     {
-        if (!$connection || $this->Id === 0)
-            return false;
-
         $result = $connection->execute_query(
-            query: 'CALL `GetStaffFromUserId`(?)',
-            params: [
-                $this->Id,
-            ],
+            'SELECT * FROM `current_user_profile` WHERE `user_id` = ?',
+            [$this->Id],
         );
-
-        if (!$result)
-        {
-            $connection->next_result();
+        $row = $result?->fetch_assoc();
+        if ($row === null) {
             return false;
         }
-        
-        if ($anagrafica = $result->fetch_assoc())
-        {
-            $this->RealName = $anagrafica["nome"];
-            $this->IdAnagrafica = (int)$anagrafica["id_anagrafica"];
-            $this->IdStaff = (int)$anagrafica["staffista"];
-        }
-
-        $result->close();
-        $connection->next_result();
-        return $this->IdAnagrafica !== 0;
+        $this->Person = Person::FromDbRow($row);
+        $this->Parish = new Parish($row['parish_id'], $row['parish']);
+        $this->Parish->Address = $row['parish_address'];
+        $this->Parish->Website = $row['parish_website'];
+        $this->Committees = array_values(array_filter(array_map('trim', explode(',', $row['committee_list'] ?? ''))));
+        $this->ShirtSize = $row['shirt_size'] === null ? null : ShirtSize::from($row['shirt_size']);
+        return true;
     }
 
-    /** Checks whether the account has a known linked personal record. */
-    public function HasAdditionalData(): bool
+    /** Checks whether the user has the named committee in the current edition. */
+    public function IsInCommittee(string $committee): bool
     {
-        return !empty($this->IdAnagrafica);
+        return in_array(
+            strtolower(trim($committee)),
+            array_map(static fn(string $name): string => strtolower(trim($name)), $this->Committees),
+            true,
+        );
     }
 
-    /** Caches the linked staff and personal data in the active PHP session. */
+    /** Reports whether the user has a shirt size in the current edition. */
+    public function IsEnrolled(): bool
+    {
+        return $this->ShirtSize !== null;
+    }
+
+    /** Updates this user’s parish. */
+    public function ChangeParish(\mysqli $connection, int $parishId): bool
+    {
+        $result = $connection->execute_query('UPDATE `user` SET `parish` = ? WHERE `id` = ?', [$parishId, $this->Id]);
+        return (bool)$result;
+    }
+
+    /** Enrolls this user in an edition with a shirt size and committees. */
+    public static function Participate(\mysqli $connection, int $userId, int $year, string $shirtSize, array $committees): bool
+    {
+        $result = (bool)$connection->execute_query('CALL `EnrollUser`(?, ?, ?, ?)', [
+            $userId,
+            $year,
+            $shirtSize,
+            implode(',', array_map('intval', $committees)),
+        ]);
+        $connection->next_result();
+        return $result;
+    }
+
+    /** Returns the shirt counts assigned to a parish for one year. */
+    public static function ShirtsForParish(\mysqli $connection, int $parishId, int $year): array
+    {
+        return (new Parish($parishId, 'Dummy'))->Shirts($connection, $year);
+    }
+
+    /** Refreshes only account access flags without reloading cached model data. */
+    public function RefreshAccessState(\mysqli $connection): bool
+    {
+        $result = $connection->execute_query(
+            'SELECT `is_admin`, `is_blocked` FROM `user` WHERE `id` = ?',
+            [$this->Id],
+        );
+        $row = $result?->fetch_assoc();
+        if ($row === null || (bool)$row['is_blocked']) {
+            return false;
+        }
+        $this->Admin = (bool)$row['is_admin'];
+        $this->IsBanned = false;
+        return true;
+    }
+
+    /** Caches the complete account profile in the active PHP session. */
     public function PutAdditionalInSession() : bool
     {
-        if (session_status() !== PHP_SESSION_ACTIVE || 
-            !$this->HasAdditionalData()
-        )
+        if (session_status() !== PHP_SESSION_ACTIVE)
             return false;
-
-        $_SESSION[self::$ID_ANAGRAFICA] = $this->IdAnagrafica;
-        $_SESSION[self::$ID_STAFF] = $this->IdStaff;
-        $_SESSION[self::$GIVEN_NAME] = $this->RealName;
-
+        $_SESSION['user_cache'] = $this;
         return true;
     }
     
@@ -324,6 +364,7 @@ implements DbEntity
             return false;
 
         $_SESSION[self::$LOGIN_TIME] = $this->LoginTime;
+        $_SESSION['user_cache'] = $this;
         return $this->LoginTime !== 0;
     }
 
@@ -414,54 +455,21 @@ implements DbEntity
         return $this->ForceSetNewPassword(connection: $connection, new_password: $new_password);
     }
 
-    /** Updates the username after verifying the account password. */
-    public function ChangeUserName(
-        \mysqli $connection, 
-        #[\SensitiveParameter] string $password, 
-        #[\SensitiveParameter] string $new_username,
-    ): bool
-    {
-        if (!$connection || empty($new_username))
-            return false;
-
-        if (!$this->TestPassword(connection: $connection, password: $password))
-            return false;
-
-        $result = $connection->execute_query(
-            query: 'CALL `SetUserName`(?, ?)',
-            params: [
-                $this->Id,
-                $new_username,
-            ],
-        );
-        
-        $ret = false;
-        if ($result)
-        {
-            if ($row = $result->fetch_assoc())
-                $ret = isset($row["result"]) && (int)$row["result"] !== 0;
-
-            $result->close();
-        }
-        
-        $connection->next_result();
-        if ($ret) 
-            $this->Name = $new_username;
-        
-        return $ret;
-    }
-
     /** Creates a user with a hashed password and the requested administrator status. */
     public static function Create(
         \mysqli $connection,
-        string $username, 
-        #[\SensitiveParameter] string $password, 
+        string $email,
+        #[\SensitiveParameter] string $password,
         bool $is_admin,
+        int $person_id,
+        int $parish_id,
     ): ?self
     {
+        $email = strtolower(trim($email));
         if (
-            !$connection || 
-            strlen(string: $username) === 0 || 
+            !$connection ||
+            filter_var($email, FILTER_VALIDATE_EMAIL) === false ||
+            strlen($email) > 64 ||
             strlen(string: $password) < 6
         ) {
             return null;
@@ -469,12 +477,14 @@ implements DbEntity
 
         $hash = Security::Hash(str: $password);
         $result = $connection->execute_query(
-            query: 'INSERT INTO `utenti` (`user_name`, `password`, `is_admin`)
-                VALUES (?, ?, ?)',
+            query: 'INSERT INTO `user` (`email`, `password`, `is_admin`, `person_id`, `parish`)
+                VALUES (?, ?, ?, ?, ?)',
             params: [
-                $username,
+                $email,
                 $hash,
                 $is_admin ? '1' : '0',
+                $person_id,
+                $parish_id,
             ],
         );
 
@@ -485,12 +495,9 @@ implements DbEntity
         if (empty($id))
             return null;
 
-        return new self(
-            id: $id, 
-            name: $username, 
-            login_time: 0, 
-            admin: $is_admin,
-        );
+        $user = new self(id: $id, name: $email, login_time: 0, admin: $is_admin);
+        $user->LoadProfileData($connection);
+        return $user;
     }
 
     /** Blocks a user account. */
@@ -539,13 +546,10 @@ implements DbEntity
         }
     }
 
-    /** Uses the linked person’s name when available and otherwise returns the username. */
+    /** Uses the linked person’s name when available and otherwise returns the email address. */
     public function Label() : string
     {
-        if (!empty($this->RealName))
-            return $this->RealName;
-        
-        return $this->Name;
+        return isset($this->Person) ? $this->Person->Name . ' ' . $this->Person->Surname : $this->Email;
     }
 
     /** Looks up an account by its ID. */
@@ -555,47 +559,53 @@ implements DbEntity
             return null;
 
         $result = $connection->query(query: "SELECT *
-            FROM `utenti`
+            FROM `user`
             WHERE `id` = $id");
         if (!$result || $result->num_rows === 0)
             return null;
 
         $row = $result->fetch_assoc();
-        return new self(
-            id: $id, 
-            name: $row["user_name"], 
-            login_time: 0, 
-            admin: $row["is_admin"] == 1,
+        $user = new self(
+            id:         $id,
+            name:       $row["email"],
+            login_time: 0,
+            admin:      $row["is_admin"] == 1,
             is_blocked: $row["is_blocked"] == 1,
         );
+        $user->LoadProfileData($connection);
+        return $user;
     }
 
-    /** Looks up an account by its username. */
-    public static function ByName(\mysqli $connection, string $username): ?self
+    /** Looks up an account by its normalized email address. */
+    public static function ByEmail(\mysqli $connection, string $email): ?self
     {
         if (!$connection)
             return null;
 
+        $email = strtolower(trim($email));
+
         $result = $connection->execute_query(
             query: "SELECT *
-                FROM `utenti`
-                WHERE `user_name` = ?",
-            params: [ $username ]
+                FROM `user`
+                WHERE `email` = ?",
+            params: [$email],
         );
         if (!$result || $result->num_rows === 0)
             return null;
 
         $row = $result->fetch_assoc();
-        return new self(
-            id: $row['id'],
-            name: $row["user_name"], 
-            login_time: 0, 
-            admin: $row["is_admin"] == 1,
+        $user = new self(
+            id:         $row['id'],
+            name:       $row["email"],
+            login_time: 0,
+            admin:      $row["is_admin"] == 1,
             is_blocked: $row["is_blocked"] == 1,
         );
+        $user->LoadProfileData($connection);
+        return $user;
     }
 
-    /** Lists user accounts along with the linked staff information available in the expanded view. */
+    /** Lists user accounts with their linked person profiles and last activity. */
     public static function All(\mysqli $connection) : array
     {
         if (!$connection)
@@ -610,21 +620,14 @@ implements DbEntity
         while ($row = $result->fetch_assoc())
         {
             $user = new self(
-                id: $row["id"],
-                name: $row["user_name"],
+                id:         $row["id"],
+                name:       $row["email"],
                 login_time: $row["last_seen_time"],
-                admin: $row["is_admin"],
+                admin:      $row["is_admin"],
                 is_blocked: $row["is_blocked"],
             );
 
-            if (!empty($row["staff_id"])) 
-                $user->IdStaff = (int)$row["staff_id"];
-
-            if (!empty($row["anagrafica_id"]))
-                $user->IdAnagrafica = (int)$row["anagrafica_id"];
-
-            if (!empty($row["full_name"])) 
-                $user->RealName = $row["full_name"];
+            $user->LoadProfileData($connection);
 
             $arr[] = $user;
         }
@@ -639,7 +642,7 @@ implements DbEntity
             return [];
 
         $result = $connection->query(
-            'SELECT `user_id`, `user_name`, `time_start`, `time_log`, `user_flag`, `device_ip`
+            'SELECT `user_id`, `email`, `time_start`, `time_log`, `user_flag`, `device_ip`
              FROM `user_sessions`
              ORDER BY `time_start` DESC, `id` DESC
              LIMIT 500'
@@ -651,12 +654,12 @@ implements DbEntity
         while ($row = $result->fetch_assoc())
         {
             $arr[] = new UserActivity(
-                user_name: $row["user_name"],
+                email:      $row["email"],
                 time_start: $row["time_start"],
-                time_log: $row["time_log"],
-                flag: $row["user_flag"],
-                ip: $row["device_ip"],
-                user_id: (int)$row["user_id"],
+                time_log:   $row["time_log"],
+                flag:       $row["user_flag"],
+                ip:         $row["device_ip"],
+                user_id:    (int)$row["user_id"],
             );
         }
 
@@ -673,7 +676,7 @@ implements DbEntity
 
         $result = $connection->execute_query(
             query: "SELECT *
-                FROM `sessioni`
+                FROM `login_session`
                 WHERE `user_id` = ?
                 ORDER BY `time_start` DESC, `id` DESC",
             params: [$this->Id],
@@ -685,11 +688,11 @@ implements DbEntity
         while ($row = $result->fetch_assoc())
         {
             $arr[] = new UserActivity(
-                user_name: $this->Name,
+                email:      $this->Email,
                 time_start: $row['time_start'],
-                time_log: $row['time_log'],
-                flag: $row['user_flag'],
-                ip: $row['device_ip']
+                time_log:   $row['time_log'],
+                flag:       $row['user_flag'],
+                ip:         $row['device_ip']
             );
         }
         return $arr;

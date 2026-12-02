@@ -2,23 +2,23 @@
 
 namespace Amichiamoci\Controllers;
 
-use Richie314\SimpleMvc\Http\{StatusCode, Method};
 use Richie314\SimpleMvc\Controllers\Attributes\RequireLogin;
+
+use Richie314\SimpleMvc\Http\{StatusCode, Method};
 use Richie314\SimpleMvc\Utils\Cookie;
 
 use Amichiamoci\Models\{
-    Anagrafica,
-    AnagraficaConIscrizione,
-    Commissione,
+    Person,
+    PersonWithParticipation,
+    Committee,
     Message,
     Cron,
     DashboardStatistics,
-    Edizione,
+    Edition,
     Settings,
     User,
-    Parrocchia,
-    Partita,
-    Staff,
+    Parish,
+    MatchGame,
 };
 use Amichiamoci\Utils\Security;
 
@@ -47,20 +47,19 @@ extends Controller
     #[RequireLogin]
     public function index(): StatusCode
     {
-        $editions = Edizione::All($this->DB);
+        $editions = Edition::All($this->DB);
         $year = (int)date('Y');
-        $currentEdition = array_find($editions, static fn(Edizione $edition): bool => $edition->Year === $year);
+        $currentEdition = array_find($editions, static fn(Edition $edition): bool => $edition->Year === $year);
 
         return $this->Render(
             view: 'Home/index',
             title: 'Portale',
             data: [
-                'churches' => Parrocchia::All(connection: $this->DB),
+                'churches' => Parish::All(connection: $this->DB),
                 'editions' => $editions,
                 'current_edition' => $currentEdition,
-                'show_double_subscriptions' => $this->getUser()->Admin && Settings::Read($this->DB)['subscriptions_enabled'],
-                'live_matches' => Partita::Live($this->DB),
-                'compleanni' => Anagrafica::NomiCompleannati(connection: $this->DB),
+                'live_matches' => MatchGame::Live($this->DB),
+                'birthdays' => Person::NomiCompleannati(connection: $this->DB),
             ]
         );
     }
@@ -68,6 +67,7 @@ extends Controller
     #[RequireLogin]
     public function dashboard_chart(?string $chart = null, ?int $year = null): StatusCode
     {
+        assert($this->User instanceof User);
         if ($chart === 'history') {
             return $this->Json(object: ['rows' => DashboardStatistics::Participation($this->DB, (int)date('Y'))]);
         }
@@ -76,21 +76,18 @@ extends Controller
             return $this->BadRequest();
         }
 
-        $admin = $this->getUser()->Admin;
-        $parish = $admin ? null : $this->Staff()?->Parrocchia->Id;
-        if ($chart === 'readiness' && !$admin && $parish === null) {
-            return $this->NotAuthorized();
-        }
-
-        $edition = Edizione::FromYear($this->DB, $year);
+        $admin = $this->User->Admin;
+        $parish = $admin ? null : $this->User->Parish->Id;
+        
+        $edition = Edition::FromYear($this->DB, $year);
         if ($edition === null) {
             return $this->NotFound();
         }
 
         $data = match ($chart) {
             'readiness' => DashboardStatistics::RegistrationReadiness($this->DB, $year, $parish),
-            'shirts' => ['rows' => DashboardStatistics::ShirtDemand($this->DB, $edition->Id, $parish)],
-            'tournaments' => ['groups' => DashboardStatistics::TournamentReadiness($this->DB, $edition->Id)],
+            'shirts' => ['rows' => DashboardStatistics::ShirtDemand($this->DB, $edition->Year, $parish)],
+            'tournaments' => ['groups' => DashboardStatistics::TournamentReadiness($this->DB, $edition->Year)],
         };
 
         return $this->Json(object: $data);
@@ -102,7 +99,7 @@ extends Controller
         return $this->Render(
             view: 'Home/statistics',
             title: 'Statistiche',
-            data: ['editions' => Edizione::All($this->DB)],
+            data: ['editions' => Edition::All($this->DB)],
         );
     }
 
@@ -110,7 +107,7 @@ extends Controller
     public function stats(): StatusCode
     {
         return $this->Json(
-            object: Anagrafica::GroupFrom(connection: $this->DB)
+            object: Person::GroupFrom(connection: $this->DB)
         );
     }
 
@@ -118,7 +115,7 @@ extends Controller
     public function email_stats(): StatusCode
     {
         return $this->Json(
-            object: Anagrafica::EmailProviders(connection: $this->DB)
+            object: Person::EmailProviders(connection: $this->DB)
         );
     }
 
@@ -126,7 +123,7 @@ extends Controller
     public function duplicate_emails(): StatusCode
     {
         return $this->Json(
-            object: Anagrafica::DulicateEmails(connection: $this->DB)
+            object: Person::DulicateEmails(connection: $this->DB)
         );
     }
 
@@ -134,7 +131,7 @@ extends Controller
     public function no_email(): StatusCode
     {
         return $this->Json(
-            object: Anagrafica::WithoutEmail(connection: $this->DB)
+            object: Person::WithoutEmail(connection: $this->DB)
         );
     }
 
@@ -145,7 +142,7 @@ extends Controller
             $year = (int)date(format: 'Y');
 
         return $this->Json(
-            object: AnagraficaConIscrizione::GroupByChurch(
+            object: PersonWithParticipation::GroupByParish(
                 connection: $this->DB, 
                 year: $year
             ),
@@ -159,10 +156,10 @@ extends Controller
             $year = (int)date(format: "Y");
 
         return $this->Json(
-            object: Staff::MaglieDellaParrocchia(
+            object: User::ShirtsForParish(
                 connection: $this->DB, 
-                parrocchia: $church, 
-                anno: $year,
+                parishId: $church, 
+                year: $year,
             )
         );
     }
@@ -172,17 +169,17 @@ extends Controller
     {
         if (empty($edition))
         {
-            $edition = Edizione::Current(connection: $this->DB);
+            $edition = Edition::Current(connection: $this->DB);
             if (isset($edition))
             {
-                $edition = $edition->Id;
+                $edition = $edition->Year;
                 return $this->NotFound();
             }
         }
         if (empty($edition))
             return $this->NotFound();
 
-        $ages = Edizione::EtaPartecipanti(connection: $this->DB, id: $edition);
+        $ages = Edition::EtaPartecipanti(connection: $this->DB, year: $edition);
         return $this->Json(object: $ages);
     }
 
@@ -210,7 +207,7 @@ extends Controller
         ?string $operation = null,
         ?string $csrf_token = null,
     ): StatusCode {
-        return $this->ManageDirectory(Parrocchia::class, 'parrocchie', 'Parrocchie', $id, $nome, $operation, $csrf_token, $indirizzo, $website);
+        return $this->ManageDirectory(Parish::class, 'parrocchie', 'Parrocchie', $id, $nome, $operation, $csrf_token, $indirizzo, $website);
     }
 
     #[RequireLogin(requireAdmin: true)]
@@ -220,7 +217,7 @@ extends Controller
         ?string $operation = null,
         ?string $csrf_token = null,
     ): StatusCode {
-        return $this->ManageDirectory(Commissione::class, 'commissioni', 'Commissioni', $id, $nome, $operation, $csrf_token);
+        return $this->ManageDirectory(Committee::class, 'commissioni', 'Commissioni', $id, $nome, $operation, $csrf_token);
     }
 
     private function ManageDirectory(
@@ -263,8 +260,8 @@ extends Controller
                 ) {
                     return $this->BadRequest();
                 }
-                if ($model === Parrocchia::class) {
-                    Parrocchia::SaveDetails($this->DB, $id, $nome, $indirizzo === '' ? null : $indirizzo, $website === '' ? null : $website);
+                if ($model === Parish::class) {
+                    Parish::SaveDetails($this->DB, $id, $nome, $indirizzo === '' ? null : $indirizzo, $website === '' ? null : $website);
                 } else {
                     $model::SaveName($this->DB, $id, $nome);
                 }
@@ -280,7 +277,7 @@ extends Controller
                 'entry' => $entry,
                 'directory_path' => $path,
                 'directory_title' => $title,
-                'is_parish' => $model === Parrocchia::class,
+                'is_parish' => $model === Parish::class,
                 'csrf_token' => $this->AccountToken(),
             ],
         );
@@ -330,7 +327,7 @@ extends Controller
     }
 
     public function login(
-        ?string $username = null, 
+        ?string $email = null, 
         #[\SensitiveParameter] ?string $password = null,
         ?string $g_recaptcha_response = null,
     ): StatusCode
@@ -342,7 +339,7 @@ extends Controller
 
         if (
             $this->RequestMethod == Method::Post && 
-            !empty($username) &&
+            !empty($email) &&
             !empty($password)
         ) {
             // Check captcha first (if enabled)
@@ -358,7 +355,7 @@ extends Controller
             {
                 if (User::Login(
                     connection: $this->DB, 
-                    username: $username, 
+                    email: $email, 
                     password: $password, 
                     user_agent: $_SERVER['HTTP_USER_AGENT'] ?? '', 
                     user_ip: Security::GetIpAddress()
@@ -387,7 +384,7 @@ extends Controller
             title: 'Accedi',
             data: [
                 'message' => $message,
-                'username' => $username,
+                'email' => $email,
             ]
         );
     }

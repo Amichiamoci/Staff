@@ -25,25 +25,25 @@ assert(isset($live_matches) && is_array($live_matches));
             <ul class="list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
                 <?php foreach ($live_matches as $match) { ?>
                     <li class="small border rounded-pill px-2 text-break">
-                        <a  href="<?= $P ?>/sport/tournament?id=<?= $match->Torneo ?>#match-<?= $match->Id ?>"
+                        <a  href="<?= $P ?>/sport/tournament?id=<?= $match->TournamentId ?>#match-<?= $match->Id ?>"
                             class="link-body-emphasis"
-                            title="Vedi la partita di <?= htmlspecialchars($match->getSport()->Nome) ?>"
+                            title="Vedi la partita di <?= htmlspecialchars($match->getSport()->Name) ?>"
                         >
                             <span aria-hidden="true">
                                 <?= htmlspecialchars($match->getSport()->getIcon()) ?>
                             </span>
 
                             <span class="visually-hidden">
-                                <?= htmlspecialchars($match->getSport()->Nome) ?>
+                                <?= htmlspecialchars($match->getSport()->Name) ?>
                             </span>
 
-                            <time datetime="<?= htmlspecialchars($match->Data . 'T' . $match->Orario) ?>">
-                                <?= htmlspecialchars(substr($match->Orario, 0, 5)) ?>
+                            <time datetime="<?= htmlspecialchars($match->Date . 'T' . $match->Time) ?>">
+                                <?= htmlspecialchars(substr($match->Time, 0, 5)) ?>
                             </time>
 
-                            <?= htmlspecialchars($match->Casa->Nome) ?> 
+                            <?= htmlspecialchars($match->Home->Name) ?>
                             – 
-                            <?= htmlspecialchars($match->Ospiti->Nome) ?>
+                            <?= htmlspecialchars($match->Away->Name) ?>
                         </a>
                     </li>
                 <?php } ?>

@@ -1,7 +1,7 @@
 <?php
 assert(isset($P) && is_string($P), 'var $P not valid');
 assert(isset($title) && is_string($title), 'var $title not valid');
-assert(isset($partite) && is_array($partite), 'var $partite not valid');
+assert(isset($matches) && is_array($matches), 'var $matches not valid');
 ?>
 <h1>
     <?= htmlspecialchars(string: $title) ?>
@@ -9,10 +9,10 @@ assert(isset($partite) && is_array($partite), 'var $partite not valid');
 
 <?php 
     $hide_edit_icon = 'yes';
-    require dirname(path: __DIR__) . '/Shared/Torneo.php';
+    require dirname(path: __DIR__) . '/Shared/Tournament.php';
 ?>
 
-<?php if (count(value: $partite) === 0) { ?>
+<?php if (count(value: $matches) === 0) { ?>
     <h2>
         Nessuna partita prevista, per ora.
     </h2>
@@ -22,9 +22,9 @@ assert(isset($partite) && is_array($partite), 'var $partite not valid');
     </p>
 <?php } ?>
 <div class="row">
-    <?php foreach ($partite as $partita) { ?>
+    <?php foreach ($matches as $match) { ?>
         <div class="col col-xs-6 col-sm-4 mb-2">
-            <?php require dirname(path: __DIR__) . '/Shared/Partita.php'; ?>
+            <?php require dirname(path: __DIR__) . '/Shared/Match.php'; ?>
         </div>
     <?php } ?>
 </div>

@@ -1,6 +1,6 @@
 <?php
 
-use Amichiamoci\Models\Edizione;
+use Amichiamoci\Models\Edition;
 
 assert(isset($chart) && is_array($chart));
 assert(isset($editions) && is_array($editions));
@@ -16,7 +16,7 @@ $filter = $chart['filter'];
     <h2 class="card-header h5 bg-body-tertiary mb-0"><?= htmlspecialchars($chart['title']) ?></h2>
     <?php if ($editions !== [] && $filter !== 'history') {
         $currentYear = (int)date('Y');
-        $defaultEdition = array_find($editions, static fn(Edizione $edition): bool => $edition->Year === $currentYear);
+        $defaultEdition = array_find($editions, static fn(Edition $edition): bool => $edition->Year === $currentYear);
         $defaultEdition ??= $editions[0];
         ?>
         <div class="d-flex flex-wrap align-items-center gap-2 px-3 pt-3">
@@ -34,7 +34,7 @@ $filter = $chart['filter'];
                 <?php foreach ($editions as $edition) { ?>
                     <option
                         value="<?= $edition->Year ?>"
-                        <?= $edition->Id === $defaultEdition->Id ? 'selected' : '' ?>
+                        <?= $edition->Year === $defaultEdition->Year ? 'selected' : '' ?>
                     >
                         <?= $edition->Year ?>
                     </option>
@@ -57,7 +57,7 @@ $filter = $chart['filter'];
                 </select>
             <?php } ?>
             <?php if (isset($chart['parish'])) { ?>
-                <span class="small text-body-secondary"><?= htmlspecialchars($chart['parish']->Nome) ?></span>
+                <span class="small text-body-secondary"><?= htmlspecialchars($chart['parish']->Name) ?></span>
             <?php } ?>
         </div>
     <?php } ?>

@@ -1,80 +1,80 @@
 CREATE OR REPLACE VIEW `dashboard_enrollment_counts` AS
 SELECT
-    e.`anno`,
+    e.`year`,
     p.`id`,
-    p.`nome`,
+    p.`name`,
     COUNT(*) AS "enrolled"
-FROM `iscritti` i
-	INNER JOIN `edizioni` e   ON e.`id` = i.`edizione`
-	INNER JOIN `parrocchie` p ON p.`id` = i.`parrocchia`
-GROUP BY e.`anno`, p.`id`, p.`nome`;
+FROM `event_participant` i
+	INNER JOIN `edition` e   ON e.`year` = i.`edition_year`
+	INNER JOIN `parish` p    ON p.`id` = i.`parish`
+GROUP BY e.`year`, p.`id`, p.`name`;
 
 CREATE OR REPLACE VIEW `dashboard_first_enrollment` AS
 SELECT
-    i.`dati_anagrafici`,
-    MIN(e.`anno`) AS "first_year"
-FROM `iscritti` i
-	INNER JOIN `edizioni` e ON e.`id` = i.`edizione`
-GROUP BY i.`dati_anagrafici`;
+    i.`person_id`,
+    MIN(e.`year`) AS "first_year"
+FROM `event_participant` i
+	INNER JOIN `edition` e ON e.`year` = i.`edition_year`
+GROUP BY i.`person_id`;
 
 CREATE OR REPLACE VIEW `dashboard_participation` AS
 SELECT
-    e.`anno`,
-    COUNT(DISTINCT i.`dati_anagrafici`)                                              AS "total",
-    COUNT(DISTINCT CASE WHEN f.`first_year` = e.`anno` THEN i.`dati_anagrafici` END) AS "first_time"
-FROM `edizioni` e
-	LEFT OUTER JOIN `iscritti` i                   ON i.`edizione` = e.`id`
-	LEFT OUTER JOIN `dashboard_first_enrollment` f ON f.`dati_anagrafici` = i.`dati_anagrafici`
-GROUP BY e.`anno`;
+    e.`year`,
+    COUNT(DISTINCT i.`person_id`)                                              AS "total",
+    COUNT(DISTINCT CASE WHEN f.`first_year` = e.`year` THEN i.`person_id` END) AS "first_time"
+FROM `edition` e
+	LEFT OUTER JOIN `event_participant` i                   ON i.`edition_year` = e.`year`
+	LEFT OUTER JOIN `dashboard_first_enrollment` f          ON f.`person_id` = i.`person_id`
+GROUP BY e.`year`;
 
 CREATE OR REPLACE VIEW `dashboard_shirt_counts` AS
 SELECT
-    i.`edizione`,
-    i.`parrocchia`,
-    i.`taglia_maglietta` AS "size",
-    COUNT(*)             AS "quantity",
-    0                    AS "staff"
-FROM `iscritti` i
-GROUP BY i.`edizione`, i.`parrocchia`, i.`taglia_maglietta`
+    i.`edition_year`,
+    i.`parish`,
+    i.`shirt_size` AS "size",
+    COUNT(*)       AS "quantity",
+    0              AS "staff"
+FROM `event_participant` i
+GROUP BY i.`edition_year`, i.`parish`, i.`shirt_size`
 UNION ALL
 SELECT
-    p.`edizione`,
-    s.`parrocchia`,
-    p.`maglia` AS "size",
-    COUNT(*)   AS "quantity",
-    1          AS "staff"
-FROM `partecipaz_staff_ediz` p
-	INNER JOIN `staffisti` s ON s.`id` = p.`staff`
-GROUP BY p.`edizione`, s.`parrocchia`, p.`maglia`;
+    p.`edition_year`,
+    s.`parish`,
+    p.`shirt_size` AS "size",
+    COUNT(*)       AS "quantity",
+    1              AS "staff"
+FROM `user_participation` p
+	INNER JOIN `user` s ON s.`id` = p.`user_id`
+GROUP BY p.`edition_year`, s.`parish`, p.`shirt_size`;
 
 CREATE OR REPLACE VIEW `tournament_match_status` AS
 SELECT
     t.`id`,
-    t.`nome`,
-    t.`edizione`,
+    t.`name`,
+    t.`edition_year`,
     s.`area`,
     CASE
         WHEN p.`id` IS NULL THEN 'no_matches'
-        WHEN p.`a_tavolino` IS NOT NULL OR EXISTS (
+        WHEN p.`forfeit_winner_team` IS NOT NULL OR EXISTS (
             SELECT 1
-            FROM `punteggi` r
-            WHERE r.`partita` = p.`id`
+            FROM `score` r
+            WHERE r.`match` = p.`id`
         ) THEN 'result'
-        WHEN p.`data` IS NULL OR p.`orario` IS NULL OR p.`campo` IS NULL THEN 'incomplete'
+        WHEN p.`date` IS NULL OR p.`time` IS NULL OR p.`field` IS NULL THEN 'incomplete'
         ELSE 'scheduled'
-    END                   AS "status"
-FROM `tornei` t
+    END AS "status"
+FROM `tournament` t
 	INNER JOIN `sport` s        ON s.`id` = t.`sport`
-	LEFT OUTER JOIN `partite` p ON p.`torneo` = t.`id`;
+	LEFT OUTER JOIN `match` p   ON p.`tournament` = t.`id`;
 
 CREATE OR REPLACE VIEW `dashboard_tournament_readiness` AS
 SELECT
     m.`id`,
-    m.`nome`,
-    m.`edizione`,
+    m.`name`,
+    m.`edition_year`,
     m.`area`,
     SUM(m.`status` = 'incomplete') AS "incomplete",
     SUM(m.`status` = 'scheduled')  AS "scheduled",
     SUM(m.`status` = 'result')     AS "result"
 FROM `tournament_match_status` m
-GROUP BY m.`id`, m.`nome`, m.`edizione`, m.`area`;
+GROUP BY m.`id`, m.`name`, m.`edition_year`, m.`area`;

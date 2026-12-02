@@ -7,12 +7,12 @@ assert(isset($page) && is_int($page), 'var $page not valid');
 ?>
 
 <header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-    <h1 class="mb-0">Accessi Web App</h1>
+    <h1 class="mb-0">Accessi all’applicazione web</h1>
     <a  href="<?= $P ?>/api/admin"
         class="btn btn-outline-primary"
-        title="Apri la gestione dei token Web App"
+        title="Apri la gestione dei token dell’applicazione web"
     >
-        Token Web App
+        Token dell’applicazione web
     </a>
 </header>
 
@@ -23,7 +23,7 @@ assert(isset($page) && is_int($page), 'var $page not valid');
         class="table-responsive"
         tabindex="0"
         role="region"
-        aria-label="Registro degli accessi Web App"
+        aria-label="Registro degli accessi all’applicazione web"
     >
         <table class="table table-striped align-middle">
             <thead>

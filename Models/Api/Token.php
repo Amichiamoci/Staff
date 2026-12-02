@@ -2,19 +2,19 @@
 
 namespace Amichiamoci\Models\Api;
 
-use Amichiamoci\Models\Templates\NomeIdSemplice;
+use Amichiamoci\Models\Templates\NamedEntity;
 use Amichiamoci\Utils\Security;
 
-class Token extends NomeIdSemplice
+class Token extends NamedEntity
 {
     public static function Table(): string { return 'api_token'; }
     public string $Key;
     public function __construct(
         int|string|null $id, 
-        string|null $nome,
+        string|null $name,
         string $key,
     ) {
-        parent::__construct(id: $id, nome: $nome);
+        parent::__construct(id: $id, name: $name);
         $this->Key = $key;
     }
 
@@ -34,9 +34,9 @@ class Token extends NomeIdSemplice
         while ($row = $result->fetch_assoc())
         {
             $arr[] = new self(
-                id: $row['id'],
-                nome: $row['name'],
-                key: $row['key'],
+                id:   $row['id'],
+                name: $row['name'],
+                key:  $row['key'],
             );
         }
         return $arr;
@@ -92,9 +92,9 @@ class Token extends NomeIdSemplice
         }
 
         return new self(
-            id: $connection->insert_id,
-            nome: $name,
-            key: $token
+            id:   $connection->insert_id,
+            name: $name,
+            key:  $token
         );
     }
 

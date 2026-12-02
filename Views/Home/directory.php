@@ -1,10 +1,10 @@
 <?php
 
-use Amichiamoci\Models\Templates\NomeIdSemplice;
+use Amichiamoci\Models\Templates\NamedEntity;
 
 assert(isset($P) && is_string($P));
 assert(isset($entries) && is_array($entries));
-assert(array_key_exists('entry', get_defined_vars()) && ($entry === null || $entry instanceof NomeIdSemplice));
+assert(array_key_exists('entry', get_defined_vars()) && ($entry === null || $entry instanceof NamedEntity));
 assert(isset($directory_path) && is_string($directory_path));
 assert(isset($directory_title) && is_string($directory_title));
 assert(isset($is_parish) && is_bool($is_parish));
@@ -64,13 +64,13 @@ assert(isset($csrf_token) && is_string($csrf_token));
                             name="nome"
                             placeholder="Nome"
                             maxlength="256"
-                            value="<?= htmlspecialchars($entry->Nome ?? '') ?>"
+                            value="<?= htmlspecialchars($entry->Name ?? '') ?>"
                             required
                         >
                         <label for="directory-name">Nome (obbligatorio)</label>
                     </div>
                     <?php if ($is_parish) { ?>
-                        <?php assert($entry === null || $entry instanceof \Amichiamoci\Models\Parrocchia); ?>
+                        <?php assert($entry === null || $entry instanceof \Amichiamoci\Models\Parish); ?>
                         <div class="form-floating mb-3">
                             <input
                                 class="form-control"
@@ -80,7 +80,7 @@ assert(isset($csrf_token) && is_string($csrf_token));
                                 placeholder="Indirizzo"
                                 autocomplete="street-address"
                                 maxlength="256"
-                                value="<?= htmlspecialchars($entry->Indirizzo ?? '') ?>"
+                                value="<?= htmlspecialchars($entry->Address ?? '') ?>"
                             >
                             <label for="parish-address">Indirizzo</label>
                         </div>
@@ -137,21 +137,21 @@ assert(isset($csrf_token) && is_string($csrf_token));
         <?php } else { ?>
             <ul class="list-unstyled d-grid gap-3">
                 <?php foreach ($entries as $item) { ?>
-                    <?php assert($item instanceof NomeIdSemplice); ?>
+                    <?php assert($item instanceof NamedEntity); ?>
                     <li class="card shadow-sm">
                         <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
-                            <h3 class="h6 mb-0 text-break"><?= htmlspecialchars($item->Nome) ?></h3>
+                            <h3 class="h6 mb-0 text-break"><?= htmlspecialchars($item->Name) ?></h3>
                             <div class="d-flex gap-2">
                                 <a  href="<?= $P ?>/<?= htmlspecialchars($directory_path) ?>?id=<?= $item->Id ?>"
                                     class="btn btn-outline-primary"
-                                    title="<?= htmlspecialchars('Modifica ' . $item->Nome) ?>"
+                                    title="<?= htmlspecialchars('Modifica ' . $item->Name) ?>"
                                 >
                                     Modifica
                                 </a>
                                 <form
                                     method="post"
                                     action="<?= $P ?>/<?= htmlspecialchars($directory_path) ?>"
-                                    aria-label="<?= htmlspecialchars('Elimina ' . $item->Nome) ?>"
+                                    aria-label="<?= htmlspecialchars('Elimina ' . $item->Name) ?>"
                                 >
                                     <input
                                         type="hidden"
@@ -168,7 +168,7 @@ assert(isset($csrf_token) && is_string($csrf_token));
                                         name="operation"
                                         value="delete"
                                         class="btn btn-outline-danger"
-                                        title="<?= htmlspecialchars('Elimina ' . $item->Nome) ?>"
+                                        title="<?= htmlspecialchars('Elimina ' . $item->Name) ?>"
                                         data-confirm="Eliminare questo elemento?"
                                         data-confirm-btn="Elimina"
                                         data-cancel-btn="Annulla"

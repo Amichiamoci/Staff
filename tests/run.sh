@@ -9,6 +9,7 @@ php -l index.php
 php tests/file-paths.php
 php tests/routing.php
 php tests/reset-token.php
+php tests/database-diagram.php
 php tests/file-access.php "${1:?Pass the disposable MariaDB port}"
 php tests/login.php "$1"
 php tests/user-management.php "$1"
@@ -22,3 +23,5 @@ php tests/api.php "$1"
 php tests/directories.php "$1"
 php tests/directories.php "$1" --non-admin parrocchie
 php tests/directories.php "$1" --non-admin commissioni
+
+php -d zend.assertions=1 tests/schema.php "$1"

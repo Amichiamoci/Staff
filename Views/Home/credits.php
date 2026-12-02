@@ -16,12 +16,12 @@ assert(isset($packages) && is_array($packages), 'var $packages not valid');
         </div>
         <a  href="<?= htmlspecialchars($repository) ?>"
             class="btn btn-primary"
-            title="Repository ufficiale di Amichiamoci Staff"
+            title="Codice sorgente ufficiale di Amichiamoci Staff"
         >
             <i  class="bi bi-github me-2"
                 aria-hidden="true"
             ></i>
-            Repository ufficiale
+            Codice sorgente ufficiale
         </a>
     </div>
 </header>
@@ -30,7 +30,7 @@ assert(isset($packages) && is_array($packages), 'var $packages not valid');
     <h2 class="h5">Licenza del portale</h2>
     <p class="mb-1">
         <a  href="https://polyformproject.org/licenses/noncommercial/1.0.0"
-            title="Leggi il testo della licenza PolyForm Noncommercial"
+            title="Leggi il testo della licenza PolyForm per uso non commerciale"
         >
             <?= htmlspecialchars($projectLicense) ?>
         </a>

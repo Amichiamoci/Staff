@@ -8,15 +8,15 @@ use Richie314\SimpleMvc\Http\StatusCode;
 use Richie314\SimpleMvc\Routers\Router;
 use Richie314\SimpleVirtualFS\VirtualFilesystem;
 
-use Amichiamoci\Api\{Iscrizioni, Login, Sport};
+use Amichiamoci\Api\{Participants, Login, Sport};
 use Amichiamoci\Controllers\{ApiController, SportController};
 use Amichiamoci\Models\Api\Token;
-use Amichiamoci\Models\{Partita, Punteggio, Sport as SportModel, Squadra, Staff, Torneo, User};
+use Amichiamoci\Models\{MatchGame, Person, Score, Sport as SportModel, Team, Tournament, User};
 use Amichiamoci\Utils\Database;
 
 define('SITE_NAME', 'Portal test');
 
-$db = new mysqli('127.0.0.1', 'root', '', 'fixture', (int)$argv[1]);
+$db = new mysqli('127.0.0.1', 'root', '', getenv('MYSQL_DATABASE') ?: 'fixture', (int)$argv[1]);
 Database::ConfigureConnection($db);
 $schema = 'fixture_api_' . bin2hex(random_bytes(8));
 $db->query("CREATE DATABASE `$schema`");
@@ -44,31 +44,32 @@ try {
         }
     }
 
+    $year = (int)date('Y');
     $email = 'participant@example.invalid';
     $otherEmail = 'another@example.invalid';
     $appToken = 'SyntheticAppToken';
     $db->execute_query("INSERT INTO api_token (name, `key`) VALUES ('Fixture', ?)", [$appToken]);
     $tokenId = $db->insert_id;
-    $db->query("INSERT INTO parrocchie (nome) VALUES ('Fixture parish'), ('Second parish')");
-    $db->query("UPDATE settings SET enabled = 1 WHERE name = 'subscriptions_enabled'");
-    $db->query("INSERT INTO sport (nome, area) VALUES ('Fixture sport', 'Calcio')");
+    $db->query("INSERT INTO `parish` (`name`) VALUES ('Fixture parish'), ('Second parish')");
+    $db->query("UPDATE settings SET enabled = 1 WHERE name = 'participants_enabled'");
+    $db->query("INSERT INTO `sport` (`name`, area) VALUES ('Fixture sport', 'Calcio')");
     foreach (['Unknown', 'calcio', 'Calcio '] as $area) {
         try {
-            $db->execute_query('INSERT INTO sport (nome, area) VALUES (?, ?)', ['Invalid fixture sport', $area]);
+            $db->execute_query('INSERT INTO `sport` (`name`, area) VALUES (?, ?)', ['Invalid fixture sport', $area]);
             throw new RuntimeException('The schema accepted an invalid sport area.');
         } catch (mysqli_sql_exception $error) {
             $check(in_array($error->getCode(), [3819, 4025], true), 'The sport area constraint must reject invalid values.');
         }
     }
-    $db->query("INSERT INTO squadre (nome, parrocchia, sport, edizione) VALUES ('Fixture home', 1, 1, 1), ('Fixture away', 2, 1, 1)");
-    $db->query("INSERT INTO tornei (edizione, nome, sport, tipo_torneo) VALUES (1, 'Fixture tournament', 1, 1)");
-    $db->query("INSERT INTO partecipaz_squad_torneo (torneo, squadra) VALUES (1, 1), (1, 2)");
-    $db->query("INSERT INTO campi (nome, indirizzo, posizione) VALUES ('Fixture court', 'Example Street', POINT(12, 41))");
-    $db->query("INSERT INTO partite (torneo, data, orario, campo, squadra_casa, squadra_ospite)
+    $db->query("INSERT INTO `team` (`name`, `parish`, `sport`, `edition_year`) VALUES ('Fixture home', 1, 1, $year), ('Fixture away', 2, 1, $year)");
+    $db->query("INSERT INTO `tournament` (`edition_year`, `name`, `sport`, `tournament_type`) VALUES ($year, 'Fixture tournament', 1, 1)");
+    $db->query("INSERT INTO `tournament_team` (`tournament`, `team`) VALUES (1, 1), (1, 2)");
+    $db->query("INSERT INTO `field` (`name`, `address`, `location`) VALUES ('Fixture court', 'Example Street', POINT(12, 41))");
+    $db->query("INSERT INTO `match` (`tournament`, `date`, `time`, `field`, `home_team`, `away_team`)
                 VALUES (1, CURRENT_DATE, '17:00', 1, 1, 2), (1, NULL, NULL, NULL, 1, 2)");
-    $db->query('UPDATE partite SET a_tavolino = 2 WHERE id = 2');
-    $db->query("INSERT INTO punteggi (partita, home, guest) VALUES (1, '3', '1'), (1, '2', '0')");
-    $db->query("INSERT INTO punteggio_parrocchia (parrocchia, edizione, punteggio) VALUES (1, 1, '10')");
+    $db->query('UPDATE `match` SET `forfeit_winner_team` = 2 WHERE id = 2');
+    $db->query("INSERT INTO `score` (`match`, home, guest) VALUES (1, '3', '1'), (1, '2', '0')");
+    $db->query("INSERT INTO `parish_score` (`parish`, `edition_year`, `score`) VALUES (1, $year, '10')");
 
     $_SERVER['REQUEST_METHOD'] = 'GET';
     $_SERVER['REMOTE_ADDR'] = '::1';
@@ -98,7 +99,7 @@ try {
     $usage = $db->execute_query('SELECT ip_address FROM api_usage WHERE token_id = ?', [$tokenId])->fetch_row();
     $check($usage === ['192.0.2.20'], 'API token activity must use the MVC client address.');
     $event = $get('event');
-    $check($event['subscriptionsOpen'] === true, 'Subscriptions should be open.');
+    $check($event['participantsOpen'] === true, 'New participants should be accepted.');
     $check($event['storage'] === ['sources' => ['app:///' => ['type' => 'built-in']], 'preferred' => 'app:///'], 'The empty mount list must prefer app storage.');
     $check($get('tournaments')[0]['matchesWithResults'] === 2, 'Scores and forfeits must be counted once per match.');
     $standings = $get('tournament_standings?tournament_id=1');
@@ -111,24 +112,24 @@ try {
     $get('matches?team_id=2.5', StatusCode::BadRequest);
     $get('matches?team_id=2147483648', StatusCode::BadRequest);
     $get('tournament_standings', StatusCode::BadRequest);
-    $db->query('UPDATE partite SET data = CURRENT_DATE - INTERVAL 1 DAY WHERE id = 2');
+    $db->query('UPDATE `match` SET `date` = CURRENT_DATE - INTERVAL 1 DAY WHERE id = 2');
     $check($get('today_matches?parish_id=1') === [$matches[0]], 'Today must include the home parish and exclude earlier matches.');
     $check($get('today_matches?parish_id=2') === [$matches[0]], 'Today must include the away parish and preserve match scores.');
     $check($get('today_matches?parish_id=3') === [], 'An unrelated parish must get an empty list.');
     $get('today_matches', StatusCode::BadRequest);
     $db->query("SET timestamp = UNIX_TIMESTAMP(CONCAT(YEAR(CURRENT_DATE), '-10-10 12:00:00'))");
-    $db->query("UPDATE `partite`
-        SET `data` = CURRENT_DATE, `orario` = IF(`id` = 1, '11:00:00', '12:00:00')");
-    $db->query("INSERT INTO `partite` (`torneo`, `data`, `orario`, `squadra_casa`, `squadra_ospite`)
+    $db->query("UPDATE `match`
+        SET `date` = CURRENT_DATE, `time` = IF(`id` = 1, '11:00:00', '12:00:00')");
+    $db->query("INSERT INTO `match` (`tournament`, `date`, `time`, `home_team`, `away_team`)
         VALUES (1, CURRENT_DATE, '10:59:59', 1, 2), (1, CURRENT_DATE, '12:10:00', 1, 2), (1, CURRENT_DATE, '12:10:01', 1, 2)");
     $live = $get('live_matches');
     $check(array_column($live, 'id') === [1, 4] && $live[0]['sportId'] === 1 && $live[0]['sportName'] === 'Fixture sport',
         'The live endpoint must include both window boundaries, exclude forfeits, and identify the sport.');
-    $check(array_map(static fn(Partita $match): int => $match->Id, Partita::Live($db)) === [1, 4],
+    $check(array_map(static fn(MatchGame $match): int => $match->Id, MatchGame::Live($db)) === [1, 4],
         'The dashboard and API must use the same live window.');
     $db->query('SET timestamp = DEFAULT');
 
-    foreach (['people', 'save_person', 'subscriptions', 'subscribe', 'my_teams', 'login'] as $path) {
+    foreach (['people', 'save_person', 'participants', 'save_participant', 'my_teams', 'login'] as $path) {
         $response = $get($path . '?email=' . rawurlencode($email), StatusCode::BadRequest);
         $check(($response['error'] ?? null) === 'Unsupported method for this route.', "$path must reject GET requests.");
     }
@@ -183,8 +184,8 @@ try {
     $person = $post('save_person', $profile);
     $id = $person['id'];
     $check($person['email'] === $email && $person['hasDocument'] === true, 'The profile must include its verified email and document status.');
-    $storedDocument = $db->execute_query('SELECT `documento`
-        FROM `anagrafiche`
+    $storedDocument = $db->execute_query('SELECT `document`
+        FROM `person`
         WHERE `id` = ?', [$id])->fetch_row()[0];
     $check($storedDocument === $profile['documentUri'], 'The API must store the supplied document reference as-is.');
     $post('save_person', array_replace($profile, ['email' => $otherEmail]), StatusCode::Forbidden);
@@ -197,62 +198,64 @@ try {
     $check($updated['hasDocument'] === true && $updated['firstName'] === 'Updated', 'An update must retain the document reference.');
     $post('save_person', array_replace($profile, ['email' => $otherEmail]), StatusCode::Forbidden);
 
-    $subscriptionFields = [
-        'email' => $email, 'personId' => $id, 'editionId' => 1, 'parishId' => 1, 'shirtSize' => 'M',
+    $participantFields = [
+        'email' => $email, 'personId' => $id, 'editionYear' => $year, 'parishId' => 1, 'shirtSize' => 'M',
         'certificateUri' => 'app:///certificati/fixture storage reference',
     ];
-    $subscription = $post('subscribe', $subscriptionFields);
-    $storedCertificate = $db->execute_query('SELECT `certificato_medico`
-        FROM `iscritti`
-        WHERE `id` = ?', [$subscription['id']])->fetch_row()[0];
-    $check($storedCertificate === $subscriptionFields['certificateUri'], 'The API must store the supplied certificate reference as-is.');
-    unset($subscriptionFields['certificateUri']);
-    $check($subscription['hasCertificate'] === true && $post('subscribe', $subscriptionFields) === $subscription,
-        'Retrying a subscription must preserve its ID and certificate.');
+    $participant = $post('save_participant', $participantFields);
+    $storedCertificate = $db->execute_query('SELECT `medical_certificate`
+        FROM `event_participant`
+        WHERE `edition_year` = ? AND `person_id` = ?', [$participant['editionYear'], $participant['personId']])->fetch_row()[0];
+    $check($storedCertificate === $participantFields['certificateUri'], 'The API must store the supplied certificate reference as-is.');
+    unset($participantFields['certificateUri']);
+    $check($participant['hasCertificate'] === true && $post('save_participant', $participantFields) === $participant,
+        'Retrying a participant must preserve its ID and certificate.');
+    $check($post('participants', [
+        'email' => $email,
+    ]) === [$participant], 'The participants endpoint must return the saved record.');
 
-    $registration = new Iscrizioni($db, $email);
-    $other = new Iscrizioni($db, $otherEmail);
+    $registration = new Participants($db, $email);
+    $other = new Participants($db, $otherEmail);
     $check(!array_key_exists('documentNumber', $registration->people()[0]), 'API profile reads must omit document numbers.');
-    $check($other->subscriptions() === [], 'An unrelated email must not see the subscription.');
-    $db->execute_query('INSERT INTO `squadre_iscritti` (`squadra`, `iscritto`)
-        VALUES (2, ?)', [$subscription['id']]);
+    $check($other->participants() === [], 'An unrelated email must not see the participant.');
+    $db->execute_query('INSERT INTO `team_participant` (`team`, `edition_year`, `person_id`)
+        VALUES (2, ?, ?)', [$participant['editionYear'], $participant['personId']]);
     $check((new Sport($db))->teams($email)[0]['teamId'] === 2, 'The team lookup must follow current enrollment membership.');
 
-    $wardRegistration = $post('subscribe', array_replace($subscriptionFields, ['email' => $otherEmail, 'personId' => $ward['id']]));
-    $db->execute_query('UPDATE `iscritti`
-        SET `tutore` = ?
-        WHERE `id` = ?', [$id, $wardRegistration['id']]);
+    $wardRegistration = $post('save_participant', array_replace($participantFields, ['email' => $otherEmail, 'personId' => $ward['id']]));
+    $db->execute_query('UPDATE `event_participant`
+        SET `guardian` = ?
+        WHERE `edition_year` = ? AND `person_id` = ?', [$id, $wardRegistration['editionYear'], $wardRegistration['personId']]);
     $check(array_column($registration->people(), 'id') === [$id, $ward['id']], 'A current guardian must be able to discover the linked profile.');
-    $check(count($registration->subscriptions()) === 2, 'Current guardian-linked registrations must be readable.');
+    $check(count($registration->participants()) === 2, 'Current guardian-linked registrations must be readable.');
 
-    $db->query("UPDATE settings SET enabled = 0 WHERE name = 'subscriptions_enabled'");
-    $check($registration->subscriptions()[0] === $subscription, 'Closed subscriptions must remain readable.');
-    $post('subscribe', $subscriptionFields, StatusCode::Forbidden);
+    $db->query("UPDATE settings SET enabled = 0 WHERE name = 'participants_enabled'");
+    $check($registration->participants()[0] === $participant, 'Participant records must remain readable when new participants are disabled.');
+    $post('save_participant', $participantFields, StatusCode::Forbidden);
 
     $indexes = [];
-    foreach ($db->query('SHOW INDEX FROM web_app_logins')->fetch_all(MYSQLI_ASSOC) as $index) {
+    foreach ($db->query('SHOW INDEX FROM `web_app_login`')->fetch_all(MYSQLI_ASSOC) as $index) {
         $indexes[$index['Key_name']][(int)$index['Seq_in_index']] = $index['Column_name'];
     }
     $check(array_values($indexes['PRIMARY']) === ['email', 'ip_address', 'logged_at']
-        && array_values($indexes['web_app_logins_logged_at']) === ['logged_at']
-        && array_values($indexes['web_app_logins_email']) === ['email'],
+        && array_values($indexes['web_app_login_logged_at']) === ['logged_at']
+        && array_values($indexes['web_app_login_email']) === ['email'],
         'The Web App login table must use the composite key and separate timestamp and email indexes.');
 
     $check(!Login::record($db, $email, $tokenId, '192.0.2.10'), 'A profile without a Portal admin association must not be an admin.');
-    $db->query("INSERT INTO utenti (user_name, password, is_admin) VALUES ('Synthetic admin', 'unused', 1)");
+    $db->execute_query("INSERT INTO `user` (email, password, is_admin, person_id, parish) VALUES ('synthetic-admin@demo.amichiamoci.it', 'unused', 1, ?, 1)", [$id]);
     $adminId = $db->insert_id;
-    $db->execute_query('INSERT INTO staffisti (dati_anagrafici, id_utente, parrocchia) VALUES (?, ?, 1)', [$id, $adminId]);
-    $check(Login::record($db, $email, $tokenId, '2001:db8::123'), 'An administrator associated through a staff profile must be recognized.');
-    $db->execute_query('UPDATE utenti SET is_blocked = 1 WHERE id = ?', [$adminId]);
+    $check(Login::record($db, $email, $tokenId, '2001:db8::123'), 'The administrator’s person association must be recognized.');
+    $db->execute_query('UPDATE `user` SET is_blocked = 1 WHERE id = ?', [$adminId]);
     $check(!Login::record($db, $email, $tokenId, '192.0.2.11'), 'A blocked administrator must not receive admin status.');
-    $check(!Login::record($db, 'unlinked@example.invalid', $tokenId, '192.0.2.12'), 'An unlinked email must not receive admin status.');
+    $check(!Login::record($db, 'unlinked@demo.amichiamoci.it', $tokenId, '192.0.2.12'), 'An unlinked email must not receive admin status.');
 
     $logins = Login::recent($db, 0, 2);
     $check(count($logins) === 2 && $logins[0]['person_id'] === null && $logins[1]['person_id'] === $id, 'The log must include unlinked emails and resolve matching profiles.');
     $older = Login::recent($db, 2, 2);
     $check($older[0]['ip_address'] === '2001:db8::123' && $older[0]['token_id'] === $tokenId && $older[0]['logged_at'] !== '', 'The log must preserve IPv6, token identity, and timestamp when paging.');
 
-    $router->SetUser(new User($adminId, 'Synthetic admin', time(), admin: true));
+    $router->SetUser(new User($adminId, 'synthetic-admin@demo.amichiamoci.it', time(), admin: true));
     $router->SetDefaultVariable('api_routes_enabled', true);
     $render = static function (string $path) use ($router, $check): string {
         ob_start();
@@ -269,7 +272,7 @@ try {
     $html = $render('/staff/api/logins');
     $check(str_contains($html, "/staff/staff/edit_anagrafica?id=$id")
         && str_contains($html, 'infobyip.com/ip-2001%3Adb8%3A%3A123.html')
-        && str_contains($html, 'unlinked@example.invalid') && !str_contains($html, $appToken),
+        && str_contains($html, 'unlinked@demo.amichiamoci.it') && !str_contains($html, $appToken),
         'The administrator log must link profiles and IP lookups while keeping token secrets out of the page.');
     $html = $render('/staff/api/admin');
     $check(substr_count($html, 'href="/staff/api/logins"') === 2
@@ -283,7 +286,7 @@ try {
 
     $router->AddController(SportController::class, '/sport');
     $postRouter->AddController(SportController::class, '/sport');
-    $postRouter->SetUser(new User($adminId, 'Synthetic admin', time(), admin: true));
+    $postRouter->SetUser(new User($adminId, 'synthetic-admin@demo.amichiamoci.it', time(), admin: true));
     $writeMatch = static function (string $action, array $fields, StatusCode $expected) use ($postRouter, $check): void {
         $_POST = $fields;
         ob_start();
@@ -295,12 +298,12 @@ try {
         }
     };
 
-    $matchSport = Partita::ById($db, 1)->getSport();
+    $matchSport = MatchGame::ById($db, 1)->getSport();
     $check($matchSport->Area === 'Calcio' && $matchSport->getIcon() === '⚽'
         && SportModel::All($db)[0]->Area === 'Calcio'
         && SportModel::ById($db, 1)?->Area === 'Calcio'
-        && Squadra::ById($db, 1)?->Sport->Area === 'Calcio'
-        && Torneo::ById($db, 1)?->Sport->Area === 'Calcio',
+        && Team::ById($db, 1)?->Sport->Area === 'Calcio'
+        && Tournament::ById($db, 1)?->Sport->Area === 'Calcio',
         'Sport area must be hydrated on sport, team, tournament, and match reads.');
     $board = $render('/staff/sport/match_results?match_id=1');
     $check(str_contains($board, 'id="scoreboard"') && str_contains($board, '⚽'), 'Football scoring must be available even with a customized sport name.');
@@ -316,23 +319,23 @@ try {
     $boardDate = new DateTimeImmutable('now', new DateTimeZone('Europe/Rome'));
     $check($boardDocument->querySelector('#scoreboard header time')?->getAttribute('datetime') === $boardDate->format('Y-m-d')
         && str_contains($boardDocument->querySelector('#scoreboard header')->textContent, 'Fixture sport')
-        && str_contains($boardDocument->querySelector('#scoreboard footer')->textContent, Partita::ById($db, 1)->Campo->Nome),
+        && str_contains($boardDocument->querySelector('#scoreboard footer')->textContent, MatchGame::ById($db, 1)->Field->Name),
         'The scoreboard must show its sport and current date by the logo and its field in the footer.');
-    $staffUser = new User(200, 'Fixture staff user', time());
-    $staff = new Staff(1, 'Fixture staff', 1, 'Fixture parish');
+    $member = new User(200, 'Fixture member', time());
+    $member->Person = new Person(201, 'Fixture', 'Member', 30);
+    $member->Parish = new \Amichiamoci\Models\Parish(1, 'Fixture parish');
     foreach ([$router, $postRouter] as $sportRouter) {
-        $sportRouter->SetUser($staffUser);
-        $sportRouter->SetDefaultVariable('staff', $staff);
+        $sportRouter->SetUser($member);
     }
 
-    $db->query('UPDATE `partite` SET `data` = CURRENT_DATE WHERE `id` = 1');
-    $db->query('UPDATE `partite` SET `data` = NULL WHERE `id` = 3');
-    $db->query('UPDATE `partite` SET `data` = CURRENT_DATE + INTERVAL 1 DAY WHERE `id` = 4');
-    $db->query('UPDATE `partite` SET `data` = CURRENT_DATE - INTERVAL 1 DAY WHERE `id` IN (2, 5)');
-    $db->query("INSERT INTO `partite` (`torneo`, `data`, `squadra_casa`, `squadra_ospite`)
+    $db->query('UPDATE `match` SET `date` = CURRENT_DATE WHERE `id` = 1');
+    $db->query('UPDATE `match` SET `date` = NULL WHERE `id` = 3');
+    $db->query('UPDATE `match` SET `date` = CURRENT_DATE + INTERVAL 1 DAY WHERE `id` = 4');
+    $db->query('UPDATE `match` SET `date` = CURRENT_DATE - INTERVAL 1 DAY WHERE `id` IN (2, 5)');
+    $db->query("INSERT INTO `match` (`tournament`, `date`, `home_team`, `away_team`)
         VALUES (1, CURRENT_DATE - INTERVAL 2 DAY, 1, 2)");
     $blankScoreMatch = $db->insert_id;
-    Partita::PunteggioVuoto($db, $blankScoreMatch);
+    MatchGame::PunteggioVuoto($db, $blankScoreMatch);
     $staffCalendar = $render('/staff/sport/tournament?id=1');
     $calendarDocument = Dom\HTMLDocument::createFromString($staffCalendar, LIBXML_NOERROR);
     $todayCard = $calendarDocument->getElementById('match-1');
@@ -367,43 +370,43 @@ try {
         && str_contains($staffCalendar, 'action="/staff/sport/match_results"')
         && preg_match('/data-single-result\s+disabled/', $staffCalendar)
         && !str_contains($staffCalendar, 'action="/staff/sport/match_delete"'),
-        'Staff must have match editing controls while the delete action remains administrator-only.');
-    $check(str_contains($render('/staff/sport/match_results?match_id=1'), 'id="scoreboard"'), 'A staff member must be able to operate the scoreboard.');
+        'Users must have match editing controls while the delete action remains administrator-only.');
+    $check(str_contains($render('/staff/sport/match_results?match_id=1'), 'id="scoreboard"'), 'A user must be able to operate the scoreboard.');
     $award = ['match_id' => '1', 'winner_team_id' => '2', 'csrf_token' => $_SESSION['account_csrf_token']];
     $schedule = ['match' => '3', 'csrf_token' => $award['csrf_token']];
     $writeMatch('match_date', $schedule + ['date' => '2026-12-01'], StatusCode::Ok);
     $writeMatch('match_time', $schedule + ['time' => '09:00'], StatusCode::Ok);
     $writeMatch('match_field', $schedule + ['field' => '1'], StatusCode::Ok);
     $writeMatch('match_add_score', $schedule, StatusCode::Ok);
-    $scoreId = Partita::ById($db, 3)->Punteggi[0]->Id;
+    $scoreId = MatchGame::ById($db, 3)->Scores[0]->Id;
     $manualScore = ['score' => (string)$scoreId, 'csrf_token' => $award['csrf_token']];
     $writeMatch('match_edit_score', $manualScore + ['home' => '1', 'guest' => '2'], StatusCode::Ok);
     $writeMatch('match_remove_score', $manualScore, StatusCode::Ok);
-    $rescheduled = Partita::ById($db, 3);
-    $check($rescheduled->Data === '2026-12-01' && $rescheduled->Orario === '09:00:00'
-        && $rescheduled->Campo?->Id === 1 && $rescheduled->Punteggi === [], 'Staff match changes must persist.');
+    $rescheduled = MatchGame::ById($db, 3);
+    $check($rescheduled->Date === '2026-12-01' && $rescheduled->Time === '09:00:00'
+        && $rescheduled->Field?->Id === 1 && $rescheduled->Scores === [], 'Staff match changes must persist.');
     $writeMatch('match_results', array_replace($award, ['csrf_token' => 'wrong']), StatusCode::BadRequest);
     $writeMatch('match_results', array_replace($award, ['winner_team_id' => '99']), StatusCode::BadRequest);
     $writeMatch('match_results', $award, StatusCode::SeeOther);
-    $forfeit = Partita::ById($db, 1);
-    $check($forfeit->SquadraVincitriceATavolino()?->Id === 2 && $forfeit->Punteggi === [], 'An awarded forfeit must hide the normal scores.');
+    $forfeit = MatchGame::ById($db, 1);
+    $check($forfeit->SquadraVincitriceATavolino()?->Id === 2 && $forfeit->Scores === [], 'An awarded forfeit must hide the normal scores.');
     $awardPage = $render('/staff/sport/match_results?match_id=1');
     $check(str_contains($awardPage, 'Partita assegnata a tavolino.') && !str_contains($awardPage, 'id="scoreboard"'), 'The scoreboard URL for a forfeited match must hide score entry.');
     $check(array_column($get('matches'), 'scores', 'id')[1] === [], 'An awarded forfeit must also hide the normal scores in the API.');
-    $check(!Punteggio::SalvaTabellone($db, 1, 0, 1, ['3', '1'], ['4', '1'])
-        && !Punteggio::Edit($db, 1, '4', '1') && !Punteggio::Delete($db, 1) && Partita::PunteggioVuoto($db, 1) === null,
+    $check(!Score::SalvaTabellone($db, 1, 0, 1, ['3', '1'], ['4', '1'])
+        && !Score::Edit($db, 1, '4', '1') && !Score::Delete($db, 1) && MatchGame::PunteggioVuoto($db, 1) === null,
         'Score writes from stale pages must leave awarded matches untouched.');
     $writeMatch('match_results', array_replace($award, ['winner_team_id' => '0']), StatusCode::SeeOther);
-    $check(count(Partita::ById($db, 1)->Punteggi) === 2, 'Revoking the award must restore the original scores.');
+    $check(count(MatchGame::ById($db, 1)->Scores) === 2, 'Revoking the award must restore the original scores.');
 
-    $db->query("INSERT INTO `sport` (`nome`, `area`) VALUES ('Fixture basketball', 'Basket')");
-    $db->execute_query("UPDATE `tornei` SET `sport` = ? WHERE `id` = 1", [$db->insert_id]);
+    $db->query("INSERT INTO `sport` (`name`, `area`) VALUES ('Fixture basketball', 'Basket')");
+    $db->execute_query("UPDATE `tournament` SET `sport` = ? WHERE `id` = 1", [$db->insert_id]);
     $check(preg_match('/data-single-result\s+disabled/', $render('/staff/sport/tournament?id=1')) === 1,
         'Basketball match cards must disable adding a second result.');
 
-    $db->query("INSERT INTO `sport` (`nome`, `area`) VALUES ('Fixture volleyball', 'Pallavolo')");
+    $db->query("INSERT INTO `sport` (`name`, `area`) VALUES ('Fixture volleyball', 'Pallavolo')");
     $volleyball = $db->insert_id;
-    $db->execute_query("UPDATE `tornei` SET `sport` = ? WHERE `id` = 1", [$volleyball]);
+    $db->execute_query("UPDATE `tournament` SET `sport` = ? WHERE `id` = 1", [$volleyball]);
     $volleyballCalendar = $render('/staff/sport/tournament?id=1');
     $check(str_contains($volleyballCalendar, 'match-result-add') && !str_contains($volleyballCalendar, 'data-single-result'),
         'Volleyball match cards must allow multiple results.');
@@ -412,12 +415,12 @@ try {
         'score_change' => json_encode(['position' => 1, 'score_id' => 2, 'previous' => ['2', '0'], 'score' => ['2', '25']]),
         'csrf_token' => $award['csrf_token'],
     ], StatusCode::Ok);
-    $check(Punteggio::SalvaTabellone($db, 1, 2, null, null, ['1', '0'])
-        && Punteggio::SalvaTabellone($db, 1, 2, null, null, ['1', '0'])
-        && !Punteggio::SalvaTabellone($db, 1, 2, null, null, ['0', '1'])
-        && !Punteggio::SalvaTabellone($db, 1, 2, 2, ['1', '0'], ['2', '0']),
+    $check(Score::SalvaTabellone($db, 1, 2, null, null, ['1', '0'])
+        && Score::SalvaTabellone($db, 1, 2, null, null, ['1', '0'])
+        && !Score::SalvaTabellone($db, 1, 2, null, null, ['0', '1'])
+        && !Score::SalvaTabellone($db, 1, 2, 2, ['1', '0'], ['2', '0']),
         'Retries must be idempotent and stale writes must fail.');
-    $scores = array_map('strval', Partita::ById($db, 1)->Punteggi);
+    $scores = array_map('strval', MatchGame::ById($db, 1)->Scores);
     $check($scores === ['3 - 1', '2 - 25', '1 - 0'], 'Volleyball scoring must preserve all sets in order.');
 
     $check(Token::Delete($db, $tokenId), 'The fixture token could not be revoked.');

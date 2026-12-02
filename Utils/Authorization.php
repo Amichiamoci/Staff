@@ -1,21 +1,18 @@
 <?php
 namespace Amichiamoci\Utils;
 
-use Amichiamoci\Models\{Staff, User, Parrocchia};
+use Amichiamoci\Models\{User, Parish};
 
 final class Authorization
 {
     public static function CanAccessCertificate(
         User $user, 
-        ?Staff $staff, 
-        Parrocchia $parrocchia,
+        Parish $parrocchia,
     ): bool
     {
         return $user->Admin || (
-            $staff !== null 
-            && $user->IdStaff === $staff->Id 
-            && $staff->IsEnrolled()
-            && $staff->Parrocchia->Id === $parrocchia->Id
+            $user->IsEnrolled()
+            && $user->Parish->Id === $parrocchia->Id
         );
     }
 

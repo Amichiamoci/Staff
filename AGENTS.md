@@ -45,6 +45,7 @@
 ## SQL
 
 - Keep database definitions in the `Database` folder.
+- Keep `Database/schema.md` synchronized with every change to database tables, columns, keys, relationships, and documented indexes.
 - Define reusable read queries with complex joins, subqueries, or aggregation as SQL views in `Database/views`.
   Query those views from PHP and keep request-specific filters and parameters in PHP.
 - Configure collations in database and table definitions and at connection setup.

@@ -1,10 +1,12 @@
 <?php
 
+use Amichiamoci\Models\User;
+
 assert(isset($P) && is_string($P));
-assert(isset($user) && $user instanceof \Amichiamoci\Models\User);
+assert(isset($user) && $user instanceof User);
 assert(isset($editions) && is_array($editions));
 
-$parish = $user->Admin ? null : ($staff ?? null)?->Parrocchia;
+$parish = $user->Admin ? null : $user->Parish;
 $charts = [];
 if ($user->Admin || $parish !== null) {
     $charts[] = [

@@ -17,8 +17,8 @@ assert(isset($P) && is_string($P), 'var $P not valid');
     function no_email_js_decoder(i) {
         const $link = $('<a>').attr({
             href: `<?= $P ?>/staff/edit_anagrafica?id=${i.id}`,
-            title: `Modifica i dati di ${i.nome_completo}`,
-        }).addClass('link-underline-opacity-0 link-secondary').text(`${i.nome_completo} (${i.eta})`);
+            title: `Modifica i dati di ${i.full_name}`,
+        }).addClass('link-underline-opacity-0 link-secondary').text(`${i.full_name} (${i.age})`);
         return $('<li>').addClass('list-group-item').append($link);
     }
 </script>

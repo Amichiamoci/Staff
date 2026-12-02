@@ -5,7 +5,7 @@
     $card_church_year_ignore = 'yes';
     $card_json_base = '/cron';
     $card_js_mapper = 'cron_js_decoder';
-    $card_nothing_found = '<li class="list-group-item user-select-none text-warn">Nessuno script CRON trovato</li>';
+    $card_nothing_found = '<li class="list-group-item user-select-none text-warn">Nessuna attività CRON trovata</li>';
 ?>
 
 <script>

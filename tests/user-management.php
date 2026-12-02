@@ -15,49 +15,52 @@ define('MAIN_SITE_URL', 'https://example.invalid');
 define('RECAPTCHA_PUBLIC_KEY', '');
 $_SERVER['DOCUMENT_ROOT'] = dirname(__DIR__);
 
-$db = new mysqli('127.0.0.1', 'root', '', 'fixture', (int)$argv[1]);
+$db = new mysqli('127.0.0.1', 'root', '', getenv('MYSQL_DATABASE') ?: 'fixture', (int)$argv[1]);
 $schema = 'fixture_users_' . bin2hex(random_bytes(8));
 $db->query("CREATE DATABASE `$schema`");
 $db->select_db($schema);
 register_shutdown_function(static fn() => $db->query("DROP DATABASE `$schema`"));
 
-$db->query('CREATE TABLE utenti (
-    id INT PRIMARY KEY, user_name VARCHAR(100), is_admin BOOL, is_blocked BOOL DEFAULT 0
+$db->query('CREATE TABLE `user` (
+    id INT PRIMARY KEY, email VARCHAR(64), is_admin BOOL, is_blocked BOOL DEFAULT 0,
+    person_id INT, parish INT
 )');
-$db->query("INSERT INTO utenti (id, user_name, is_admin) VALUES
-    (1, 'Admin fixture', 1), (2, 'Member <fixture>', 0), (3, 'Unlinked fixture', 0)");
-$db->query('CREATE TABLE sessioni (
+$db->query("INSERT INTO `user` VALUES
+    (1, 'admin@demo.amichiamoci.it', 1, 0, 1, 9),
+    (2, 'member@demo.amichiamoci.it', 0, 0, 2, 9),
+    (3, 'unlinked@demo.amichiamoci.it', 0, 0, 3, 9)");
+$db->query('CREATE TABLE `login_session` (
     id INT AUTO_INCREMENT PRIMARY KEY, user_id INT, time_start DATETIME,
     time_log DATETIME, user_flag VARCHAR(64), device_ip VARCHAR(32)
 )');
-$db->query("INSERT INTO sessioni (user_id, time_start, time_log, user_flag, device_ip) VALUES
+$db->query("INSERT INTO `login_session` (user_id, time_start, time_log, user_flag, device_ip) VALUES
     (2, '2000-01-01 10:00:00', '2000-01-01 11:15:00', 'device fixture', '192.0.2.1'),
     (3, '2000-01-02 10:00:00', '2000-01-02 10:00:00', 'device fixture', NULL)");
-$db->query('CREATE TEMPORARY TABLE staff_correnti_incompleto (
-    id_staffista INT, nome VARCHAR(100), cognome VARCHAR(100), id_parrocchia INT, parrocchia VARCHAR(100),
-    lista_commissioni VARCHAR(100), maglia VARCHAR(10), cf VARCHAR(16)
+$db->query('CREATE TEMPORARY TABLE `current_user_profile` (
+    `user_id` INT, `id` INT, `person_id` INT, `name` VARCHAR(100), `surname` VARCHAR(100), `age` INT,
+    `tax_code` VARCHAR(32), `birth_date` DATE, `birth_place` VARCHAR(100), `phone` VARCHAR(16), `email` VARCHAR(64),
+    `sex` VARCHAR(1), `document_type` INT, `document_type_name` VARCHAR(64), `document_expiry` DATE, `document` VARCHAR(100),
+    `parish_id` INT, `parish` VARCHAR(100), `parish_address` VARCHAR(100), `parish_website` VARCHAR(100),
+    `committee_list` VARCHAR(100), `shirt_size` VARCHAR(10)
 )');
-$db->query("INSERT INTO staff_correnti_incompleto VALUES
-    (7, 'Staff', '<fixture>', 9, 'Parish fixture', 'Outreach', 'M', 'FIXTURECF0000000')");
-$db->query('CREATE TEMPORARY TABLE staff_attuali LIKE staff_correnti_incompleto');
-$db->query('INSERT INTO staff_attuali SELECT * FROM staff_correnti_incompleto');
-$db->query('CREATE TEMPORARY TABLE staff_list_raw (staff INT, nome_completo VARCHAR(100))');
-$db->query("INSERT INTO staff_list_raw VALUES (7, 'Staff <fixture>'), (8, 'Historical fixture')");
+$db->query("INSERT INTO `current_user_profile` VALUES
+    (1, 1, 1, 'Admin', 'Fixture', 30, 'FIXTURECF0000001', '1990-01-01', 'Fixture', NULL, NULL, 'X', 1, 'ID', NULL, '', 9, 'Parish fixture', 'Address fixture', 'https://example.invalid', '', NULL),
+    (2, 2, 2, 'Staff', '<fixture>', 30, 'FIXTURECF0000002', '1990-01-01', 'Fixture', NULL, 'member@demo.amichiamoci.it', 'X', 1, 'ID', NULL, '', 9, 'Parish fixture', 'Address fixture', 'https://example.invalid', 'Outreach', 'M'),
+    (3, 3, 3, 'Historical', 'fixture', 40, 'FIXTURECF0000003', '1980-01-01', 'Fixture', NULL, NULL, 'X', 1, 'ID', NULL, '', 9, 'Parish fixture', 'Address fixture', 'https://example.invalid', '', NULL)");
+$db->query('CREATE TEMPORARY TABLE `parish` (id INT PRIMARY KEY, name VARCHAR(100), address VARCHAR(100), website VARCHAR(100))');
+$db->query("INSERT INTO `parish` VALUES (9, 'Parish fixture', 'Address fixture', 'https://example.invalid')");
 $db->query('CREATE TEMPORARY TABLE users_extended (
-    id INT, user_name VARCHAR(100), last_seen_time DATETIME, is_admin BOOL, is_blocked BOOL,
-    staff_id INT, anagrafica_id INT, full_name VARCHAR(100)
+    id INT, email VARCHAR(64), last_seen_time DATETIME, is_admin BOOL, is_blocked BOOL,
+    `person_id` INT, parish INT, full_name VARCHAR(100)
 )');
 $db->query("INSERT INTO users_extended VALUES
-    (2, 'Member <fixture>', '2000-01-01 11:15:00', 0, 0, 7, 5, 'Staff <fixture>'),
-    (3, 'Unlinked fixture', NULL, 0, 0, NULL, NULL, NULL)");
-
+    (2, 'member@demo.amichiamoci.it', '2000-01-01 11:15:00', 0, 0, 2, 9, 'Staff <fixture>'),
+    (3, 'unlinked@demo.amichiamoci.it', NULL, 0, 0, 3, 9, 'Historical fixture')");
 $db->query(file_get_contents(dirname(__DIR__) . '/Database/views/09_user_sessions.sql'));
 
 $procedures = [
-    'GetStaffFromUserId' => "IN account_id INT)
-        SELECT 'Staff <fixture>' AS nome, 5 AS id_anagrafica, 7 AS staffista WHERE account_id = 2",
-    'BanUser' => 'IN account_id INT) UPDATE utenti SET is_blocked = 1 WHERE id = account_id',
-    'RestoreUser' => 'IN account_id INT) UPDATE utenti SET is_blocked = 0 WHERE id = account_id',
+    'BanUser' => 'IN account_id INT) UPDATE `user` SET is_blocked = 1 WHERE id = account_id',
+    'RestoreUser' => 'IN account_id INT) UPDATE `user` SET is_blocked = 0 WHERE id = account_id',
 ];
 $created = [];
 try {
@@ -79,15 +82,20 @@ try {
         return [$status, ob_get_clean()];
     };
 
-    $admin = new User(1, 'Admin fixture', time(), admin: true);
-    $member = new User(2, 'Member <fixture>', time());
+    $admin = new User(1, 'admin@demo.amichiamoci.it', time(), admin: true);
+    $member = new User(2, 'member@demo.amichiamoci.it', time());
+    $loadedMember = User::ById($db, 2);
+    if ($loadedMember?->Parish->Address !== 'Address fixture'
+        || $loadedMember->Parish->Website !== 'https://example.invalid') {
+        throw new RuntimeException('The user profile did not hydrate the complete parish without a separate profile lookup.');
+    }
     [$status, $html] = $dispatch($member, '/user/me');
     if ($status !== StatusCode::Ok || !str_contains($html, 'Staff &lt;fixture&gt;')
         || !str_contains($html, 'Parish fixture') || !str_contains($html, 'Outreach')
-        || !str_contains($html, '/portal/staff/view?id=7') || !str_contains($html, '75 min')
+        || !str_contains($html, '75 min')
         || str_contains($html, 'Gestione account') || str_contains($html, 'device fixture')
     ) {
-        throw new RuntimeException('The regular account did not show its linked staff profile and login history.');
+        throw new RuntimeException('The account page did not show the merged person and parish profile with login history.');
     }
 
     [$status] = $dispatch($member, '/user/view?id=3');
@@ -103,28 +111,11 @@ try {
     }
 
     [$status, $html] = $dispatch($admin, '/user/all');
-    if ($status !== StatusCode::Ok || !str_contains($html, 'Nessuna associazione')
-        || !str_contains($html, '/portal/staff/view?id=7')
+    if ($status !== StatusCode::Ok || !str_contains($html, 'member@demo.amichiamoci.it')
+        || !str_contains($html, 'Parish fixture') || !str_contains($html, 'Outreach')
+        || str_contains($html, 'Nessuna associazione')
     ) {
-        throw new RuntimeException('The accounts directory did not show linked and unlinked accounts.');
-    }
-
-    [$status, $html] = $dispatch($admin, '/staff/all');
-    if ($status !== StatusCode::Ok || !str_contains($html, 'Historical fixture')
-        || !str_contains($html, 'Non iscritto') || !str_contains($html, 'Outreach')
-    ) {
-        throw new RuntimeException('The staff directory did not show both current and historical entries.');
-    }
-    if (str_contains($html, 'Codice fiscale') || str_contains($html, 'FIXTURECF0000000')) {
-        throw new RuntimeException('The staff directory exposed a fiscal code.');
-    }
-
-    [$status, $html] = $dispatch($admin, '/staff/current');
-    if ($status !== StatusCode::Ok || str_contains($html, 'Historical fixture') || !str_contains($html, 'Outreach')) {
-        throw new RuntimeException('The current edition directory did not filter historical entries.');
-    }
-    if (str_contains($html, 'Codice fiscale') || str_contains($html, 'FIXTURECF0000000')) {
-        throw new RuntimeException('The staff directory exposed a fiscal code.');
+        throw new RuntimeException('The accounts directory did not show the merged user and staff profile.');
     }
 
     [$status, $html] = $dispatch($admin, '/user/view?id=2');

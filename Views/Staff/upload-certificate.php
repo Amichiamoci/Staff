@@ -2,7 +2,7 @@
 
 assert(isset($P) && is_string($P));
 assert(isset($person_id) && is_int($person_id));
-assert(isset($subscription_id) && is_int($subscription_id));
+assert(isset($year) && is_int($year));
 assert(isset($csrf_token) && is_string($csrf_token));
 ?>
 <h1>Carica certificato medico</h1>
@@ -18,8 +18,8 @@ assert(isset($csrf_token) && is_string($csrf_token));
     >
     <input
         type="hidden"
-        name="id_iscrizione"
-        value="<?= $subscription_id ?>"
+        name="participant_year"
+        value="<?= $year ?>"
     >
     <input
         type="hidden"

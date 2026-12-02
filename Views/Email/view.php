@@ -5,9 +5,6 @@ assert(isset($P) && is_string($P), 'var $P not valid');
 assert(isset($email) && $email instanceof Email, 'var $email not valid');
 assert(isset($email_preview) && is_string($email_preview), 'var $email_preview not valid');
 
-if (!($email instanceof Email)) {
-    throw new \Exception(message: 'Invalid object');
-}
 ?>
 
 <h1>

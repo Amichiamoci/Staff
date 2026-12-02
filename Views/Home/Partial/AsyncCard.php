@@ -1,7 +1,9 @@
 <?php
-use Amichiamoci\Models\Staff;
+
+use Amichiamoci\Models\User;
 
 assert(isset($P) && is_string($P), 'var $P not valid');
+assert(isset($user) && $user instanceof User, 'var $user not valid');
 assert(isset($card_title) && is_string($card_title), 'var $card_title not valid');
 assert(isset($card_json_base) && is_string($card_json_base), 'var $card_json_base not valid');
 assert(isset($card_js_mapper) && is_string($card_js_mapper), 'var $card_js_mapper not valid');
@@ -9,16 +11,12 @@ assert(isset($card_nothing_found) && is_string($card_nothing_found), 'var $card_
 
 if (!isset($card_church_year_ignore)) {
     assert(isset($churches) && is_array($churches), 'var $churches not valid');
-    assert(isset($user) && $user instanceof \Amichiamoci\Models\User, 'var $user not valid');
     if ($user->Admin) {
         assert(isset($editions) && is_array($editions), 'var $editions not valid');
     }
 }
 
-$default_parrocchia = 0;
-if (isset($staff) && $staff instanceof Staff) {
-    $default_parrocchia = $staff->Parrocchia->Id;
-}
+$default_parish = $default_parish = $user->Parish->Id;
 
 if (!isset($card_name))
     $card_name = 'card';
@@ -36,9 +34,9 @@ if (!isset($card_name))
                     <?php foreach ($churches as $church) { ?>
                         <option
                             value="<?= $church->Id ?>"
-                            <?= ($church->Id === $default_parrocchia) ? 'selected' : '' ?>
+                            <?= ($church->Id === $default_parish) ? 'selected' : '' ?>
                         >
-                            <?= htmlspecialchars(string: $church->Nome) ?>
+                            <?= htmlspecialchars(string: $church->Name) ?>
                         </option>
                     <?php } ?>
                 </select>

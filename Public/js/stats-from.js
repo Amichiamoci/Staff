@@ -11,9 +11,9 @@
         {
             type: 'pie',
             data: {
-                labels: data.map(row => row.luogo),
+                labels: data.map(row => row.place),
                 datasets: [
-                    { label: 'Anagrafiche', data: data.map(row => row.nati) }
+                    { label: 'Anagrafiche', data: data.map(row => row.births) }
                 ]
             },
             options: {

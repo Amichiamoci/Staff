@@ -10,10 +10,10 @@ final class DashboardStatistics
     public static function RegistrationReadiness(mysqli $connection, int $year, ?int $parish): array
     {
         $parishes = $connection->execute_query(
-            'SELECT `id`, `nome`, `enrolled`
+            'SELECT `id`, `name`, `enrolled`
              FROM `dashboard_enrollment_counts`
-             WHERE `anno` = ? AND (? IS NULL OR `id` = ?)
-             ORDER BY `enrolled` DESC, `nome`, `id`',
+             WHERE `year` = ? AND (? IS NULL OR `id` = ?)
+             ORDER BY `enrolled` DESC, `name`, `id`',
             [$year, $parish, $parish],
         )->fetch_all(MYSQLI_ASSOC);
 
@@ -21,15 +21,15 @@ final class DashboardStatistics
         $counts = ['Certificati mancanti' => 0, 'Tutori mancanti' => 0, 'Problemi con i documenti' => 0];
         foreach ($parishes as $row) {
             $id = (int)$row['id'];
-            $issues = ProblemaIscrizione::Parrocchia($connection, $year, $id);
+            $issues = ParticipationIssue::ByParish($connection, $year, $id);
             foreach ($issues as $issue) {
-                $counts['Certificati mancanti'] += (int)($issue->Certificato !== null);
-                $counts['Tutori mancanti'] += (int)($issue->Tutore !== null);
-                $counts['Problemi con i documenti'] += (int)($issue->Documento !== null || $issue->ScadenzaDocumento !== null);
+                $counts['Certificati mancanti'] += (int)($issue->Certificate !== null);
+                $counts['Tutori mancanti'] += (int)($issue->Guardian !== null);
+                $counts['Problemi con i documenti'] += (int)($issue->Document !== null || $issue->DocumentExpiry !== null);
             }
             $count = count($issues);
             $rows[] = [
-                'label' => $row['nome'],
+                'label' => $row['name'],
                 'url' => "/staff?church=$id&year=$year",
                 'values' => [(int)$row['enrolled'] - $count, $count],
             ];
@@ -41,16 +41,16 @@ final class DashboardStatistics
     public static function Participation(mysqli $connection, int $currentYear): array
     {
         $result = $connection->execute_query(
-            'SELECT `anno`, `total`, `first_time`
+            'SELECT `year`, `total`, `first_time`
              FROM `dashboard_participation`
-             WHERE `anno` <= ?
-             ORDER BY `anno`',
+             WHERE `year` <= ?
+             ORDER BY `year`',
             [$currentYear],
         );
 
         $rows = [];
         foreach ($result as $row) {
-            $year = (int)$row['anno'];
+            $year = (int)$row['year'];
             $total = (int)$row['total'];
             $firstTime = (int)$row['first_time'];
             $rows[] = [
@@ -67,11 +67,11 @@ final class DashboardStatistics
         $result = $connection->execute_query(
             'SELECT `size`, `quantity`, `staff`
              FROM `dashboard_shirt_counts`
-             WHERE `edizione` = ? AND (? IS NULL OR `parrocchia` = ?)',
+             WHERE `edition_year` = ? AND (? IS NULL OR `parish` = ?)',
             [$edition, $parish, $parish],
         );
 
-        $counts = array_fill_keys([...Taglia::All(), 'Da assegnare'], [0, 0]);
+        $counts = array_fill_keys([...ShirtSize::All(), 'Da assegnare'], [0, 0]);
         foreach ($result as $row) {
             $size = strtoupper(trim($row['size'] ?? ''));
             $size = array_key_exists($size, $counts) ? $size : 'Da assegnare';
@@ -91,10 +91,10 @@ final class DashboardStatistics
     public static function TournamentReadiness(mysqli $connection, int $edition): array
     {
         $result = $connection->execute_query(
-            'SELECT `id`, `nome`, `area`, `incomplete`, `scheduled`, `result`
+            'SELECT `id`, `name`, `area`, `incomplete`, `scheduled`, `result`
              FROM `dashboard_tournament_readiness`
-             WHERE `edizione` = ?
-             ORDER BY `incomplete` DESC, `scheduled` DESC, `nome`, `id`',
+             WHERE `edition_year` = ?
+             ORDER BY `incomplete` DESC, `scheduled` DESC, `name`, `id`',
             [$edition],
         );
 
@@ -102,7 +102,7 @@ final class DashboardStatistics
         foreach ($result as $row) {
             $id = (int)$row['id'];
             $groups[$row['area']][] = [
-                'label' => $row['nome'],
+                'label' => $row['name'],
                 'url' => "/sport/tournament?id=$id",
                 'values' => [(int)$row['incomplete'], (int)$row['scheduled'], (int)$row['result']],
             ];

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Amichiamoci\Utils\Database;
+use Amichiamoci\Utils\Security;
 
 // ====================================================================
 // Command-line setup
@@ -11,13 +12,14 @@ use Amichiamoci\Utils\Database;
 if (PHP_SAPI !== 'cli') {
     exit(1);
 }
-$database = $argv[1] ?? 'amichiamoci';
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+$_ENV += getenv();
+$database = $argv[1] ?? Security::LoadEnvironmentOrFromFile('MYSQL_DATABASE', 'amichiamoci');
 if ($argc > 2 || !preg_match('/^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$/D', $database)) {
     fwrite(STDERR, "Usage: php script/mock-database.php [database-name] > /tmp/portale-mock.sql\n");
     exit(1);
 }
-
-require dirname(__DIR__) . '/vendor/autoload.php';
 
 // ====================================================================
 // Tax code generation
@@ -76,8 +78,8 @@ $year = (int)$now->format('Y');
 $statements = [
     "SET time_zone = '" . $now->format('P') . "';",
     'START TRANSACTION;',
-    "UPDATE `edizioni` SET `anno` = $year, `motto` = 'Edizione di prova' WHERE `id` = 1;",
-    "UPDATE `parrocchie` SET `nome` = 'Parrocchia1' WHERE `id` = 1;",
+    "UPDATE `edition` SET `motto` = 'Edizione di prova' WHERE `year` = $year;",
+    "UPDATE `parish` SET `name` = 'Parrocchia1' WHERE `id` = 1;",
     "UPDATE `settings` SET `enabled` = TRUE WHERE `name` = 'tournaments_enabled';",
 ];
 
@@ -86,7 +88,7 @@ $statements = [
 // ====================================================================
 
 for ($parish = 2; $parish <= 12; $parish++) {
-    $statements[] = insert('parrocchie', ['id' => $parish, 'nome' => "Parrocchia$parish"]);
+    $statements[] = insert('parish', ['id' => $parish, 'name' => "Parrocchia$parish"]);
 }
 
 // ====================================================================
@@ -94,28 +96,23 @@ for ($parish = 2; $parish <= 12; $parish++) {
 // ====================================================================
 
 $accounts = [
-    ['mock_admin', 'admin attivo'],
-    ['mock_staff', 'staff attivo'],
-    ['mock_staff_incompleto', 'staff senza partecipazione'],
-    ['mock_bloccato', 'staff bloccato'],
-    ['mock_utente', 'utente senza profilo staff'],
+    ['mock_admin@demo.amichiamoci.it', 'admin attivo'],
+    ['mock_staff@demo.amichiamoci.it', 'staff attivo'],
+    ['mock_staff_incompleto@demo.amichiamoci.it', 'staff senza partecipazione'],
+    ['mock_bloccato@demo.amichiamoci.it', 'staff bloccato'],
+    ['mock_utente@demo.amichiamoci.it', 'account staff senza partecipazione'],
 ];
 $credentials = [];
-foreach ($accounts as $index => [$username, $status]) {
+$passwords = [];
+foreach ($accounts as $index => [$email, $status]) {
     $id = $index + 1;
     $password = bin2hex(random_bytes(12));
-    $statements[] = insert('utenti', [
-        'id' => $id,
-        'user_name' => $username,
-        'password' => password_hash($password, PASSWORD_DEFAULT),
-        'is_admin' => (int)($id === 1),
-        'is_blocked' => (int)($id === 4),
-    ]);
-    $credentials[] = "$username\t$password\t$status";
+    $passwords[$id] = password_hash($password, PASSWORD_DEFAULT);
+    $credentials[] = "$email\t$password\t$status";
 }
 
 // ====================================================================
-// Synthetic profiles and staff
+// Synthetic people and user accounts
 // ====================================================================
 
 $firstNames = ['Maria', 'Giovanni', 'Marta', 'Pietro', 'Elisabetta', 'Matteo'];
@@ -127,22 +124,36 @@ for ($id = 1; $id <= 41; $id++) {
     $last = $surnames[($id - 1) % count($surnames)];
     [$city, $placeCode] = $birthplaces[($id - 1) % count($birthplaces)];
     $birth = $today->modify($id <= 5 ? '-32 years' : '-18 years')->modify('-' . ($id - 1) . ' days');
-    $email = $id % 7 === 0 ? null : "profilo$id@example.invalid";
-    $statements[] = insert('anagrafiche', [
+    $email = $id <= count($accounts)
+        ? $accounts[$id - 1][0]
+        : ($id % 7 === 0 ? null : "profilo$id@demo.amichiamoci.it");
+    $statements[] = insert('person', [
         'id' => $id,
-        'nome' => $first,
-        'cognome' => $last,
-        'data_nascita' => $birth->format('Y-m-d'),
-        'luogo_nascita' => $city,
+        'name' => $first,
+        'surname' => $last,
+        'birth_date' => $birth->format('Y-m-d'),
+        'birth_place' => $city,
         'email' => $email,
-        'codice_fiscale' => codiceFiscale($first, $last, $birth, $id % 2 === 1, $placeCode),
-        'tipo_documento' => 1,
-        'documento' => '',
+        'tax_code' => codiceFiscale($first, $last, $birth, $id % 2 === 1, $placeCode),
+        'document_type' => 1,
+        'document' => '',
     ]);
-    if ($id <= 4) {
-        $statements[] = insert('staffisti', ['id' => $id, 'dati_anagrafici' => $id, 'id_utente' => $id, 'parrocchia' => $id]);
-        if ($id !== 3) {
-            $statements[] = insert('partecipaz_staff_ediz', ['staff' => $id, 'edizione' => 1, 'maglia' => $shirts[$id - 1]]);
+    if ($id <= count($accounts)) {
+        $statements[] = insert('user', [
+            'id' => $id,
+            'email' => $accounts[$id - 1][0],
+            'password' => $passwords[$id],
+            'is_admin' => (int)($id === 1),
+            'is_blocked' => (int)($id === 4),
+            'person_id' => $id,
+            'parish' => $id,
+        ]);
+        if ($id <= 4 && $id !== 3) {
+            $statements[] = insert('user_participation', [
+                'user_id' => $id,
+                'edition_year' => $year,
+                'shirt_size' => $shirts[$id - 1],
+            ]);
         }
     }
 }
@@ -151,17 +162,21 @@ for ($id = 1; $id <= 41; $id++) {
 // Staff roles
 // ====================================================================
 
-$statements[] = insert('commissioni', ['id' => 1, 'nome' => 'Tornei']);
-$statements[] = insert('ruoli_staff', ['commissione' => 1, 'staffista' => 2, 'edizione' => 1]);
+$statements[] = insert('committee', ['id' => 1, 'name' => 'Tornei']);
+$statements[] = insert('user_role', [
+    'committee' => 1,
+    'user_id' => 2,
+    'edition_year' => $year,
+]);
 
 // ====================================================================
 // Sports, teams and match fixtures
 // ====================================================================
 
 foreach ([1 => 'Calcio', 2 => 'Pallavolo', 3 => 'Basket'] as $sport => $label) {
-    $statements[] = insert('sport', ['id' => $sport, 'nome' => $label, 'area' => $label]);
-    $statements[] = insert('tornei', ['id' => $sport, 'edizione' => 1, 'nome' => "Torneo $label", 'sport' => $sport, 'tipo_torneo' => 1]);
-    $statements[] = insert('campi', ['id' => $sport, 'nome' => "Campo $label", 'indirizzo' => 'Indirizzo di prova']);
+    $statements[] = insert('sport', ['id' => $sport, 'name' => $label, 'area' => $label]);
+    $statements[] = insert('tournament', ['id' => $sport, 'edition_year' => $year, 'name' => "Torneo $label", 'sport' => $sport, 'tournament_type' => 1]);
+    $statements[] = insert('field', ['id' => $sport, 'name' => "Campo $label", 'address' => 'Indirizzo di prova']);
 
     // ----------------------------------------------------------------
     // Teams and registrations
@@ -169,18 +184,18 @@ foreach ([1 => 'Calcio', 2 => 'Pallavolo', 3 => 'Basket'] as $sport => $label) {
 
     $firstTeam = ($sport - 1) * 4 + 1;
     for ($team = $firstTeam; $team < $firstTeam + 4; $team++) {
-        $statements[] = insert('squadre', ['id' => $team, 'nome' => "Parrocchia$team $label", 'parrocchia' => $team, 'sport' => $sport, 'edizione' => 1]);
-        $statements[] = insert('partecipaz_squad_torneo', ['torneo' => $sport, 'squadra' => $team]);
+        $statements[] = insert('team', ['id' => $team, 'name' => "Parrocchia$team $label", 'parish' => $team, 'sport' => $sport, 'edition_year' => $year]);
+        $statements[] = insert('tournament_team', ['tournament' => $sport, 'team' => $team]);
         $firstMember = 6 + ($team - 1) * 3;
         for ($member = $firstMember; $member < $firstMember + 3; $member++) {
-            $statements[] = insert('iscritti', [
-                'id' => $member,
-                'dati_anagrafici' => $member,
-                'edizione' => 1,
-                'parrocchia' => $team,
-                'taglia_maglietta' => $shirts[$member % count($shirts)],
+            $statements[] = insert('event_participant', [
+
+                'person_id' => $member,
+                'edition_year' => $year,
+                'parish' => $team,
+                'shirt_size' => $shirts[$member % count($shirts)],
             ]);
-            $statements[] = insert('squadre_iscritti', ['squadra' => $team, 'iscritto' => $member]);
+            $statements[] = insert('team_participant', ['team' => $team, 'edition_year' => $year, 'person_id' => $member]);
         }
     }
 
@@ -202,18 +217,18 @@ foreach ([1 => 'Calcio', 2 => 'Pallavolo', 3 => 'Basket'] as $sport => $label) {
     ];
     foreach ($fixtures as $index => [$kickoff, $home, $away, $scores, $forfeit]) {
         $id = ($sport - 1) * count($fixtures) + $index + 1;
-        $statements[] = insert('partite', [
+        $statements[] = insert('match', [
             'id' => $id,
-            'torneo' => $sport,
-            'data' => $kickoff->format('Y-m-d'),
-            'orario' => $kickoff->format('H:i:s'),
-            'campo' => $sport,
-            'squadra_casa' => $firstTeam + $home,
-            'squadra_ospite' => $firstTeam + $away,
-            'a_tavolino' => $forfeit ? $firstTeam + $home : null,
+            'tournament' => $sport,
+            'date' => $kickoff->format('Y-m-d'),
+            'time' => $kickoff->format('H:i:s'),
+            'field' => $sport,
+            'home_team' => $firstTeam + $home,
+            'away_team' => $firstTeam + $away,
+            'forfeit_winner_team' => $forfeit ? $firstTeam + $home : null,
         ]);
         foreach ($scores as [$homeScore, $awayScore]) {
-            $statements[] = insert('punteggi', ['partita' => $id, 'home' => $homeScore, 'guest' => $awayScore]);
+            $statements[] = insert('score', ['match' => $id, 'home' => $homeScore, 'guest' => $awayScore]);
         }
     }
 }

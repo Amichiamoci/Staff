@@ -9,8 +9,6 @@ use Amichiamoci\Utils\ErrorLog;
 use Amichiamoci\Models\{
     Message,
     MessageType,
-    Staff,
-    User,
 };
 
 class Controller
@@ -21,65 +19,12 @@ extends BaseController
         return $this->ViewBag['files'];
     }
 
-    protected function Staff(): ?Staff
-    {
-        if (!array_key_exists(key: 'staff', array: $this->ViewBag))
-            $this->ViewBag['staff'] = null;
-
-        return $this->ViewBag['staff'];
-    }
     protected function &Alerts(): array
     {
         if (!array_key_exists(key: 'alerts', array: $this->ViewBag))
             $this->ViewBag['alerts'] = [];
 
         return $this->ViewBag['alerts'];
-    }
-
-    protected function getUser(): ?User
-    {
-        return $this->User;
-    }
-
-    /**
-     * Returns the associated staff object.
-     * If no staff object exists, calls NotAuthorized() and exits for a non-administrator.
-     * Returns null for an administrator without an associated staff object.
-     * @return Staff|null
-     */
-    public static function _RequireStaff(
-        self $controller, 
-        bool $requireAdmin = false,
-        string $loginPath = '/login',
-        ?string $commissione = null,
-    ): ?Staff {
-        self::RequireLogin(
-            controller: $controller, 
-            requireAdmin: $requireAdmin,
-            loginPath: $loginPath
-        );
-        $user = $controller->getUser();
-        $staff = $controller->Staff();
-
-        if ($staff !== null)
-        {
-            if ($commissione !== null && 
-                !$staff->InCommissione(commissione: $commissione) &&
-                !$user->Admin
-            ) {
-                $controller->NotAuthorized(
-                    message: "Accesso consentito solo agli staffisti della commissione $commissione o agli amministratori");
-                exit;
-            }
-
-            return $staff;
-        }
-
-        if ($user->Admin)
-            return null; // Admin property bypasses staff claim entirely
-
-        $controller->NotAuthorized(message: "Accesso consentito solo agli staffisti o agli amministratori");
-        exit;
     }
 
     /**

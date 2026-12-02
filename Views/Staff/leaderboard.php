@@ -1,11 +1,11 @@
 <?php
 use Amichiamoci\Models\User;
 
-assert(isset($edizioni) && is_array($edizioni), 'var $edizioni not valid');
-assert(isset($anno) && is_int($anno), 'var $anno not valid');
+assert(isset($editions) && is_array($editions), 'var $editions not valid');
+assert(isset($year) && is_int($year), 'var $year not valid');
 assert(isset($user) && ($user instanceof User), 'var $user not valid');
 
-assert(isset($classifica) && is_array($classifica), 'var $classifica not valid');
+assert(isset($standings) && is_array($standings), 'var $standings not valid');
 
 ?>
 
@@ -15,10 +15,10 @@ assert(isset($classifica) && is_array($classifica), 'var $classifica not valid')
             id="anno-selector"
             class="form-control"
         >
-            <?php foreach ($edizioni as $e) { ?>
+            <?php foreach ($editions as $e) { ?>
                 <option
                     value="<?= $e->Year ?>"
-                    <?= ($e->Year === $anno) ? 'selected' : '' ?>
+                    <?= ($e->Year === $year) ? 'selected' : '' ?>
                 >
                     <?= $e->Year ?>
                 </option>
@@ -27,19 +27,19 @@ assert(isset($classifica) && is_array($classifica), 'var $classifica not valid')
     </div>
     <script>
         (() => {
-            const $select_a = $('#anno-selector');
+            const $select_year = $('#anno-selector');
             const f = () => {
-                const a = Number($select_a.val());
-                $select_a.off('change', f);
+                const a = Number($select_year.val());
+                $select_year.off('change', f);
                 window.location.replace(`?year=${a}`);
             };
-            $select_a.on('change', f);
+            $select_year.on('change', f);
         })();
     </script>
 <?php } ?>
 
 <h2>
-    Punteggi per parrocchia <?= $anno ?>
+    Punteggi per parrocchia <?= $year ?>
 </h2>
 
 <table class="table table-striped border border-1">
@@ -54,23 +54,23 @@ assert(isset($classifica) && is_array($classifica), 'var $classifica not valid')
         </tr>
     </thead>
     <tbody>
-        <?php foreach ($classifica as $punteggio) { ?>
+        <?php foreach ($standings as $score) { ?>
             <tr>
                 <td>
-                    <?= htmlspecialchars(string: $punteggio->Parrocchia->Nome) ?>
+                    <?= htmlspecialchars(string: $score->Parish->Name) ?>
                 </td>
                 <td>
                     <?php if ($user->Admin) { ?>
                         <input
                             type="number"
-                            data-church="<?= $punteggio->Parrocchia->Id ?>"
-                            data-edition="<?= $punteggio->Edizione ?>"
-                            value="<?= empty($punteggio->Punteggio) ? '' : htmlspecialchars(string: $punteggio->Punteggio) ?>"
+                            data-church="<?= $score->Parish->Id ?>"
+                            data-edition="<?= $score->Year ?>"
+                            value="<?= empty($score->Score) ? '' : htmlspecialchars(string: $score->Score) ?>"
                             class="form-control church-score-update"
                         >
                     <?php } else { ?>
                         <output class="font-monospace">
-                            <?= empty($punteggio->Punteggio) ? '' : htmlspecialchars(string: $punteggio->Punteggio) ?>
+                            <?= empty($score->Score) ? '' : htmlspecialchars(string: $score->Score) ?>
                         </output>
                     <?php } ?>
                 </td>

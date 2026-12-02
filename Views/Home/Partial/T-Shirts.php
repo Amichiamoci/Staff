@@ -9,9 +9,9 @@
 <script>
     function t_shirts_js_decoder(i) {
         return $('<li>').addClass('list-group-item').append(
-            $('<strong>').text(i.taglia),
+            $('<strong>').text(i.size),
             ': ',
-            $('<output>').addClass('font-monospace').text(i.numero),
+            $('<output>').addClass('font-monospace').text(i.number),
         );
     }
 </script>

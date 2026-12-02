@@ -20,7 +20,7 @@ final class Login
         )->fetch_row() !== null;
 
         $db->execute_query(
-            'INSERT INTO `web_app_logins` (`email`, `token_id`, `ip_address`)
+            'INSERT INTO `web_app_login` (`email`, `token_id`, `ip_address`)
              VALUES (?, ?, ?)',
             [$email, $tokenId, $ip],
         );

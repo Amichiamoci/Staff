@@ -14,7 +14,7 @@ final class Settings
         $flags = array_column($rows, 'enabled', 'name');
 
         return [
-            'subscriptions_enabled' => (bool)($flags['subscriptions_enabled']),
+            'participants_enabled' => (bool)($flags['participants_enabled']),
             'teams_enabled' => (bool)($flags['teams_enabled']),
             'tournaments_enabled' => (bool)($flags['tournaments_enabled'] ?? false),
             'api_enabled' => (bool)($flags['api_enabled'] ?? false),

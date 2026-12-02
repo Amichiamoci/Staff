@@ -1,6 +1,6 @@
 <?php
 
-assert(isset($compleanni) && is_array($compleanni), 'var $compleanni not valid');
+assert(isset($birthdays) && is_array($birthdays), 'var $birthdays not valid');
 
 ?>
 
@@ -19,13 +19,13 @@ assert(isset($compleanni) && is_array($compleanni), 'var $compleanni not valid')
             Compleanni di oggi
         </h2>
 
-        <?php if ($compleanni === []) { ?>
+        <?php if ($birthdays === []) { ?>
             <p class="small mb-0">Nessun compleanno oggi.</p>
         <?php } else { ?>
             <ul class="list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
-                <?php foreach ($compleanni as $compleanno) { ?>
+                <?php foreach ($birthdays as $birthday) { ?>
                     <li class="small border rounded-pill px-2 text-break">
-                        <?= htmlspecialchars($compleanno) ?>
+                        <?= htmlspecialchars($birthday) ?>
                     </li>
                 <?php } ?>
             </ul>

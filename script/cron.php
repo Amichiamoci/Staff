@@ -78,8 +78,8 @@ function birthday_emails(): void
         return;
     }
 
-    $query = "SELECT `nome`, `email`
-        FROM `compleanni_oggi`
+    $query = "SELECT `name`, `email`
+        FROM `today_birthday`
         WHERE `email` IS NOT NULL";
     $result = $connection->query(query: $query);
     if (!$result)
@@ -92,7 +92,7 @@ function birthday_emails(): void
     while ($row = $result->fetch_assoc())
     {
         $people_to_write[] = [
-            'name' => $row["nome"],
+            'name' => $row["name"],
             'email' => $row["email"],
         ];
     }

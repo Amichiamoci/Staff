@@ -21,7 +21,7 @@ assert(isset($show_accounts) && is_bool($show_accounts), 'var $show_accounts not
             <thead>
                 <tr>
                     <?php if ($show_accounts) { ?>
-                        <th scope="col">Account</th>
+                        <th scope="col">Utente</th>
                     <?php } ?>
                     <th scope="col">Accesso</th>
                     <th scope="col">Ultima attività</th>
@@ -40,9 +40,9 @@ assert(isset($show_accounts) && is_bool($show_accounts), 'var $show_accounts not
                         <?php if ($show_accounts) { ?>
                             <th scope="row">
                                 <a  href="<?= $P ?>/user/view?id=<?= $login->UserId ?>"
-                                    title="Apri la scheda account"
+                                    title="Apri la scheda utente"
                                 >
-                                    <?= htmlspecialchars($login->UserName) ?>
+                                    <?= htmlspecialchars($login->Email) ?>
                                 </a>
                             </th>
                         <?php } ?>

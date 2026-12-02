@@ -2,12 +2,12 @@
 
 assert(isset($P) && is_string($P), 'var $P not valid');
 assert(isset($message) && is_string($message), 'var $message not valid');
-assert(!isset($username) || is_string($username), 'var $username not valid');
+assert(!isset($email) || is_string($email), 'var $email not valid');
 
 ?>
 
 <h1>
-    Effettua il login
+    Accedi al portale
 </h1>
 
 <form
@@ -17,17 +17,18 @@ assert(!isset($username) || is_string($username), 'var $username not valid');
     <div class="form-floating mb-3">
         <input
             required
-            type="text"
+            type="email"
             class="form-control"
-            id="username"
+            id="email"
             autocomplete="username"
-            name="username"
+            spellcheck="false"
+            name="email"
             placeholder="..."
-            value="<?= empty($username) ? '' : htmlspecialchars(string: $username) ?>"
+            value="<?= empty($email) ? '' : htmlspecialchars(string: $email) ?>"
         >
-        <label for="username">Utente</label>
+        <label for="email">Email</label>
         <div class="invalid-feedback">
-            Per favore, immetti un utente
+            Per favore, immetti un indirizzo email
         </div>
     </div>
     <div class="form-floating">

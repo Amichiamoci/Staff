@@ -18,9 +18,9 @@ $charts = [
     [
         'title' => 'Fabbisogno di magliette',
         'filter' => 'shirts',
-        'parish' => $user->Admin ? null : ($staff ?? null)?->Parrocchia,
+        'parish' => $user->Admin ? null : $user->Parish,
         'category' => 'Taglia',
-        'series' => ['Partecipanti', 'Staff'],
+        'series' => ['Partecipanti', 'Personale'],
         'colors' => ['#0d6efd', '#9333ea'],
         'type' => 'bar',
     ],

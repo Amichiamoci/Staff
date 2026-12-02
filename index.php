@@ -98,36 +98,29 @@ $router->SetDefaultVariable('api_routes_enabled', $apiEnabled);
  *                                                                *
  ******************************************************************/
 
-use Amichiamoci\Models\{User, Staff};
+use Amichiamoci\Models\User;
 
 // Load user data
 $user = User::LoadFromSession();
 if ($user !== null) {
-    $account = User::ById($connection, $user->Id);
-    if ($account === null || $account->IsBanned) {
+    if (!$user->RefreshAccessState($connection)) {
         $user->Logout();
         $user = null;
     } else {
-        $user->Admin = $account->Admin;
-        $user->Name = $account->Name;
+        $user->Name = $user->Email;
     }
 }
 if ($user !== null)
 {
-    $router->SetUser(user: $user);
-    $user->UpdateLogTs();
-    $user->PutLogTsInSession();
-    $user->UploadDbLog(connection: $connection);
-
-    if (!$user->HasAdditionalData() && 
-        $user->LoadAdditionalData(connection: $connection)
-    )
+    if (!isset($user->Person) && !$user->LoadProfileData($connection)) {
+        $user->Logout();
+        $user = null;
+    } elseif ($user !== null) {
+        $router->SetUser(user: $user);
+        $user->UpdateLogTs();
+        $user->PutLogTsInSession();
+        $user->UploadDbLog(connection: $connection);
         $user->PutAdditionalInSession();
-
-    if (!empty($user->IdStaff))
-    {
-        $staff = Staff::ById(connection: $connection, id: $user->IdStaff);
-        $router->SetDefaultVariable(key: 'staff', value: $staff);
     }
 }
 

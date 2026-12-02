@@ -7,10 +7,9 @@ use Richie314\SimpleMvc\Http\StatusCode;
 use Richie314\SimpleMvc\Utils\Cookie;
 
 use Amichiamoci\Models\{
-    Anagrafica,
+    Person,
+    Parish,
     Message,
-    Staff,
-    StaffBase,
     Token,
     User,
 };
@@ -22,11 +21,12 @@ extends Controller
     #[RequireLogin]
     public function logout(): StatusCode
     {
+        assert($this->User instanceof User);
         if (!$this->IsPost()) {
             $this->PostRequired();
         }
 
-        $this->getUser()->Logout();
+        $this->User->Logout();
         Cookie::DeleteIfExists(name: "login_forward");
         return $this->Redirect(url: $this->PathPrefix . '/');
     }
@@ -163,14 +163,14 @@ extends Controller
 
         $updated = $blocked ? User::Ban($this->DB, $target_id) : User::Restore($this->DB, $target_id);
         $this->Message($updated
-            ? Message::Success($blocked ? 'Account bloccato' : 'Account riabilitato')
-            : Message::Error('Non è stato possibile aggiornare lo stato dell’account'));
+            ? Message::Success($blocked ? 'Utente bloccato' : 'Utente riabilitato')
+            : Message::Error('Non è stato possibile aggiornare lo stato dell’utente'));
 
         return $this->view(id: $target_id);
     }
 
     private function password_recover_logic(
-        ?string $username,
+        ?string $email,
         ?string $g_recaptcha_response = null,
     ): ?Token
     {
@@ -185,22 +185,12 @@ extends Controller
             }
         }
 
-        if (!isset($username) || strlen(string: $username) === 0) {
+        if (!isset($email) || strlen(string: $email) === 0) {
             return null;
         }
 
-        $user = User::ByName(connection: $this->DB, username: $username);
+        $user = User::ByEmail(connection: $this->DB, email: $email);
         if (!isset($user)) {
-            return null;
-        }
-
-        $user->LoadAdditionalData(connection: $this->DB);
-        if (!$user->HasAdditionalData() || empty($user->IdAnagrafica)) {
-            return null;
-        }
-
-        $anagrafica = Anagrafica::ById(connection: $this->DB, id: $user->IdAnagrafica);
-        if (!isset($anagrafica) || empty($anagrafica->Email)) {
             return null;
         }
 
@@ -208,7 +198,7 @@ extends Controller
             connection: $this->DB,
             duration_mins: 120,
             user_id: $user->Id,
-            email: $anagrafica->Email,
+            email: $user->Email,
             requesting_ip: Security::GetIpAddress(),
             requesting_browser: $_SERVER['HTTP_USER_AGENT'] ?? '',
         );
@@ -241,7 +231,7 @@ extends Controller
             </a>
         </div>
         <p style="user-select: none">
-            Non condividere questo link! Consentirebbe a maleintenzionati di prendere il controllo del tuo account.
+            Non condividere questo link! Consentirebbe a maleintenzionati di prendere il controllo del tuo profilo.
         </p>
         <p>
             Questo link scadrà il
@@ -281,7 +271,7 @@ extends Controller
     }
 
     public function password_recover(
-        ?string $username = null,
+        ?string $email = null,
         ?string $g_recaptcha_response = null,
     ): StatusCode {
         if ($this->User !== null)
@@ -290,7 +280,7 @@ extends Controller
         if ($this->IsPost())
         {
             $token = $this->password_recover_logic(
-                username: $username, 
+                email: $email, 
                 g_recaptcha_response: $g_recaptcha_response
             );
             if ($token !== null)
@@ -298,9 +288,9 @@ extends Controller
 
             $this->Message(
                 message: 
-                    "Se esiste un account con lo username '$username', con email associata, riceverà presto un link per reimpostare la password. " .
+                    "Se esiste un utente con l'indirizzo '$email', riceverà presto un link per reimpostare la password. " .
                     "Tale link è valido per 120 minuti. " .
-                    "Nel caso l'account non esistesse, o la richiesta risultati sospetta, nulla accadrà."
+                    "Se l'utente non esiste o la richiesta sembra sospetta, non accadrà nulla."
             );
         }
 
@@ -379,12 +369,12 @@ extends Controller
             } else {
                 $this->Message(message: Message::Success(content: 'Password reimpostata correttamente'));
                 
-                // Automatic login for the user
+                // Accesso automatico dell’utente.
                 if (isset($user) && $user instanceof User)
                 {
                     $login = User::Login(
                         connection: $this->DB,
-                        username: $user->Name,
+                        email: $user->Email,
                         password: $password,
                         user_agent: $_SERVER['HTTP_USER_AGENT'] ?? '',
                         user_ip: Security::GetIpAddress(),
@@ -393,7 +383,7 @@ extends Controller
                     if ($login) 
                         return $this->Redirect($this->PathPrefix . "/user/me");
                     
-                    $this->Message(message: Message::Error(content: 'Non è stato possibile effettuare il login in automatico'));
+                    $this->Message(message: Message::Error(content: 'Non è stato possibile effettuare l’accesso automatico'));
                 }
             }
         }
@@ -410,49 +400,41 @@ extends Controller
 
     #[RequireLogin]
     public function update(
-        ?string $new_username = null,
         #[\SensitiveParameter] ?string $current_password = null,
         #[\SensitiveParameter] ?string $new_password = null,
+        ?int $parish_id = null,
         ?string $csrf_token = null,
     ): StatusCode
     {
         if (!$this->IsPost()) {
             $this->PostRequired();
         }
-
         if (!$this->ValidAccountToken($csrf_token)) {
             return $this->BadRequest();
         }
 
-        $user = $this->getUser();
-        if (!empty($new_username) && !empty($current_password))
-        {
-            if ($user->Name !== $new_username)
-            {
-                if ($user->ChangeUserName(
-                    connection: $this->DB, 
-                    password: $current_password, 
-                    new_username: $new_username)
-                ) {
-                    $this->Message(message: Message::Success(content: 'Nome utente cambiato correttamente'));
-                } else {
-                    $this->Message(message: Message::Error(content: 'Non è stato possibile cambiare il nome utente'));
-                }
-            }
-            if (!empty($new_password))
-            {
-                if ($user->ChangePassword(
-                    connection: $this->DB, 
-                    password: $current_password, 
-                    new_password: $new_password)
-                ) {
-                    $this->Message(message: Message::Success(content: 'Password cambiata correttamente'));
-                } else {
-                    $this->Message(message: Message::Error(content: 'Non è stato possibile cambiare la password'));
-                }
-            }
+        if (!empty($current_password) && !empty($new_password)) {
+            assert($this->User instanceof User);
+            $updated = $this->User->ChangePassword($this->DB, $current_password, $new_password);
+            $this->Message($updated
+                ? Message::Success('Password cambiata correttamente')
+                : Message::Error('Non è stato possibile cambiare la password'));
         }
 
+        if ($parish_id !== null) {
+            assert($this->User instanceof User);
+            if (Parish::ById($this->DB, $parish_id) === null) {
+                return $this->BadRequest();
+            }
+
+            if (!$this->User->ChangeParish($this->DB, $parish_id)
+                || !$this->User->LoadProfileData($this->DB)) {
+                return $this->InternalError();
+            }
+
+            $this->User->PutAdditionalInSession();
+            $this->Message(Message::Success('Parrocchia aggiornata.'));
+        }
         return $this->me();
     }
 
@@ -472,38 +454,19 @@ extends Controller
             return $this->NotFound();
         }
 
-        $target->LoadAdditionalData($this->DB);
-        $linkedStaff = empty($target->IdStaff)
-            ? null
-            : Staff::ById($this->DB, $target->IdStaff) ?? StaffBase::ById($this->DB, $target->IdStaff);
         $activity = $target->LoginList(connection: $this->DB);
         return $this->Render(
             view: 'User/view',
-            title: $target->Id === $user->Id ? 'Il mio account' : $target->Name,
+            title: $target->Id === $user->Id ? 'Il mio profilo' : $target->Name,
             data: [
                 'target' => $target,
-                'linked_staff' => $linkedStaff,
+                'parishes' => Parish::All($this->DB),
                 'csrf_token' => $this->AccountToken(),
                 'activity' => $activity,
             ],
         );
     }
 
-    #[RequireLogin]
-    public function username(?string $u): StatusCode
-    {
-        if (!isset($u))
-            return $this->BadRequest();
-
-        $target = User::ByName(connection: $this->DB, username: $u);
-        if (!isset($target)) {
-            $id = 0;
-        } else {
-            $id = $target->Id;
-        }
-
-        return $this->view(id: $id);
-    }
 
     #[RequireLogin]
     public function me(): StatusCode
@@ -550,8 +513,10 @@ extends Controller
 
     #[RequireLogin(requireAdmin: true)]
     public function new(
-        ?string $email = null, 
+        ?string $email = null,
         bool $admin = false,
+        ?int $person_id = null,
+        ?int $parish_id = null,
         ?string $csrf_token = null,
     ): StatusCode
     {
@@ -559,19 +524,23 @@ extends Controller
             if (!$this->ValidAccountToken($csrf_token)) {
                 return $this->BadRequest();
             }
-            if ($email === null || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 64) {
-                $this->Message(Message::Error('Inserisci un indirizzo email valido.'));
-                return $this->renderNewAccount($email, $admin);
+            if ($email === null || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 64
+                || $person_id === null || !Person::IsAvailableForAccount($this->DB, $person_id)
+                || $parish_id === null || Parish::ById($this->DB, $parish_id) === null) {
+                $this->Message(Message::Error('Inserisci un’email valida e scegli una persona e una parrocchia disponibili.'));
+                return $this->renderNewAccount($email, $admin, $person_id, $parish_id);
             }
 
             $password = Security::RandomPassword();
-            $user_name = explode(separator: '@', string: $email)[0];
+            $email = strtolower(trim($email));
 
             $created_user = User::Create(
                 connection: $this->DB, 
-                username: $user_name, 
+                email: $email, 
                 password: $password, 
-                is_admin: $admin
+                is_admin: $admin,
+                person_id: $person_id,
+                parish_id: $parish_id,
             );
             if (!isset($created_user))
             {
@@ -593,10 +562,10 @@ extends Controller
             return $this->view(id: $created_user->Id);
         }
 
-        return $this->renderNewAccount($email, $admin);
+        return $this->renderNewAccount($email, $admin, $person_id, $parish_id);
     }
 
-    private function renderNewAccount(?string $email, bool $admin): StatusCode
+    private function renderNewAccount(?string $email, bool $admin, ?int $personId = null, ?int $parishId = null): StatusCode
     {
         return $this->Render(
             view: 'User/new', 
@@ -605,6 +574,10 @@ extends Controller
                 'email' => $email,
                 'admin' => $admin,
                 'csrf_token' => $this->AccountToken(),
+                'people' => Person::AccountCandidates($this->DB, $email ?? ''),
+                'parishes' => Parish::All($this->DB),
+                'person_id' => $personId,
+                'parish_id' => $parishId,
             ],
         );
     }

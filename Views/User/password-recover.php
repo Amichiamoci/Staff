@@ -9,16 +9,17 @@
     <div class="form-floating mb-3">
         <input
             required
-            type="text"
+            type="email"
             class="form-control"
-            id="username"
-            name="username"
+            id="email"
+            name="email"
             placeholder="..."
-            autocomplete="off"
+            autocomplete="username"
+            spellcheck="false"
         >
-        <label for="username">Utente</label>
+        <label for="email">Email</label>
         <div class="invalid-feedback">
-            Per favore, immetti un utente
+            Per favore, immetti un indirizzo email
         </div>
     </div>
 

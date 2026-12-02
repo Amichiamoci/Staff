@@ -1,16 +1,16 @@
 <?php
 
-use Amichiamoci\Models\{User, Staff, Edizione};
+use Amichiamoci\Models\{User, Edition};
 
 assert(isset($user) && ($user instanceof User), 'var $user not valid');
-assert(!isset($staff) || $staff instanceof Staff, 'var $staff not valid');
+assert(isset($user) && $user instanceof User, 'var $user not valid');
 
-assert(isset($edizioni) && is_array($edizioni), 'var $edizioni not valid');
-assert(isset($commissioni) && is_array($commissioni), 'var $commissioni not valid');
-assert(isset($taglie) && is_array($taglie), 'var $taglie not valid');
-assert(!isset($edizione_corrente) || $edizione_corrente instanceof Edizione, 'var $edizione_corrente not valid');
+assert(isset($editions) && is_array($editions), 'var $editions not valid');
+assert(isset($committees) && is_array($committees), 'var $committees not valid');
+assert(isset($shirt_sizes) && is_array($shirt_sizes), 'var $shirt_sizes not valid');
+assert(!isset($current_edition) || $current_edition instanceof Edition, 'var $current_edition not valid');
 if (!$user->Admin) {
-    assert(isset($edizione_corrente), 'var $edizione_corrente not valid');
+    assert(isset($current_edition), 'var $current_edition not valid');
 }
 
 ?>
@@ -28,12 +28,12 @@ if (!$user->Admin) {
                 name="edition"
             >
                 <option value="">Scegli un'edizione</option>
-                <?php foreach ($edizioni as $edizione) { ?>
+                <?php foreach ($editions as $edition) { ?>
                     <option
-                        value="<?= $edizione->Id ?>"
-                        <?= (isset($edizione_corrente) && $edizione->Id === $edizione_corrente->Id) ? 'selected' : '' ?>
+                        value="<?= $edition->Year ?>"
+                        <?= (isset($current_edition) && $edition->Year === $current_edition->Year) ? 'selected' : '' ?>
                     >
-                        <?= htmlspecialchars(string: $edizione->Motto) ?>
+                        <?= htmlspecialchars(string: $edition->Motto) ?>
                     </option>
                 <?php } ?>
             </select>
@@ -47,7 +47,7 @@ if (!$user->Admin) {
             type="hidden"
             name="edition"
             required
-            value="<?= $edizione_corrente->Id ?>"
+            value="<?= $current_edition->Year ?>"
         >
     <?php } ?>
     
@@ -59,12 +59,12 @@ if (!$user->Admin) {
             name="t_shirt"
         >
             <option value="">Scegli una taglia</option>
-            <?php foreach ($taglie as $taglia) { ?>
+            <?php foreach ($shirt_sizes as $shirt_size) { ?>
                 <option
-                    value="<?= htmlspecialchars(string: $taglia) ?>"
-                    <?= ($staff ?? null)?->Taglia?->value === $taglia ? 'selected' : '' ?>
+                    value="<?= htmlspecialchars(string: $shirt_size) ?>"
+                    <?= $user->ShirtSize?->value === $shirt_size ? 'selected' : '' ?>
                 >
-                    <?= htmlspecialchars(string: $taglia) ?>
+                    <?= htmlspecialchars(string: $shirt_size) ?>
                 </option>
             <?php } ?>
         </select>
@@ -80,25 +80,25 @@ if (!$user->Admin) {
     <ul class="list-group overflow-y-scroll mb-3"
         style="max-height: 300px;"
     >
-        <?php foreach ($commissioni as $commissione) { ?>
+        <?php foreach ($committees as $committee) { ?>
             <li class="list-group-item user-select-none">
                 <div class="form-check">
                     <input
                         type="checkbox"
                         class="form-check-input"
                         name="roles[]"
-                        id="role-<?= $commissione->Id ?>"
-                        value="<?= $commissione->Id ?>"
-                        <?= ($user->Admin && $commissione->Nome === 'App e sito') || 
-                            ($staff ?? null)?->InCommissione(commissione: $commissione->Nome) ?
+                        id="role-<?= $committee->Id ?>"
+                        value="<?= $committee->Id ?>"
+                        <?= ($user->Admin && $committee->Name === 'App e sito') ||
+                            $user->IsInCommittee(committee: $committee->Name) ?
                             'checked' : ''
                         ?>
                     >
                     <label
-                        for="role-<?= $commissione->Id ?>"
+                        for="role-<?= $committee->Id ?>"
                         class="form-check-label"
                     >
-                        <?= htmlspecialchars(string: $commissione->Nome) ?>
+                        <?= htmlspecialchars(string: $committee->Name) ?>
                     </label>
                 </div>
             </li>

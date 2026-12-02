@@ -12,7 +12,7 @@ assert(isset($tokens) && is_array($tokens), 'var $tokens not valid');
         class="btn btn-outline-primary"
         title="Consulta gli accessi delle applicazioni"
     >
-        Accessi Web App
+        Accessi all’applicazione web
     </a>
 </header>
 
@@ -67,7 +67,7 @@ assert(isset($tokens) && is_array($tokens), 'var $tokens not valid');
             <button
                 type="submit"
                 class="btn btn-primary"
-                title="Genera un nuovo token Web App"
+                title="Genera un nuovo token per l’applicazione web"
             >
                 Genera token
             </button>
@@ -95,7 +95,7 @@ assert(isset($tokens) && is_array($tokens), 'var $tokens not valid');
                                 id="token-<?= $token->Id ?>"
                                 class="fw-semibold"
                             >
-                                <?= htmlspecialchars($token->Nome) ?>
+                                <?= htmlspecialchars($token->Name) ?>
                             </span>
                             <span class="d-block small text-body-emphasis">#<?= $token->Id ?></span>
                         </div>
@@ -113,7 +113,7 @@ assert(isset($tokens) && is_array($tokens), 'var $tokens not valid');
                                 id="revoke-token-<?= $token->Id ?>"
                                 type="submit"
                                 class="btn btn-outline-danger"
-                                title="Revoca il token di <?= htmlspecialchars($token->Nome) ?>"
+                                title="Revoca il token di <?= htmlspecialchars($token->Name) ?>"
                                 data-confirm="Vuoi revocare questo token?"
                                 data-confirm-btn="Sì, revoca"
                                 data-cancel-btn="Annulla"

@@ -6,25 +6,24 @@ use Richie314\SimpleMvc\Controllers\Attributes\RequireLogin;
 use Richie314\SimpleMvc\Http\StatusCode;
 
 use Amichiamoci\Models\{
-    Campo,
-    Edizione,
+    Field,
+    Edition,
     Message,
-    Partita,
-    Punteggio,
+    MatchGame,
+    Score,
     Settings,
     Sport,
-    TipoTorneo,
-    Torneo,
+    TournamentType,
+    Tournament,
 };
-use Amichiamoci\Controllers\Attributes\RequireStaff;
 
 class SportController
 extends Controller
 {
     private function CanManageTournaments(): bool
     {
-        return $this->getUser()->Admin
-            || ($this->Staff() !== null && Settings::Read($this->DB)['tournaments_enabled']);
+        return $this->User->Admin
+            || Settings::Read($this->DB)['tournaments_enabled'];
     }
 
     private function TournamentManagementData(): array
@@ -52,13 +51,13 @@ extends Controller
     {
         return $this->Json(
             object: array_values(array: array_map(
-                callback: function (Campo $c): array {
+                callback: function (Field $c): array {
                     return [
                         'id' => $c->Id,
-                        'nome' => $c->Nome,
+                        'nome' => $c->Name,
                     ];
                 },
-                array: Campo::All(connection: $this->DB),
+                array: Field::All(connection: $this->DB),
             ))
         );
     }
@@ -67,10 +66,10 @@ extends Controller
     public function campi(): StatusCode
     {
         return $this->Render(
-            view: 'Sport/campi',
+            view: 'Sport/fields',
             title: 'Campi',
             data: [
-                'campi' => Campo::All($this->DB),
+                'fields' => Field::All($this->DB),
                 'can_manage' => $this->CanManageTournaments(),
             ],
         );
@@ -96,7 +95,7 @@ extends Controller
             }
         }
 
-        $campo = $id === null ? null : Campo::ById($this->DB, $id);
+        $campo = $id === null ? null : Field::ById($this->DB, $id);
         if ($id !== null && $campo === null) {
             return $this->NotFound();
         }
@@ -119,15 +118,15 @@ extends Controller
                 return $this->BadRequest();
             }
 
-            Campo::Save($this->DB, $id, trim($nome), trim($indirizzo), $lat, $lon);
+            Field::Save($this->DB, $id, trim($nome), trim($indirizzo), $lat, $lon);
             $this->Message(Message::Success(content: 'Campo salvato.'));
             return $this->RedirectWithStatus($this->PathPrefix . '/sport/campi', StatusCode::SeeOther);
         }
 
         return $this->Render(
-            view: 'Sport/campo_edit',
+            view: 'Sport/field-edit',
             title: $campo === null ? 'Nuovo campo' : 'Modifica campo',
-            data: ['campo' => $campo, 'csrf_token' => $this->AccountToken()],
+            data: ['field' => $campo, 'csrf_token' => $this->AccountToken()],
         );
     }
 
@@ -137,15 +136,15 @@ extends Controller
         if (empty($year))
             $year = (int)date(format: 'Y');
 
-        $tournaments = Torneo::FromYear(connection: $this->DB, year: $year);
+        $tournaments = Tournament::FromYear(connection: $this->DB, year: $year);
         return $this->Render(
             view: 'Sport/tournaments',
             title: 'Lista tornei',
             data: $this->TournamentManagementData() + [
-                'tornei' => $tournaments,
+                'tournaments' => $tournaments,
 
-                'anno' => $year,
-                'edizioni' => Edizione::All(connection: $this->DB),
+                'year' => $year,
+                'editions' => Edition::All(connection: $this->DB),
             ],
         );
     }
@@ -156,20 +155,20 @@ extends Controller
         if (empty($id))
             return $this->BadRequest();
         
-        $torneo = Torneo::ById(connection: $this->DB, id: $id);
+        $torneo = Tournament::ById(connection: $this->DB, id: $id);
         if ($torneo === null)
             return $this->NotFound();
 
-        $partite = Partita::Torneo(connection: $this->DB, torneo: $torneo);
+        $partite = MatchGame::Torneo(connection: $this->DB, tournament_id: $torneo);
         return $this->Render(
             view: 'Sport/tournament',
-            title: $torneo->Nome,
+            title: $torneo->Name,
             data: $this->TournamentManagementData() + [
-                'torneo' => $torneo,
-                'partite' => $partite,
-                'edizioni' => Edizione::All(connection: $this->DB),
-                'campi' => Campo::All(connection: $this->DB),
-                'match_csrf_token' => $this->getUser()->Admin || $this->Staff() !== null ? $this->AccountToken() : null,
+                'tournament' => $torneo,
+                'matches' => $partite,
+                'editions' => Edition::All(connection: $this->DB),
+                'fields' => Field::All(connection: $this->DB),
+                'match_csrf_token' => $this->AccountToken(),
             ]
         );
     }
@@ -190,7 +189,7 @@ extends Controller
 
         if ($this->IsPost())
         {
-            $res = Torneo::SubscribeTeam(connection: $this->DB, torneo: $tournament, squadra: $team);
+            $res = Tournament::AddTeam(connection: $this->DB, tournament_id: $tournament, team_id: $team);
             if ($res) {
                 $this->Message(message: Message::Success(content: 'Squadra iscritta correttamente al torneo'));
             } else {
@@ -217,7 +216,7 @@ extends Controller
 
         if ($this->IsPost())
         {
-            $res = Torneo::UnSubscribeTeam(connection: $this->DB, torneo: $tournament, squadra: $team);
+            $res = Tournament::RemoveTeam(connection: $this->DB, tournament_id: $tournament, team_id: $team);
             if ($res) {
                 $this->Message(message: Message::Success(content: 'Squadra rimossa dal torneo'));
             } else {
@@ -249,9 +248,9 @@ extends Controller
 
         if ($this->IsPost())
         {
-            $res = Torneo::GenerateCalendar(
+            $res = Tournament::GenerateCalendar(
                 connection: $this->DB, 
-                torneo: $id, 
+                tournament_id: $id, 
                 two_ways: $two_ways, 
                 default_field: $field
             );
@@ -288,12 +287,12 @@ extends Controller
             )
                 return $this->BadRequest();
 
-            $id = Torneo::Create(
+            $id = Tournament::Create(
                 connection: $this->DB, 
-                sport: $sport, 
-                nome: $name, 
-                tipo: $type, 
-                edizione: $edition
+                sport_id: $sport, 
+                name: $name, 
+                type_id: $type, 
+                edition_year: $edition
             );
             
             if ($id !== null)
@@ -310,9 +309,9 @@ extends Controller
             view: 'Sport/tournament_create',
             title: 'Nuovo torneo',
             data: [
-                'edizioni' => Edizione::All(connection: $this->DB),
+                'editions' => Edition::All(connection: $this->DB),
                 'sport' => Sport::All(connection: $this->DB),
-                'tipi_torneo' => TipoTorneo::All(connection: $this->DB),
+                'tournament_types' => TournamentType::All(connection: $this->DB),
                 'tournament_csrf_token' => $this->AccountToken(),
             ]
         );
@@ -327,33 +326,33 @@ extends Controller
             $this->PostRequired();
         }
 
-        $tournament = Torneo::ById(connection: $this->DB, id: $id);
+        $tournament = Tournament::ById(connection: $this->DB, id: $id);
         if ($tournament === null)
             return $this->NotFound();
 
-        if (Torneo::Delete(connection: $this->DB, id: $id)) {
+        if (Tournament::Delete(connection: $this->DB, id: $id)) {
             $this->Message(message: Message::Success(
-                content: 'Torneo "'. $tournament->Nome . '" correttamente cancellato'));
+                content: 'Torneo "'. $tournament->Name . '" correttamente cancellato'));
         } else {
             $this->Message(message: Message::Error(
-                content: 'Non è stato possibile eliminare il torneo "' . $tournament->Nome . '"'));
+                content: 'Non è stato possibile eliminare il torneo "' . $tournament->Name . '"'));
         }
 
         return $this->index();
     }
 
-    #[RequireStaff]
+    #[RequireLogin]
     public function matches(): StatusCode
     {
-        $matches = Partita::Settimana(connection: $this->DB);
-        $fields = Campo::All(connection: $this->DB);
+        $matches = MatchGame::Settimana(connection: $this->DB);
+        $fields = Field::All(connection: $this->DB);
 
         return $this->Render(
             view: 'Sport/matches',
             title: 'Partite degli ultimi 7 giorni',
             data: [
-                'partite' => $matches,
-                'campi' => $fields,
+                'matches' => $matches,
+                'fields' => $fields,
                 'match_csrf_token' => $this->AccountToken(),
             ]
         );
@@ -371,7 +370,7 @@ extends Controller
         return null;
     }
 
-    #[RequireStaff]
+    #[RequireLogin]
     public function match_results(
         int|string|null $match_id = null,
         ?string $winner_team_id = null,
@@ -382,7 +381,7 @@ extends Controller
         if ($match_id === false) {
             return $this->BadRequest();
         }
-        $partita = Partita::ById($this->DB, $match_id);
+        $partita = MatchGame::ById($this->DB, $match_id);
         if ($partita === null) {
             return $this->NotFound();
         }
@@ -391,11 +390,11 @@ extends Controller
             if (($denied = $this->CheckMatchWrite($csrf_token)) !== null) {
                 return $denied;
             }
-            if (!in_array($winner_team_id, ['0', (string)$partita->Casa->Id, (string)$partita->Ospiti->Id], true)) {
+            if (!in_array($winner_team_id, ['0', (string)$partita->Home->Id, (string)$partita->Away->Id], true)) {
                 return $this->BadRequest();
             }
-            Partita::ImpostaTavolino($this->DB, $match_id, $winner_team_id === '0' ? null : (int)$winner_team_id);
-            $calendar = $return_calendar === 'matches' ? '/sport/matches' : '/sport/tournament?id=' . $partita->Torneo;
+            MatchGame::ImpostaTavolino($this->DB, $match_id, $winner_team_id === '0' ? null : (int)$winner_team_id);
+            $calendar = $return_calendar === 'matches' ? '/sport/matches' : '/sport/tournament?id=' . $partita->TournamentId;
             return $this->RedirectWithStatus($this->PathPrefix . $calendar . '#match-' . $match_id, StatusCode::SeeOther);
         }
 
@@ -403,14 +402,14 @@ extends Controller
             view: 'Sport/match_results',
             title: 'Segnapunti',
             data: [
-                'partita' => $partita,
+                'match' => $partita,
                 'match_csrf_token' => $this->AccountToken(),
             ],
-            cutomLayout: dirname(__DIR__) . '/Views/Shared/LayoutSegnapunti.php',
+            cutomLayout: dirname(__DIR__) . '/Views/Shared/ScoreboardLayout.php',
         );
     }
 
-    #[RequireStaff]
+    #[RequireLogin]
     public function match_board_score(
         int|string|null $match_id = null,
         string $score_change = '',
@@ -436,14 +435,14 @@ extends Controller
             || ($previous !== null && (!is_array($previous) || !$validPair($previous, '/^[0-9]{0,8}$/D')))) {
             return $this->Json(['message' => 'Richiesta non valida.'], statusCode: StatusCode::BadRequest);
         }
-        $saved = Punteggio::SalvaTabellone($this->DB, $match_id, $position, $scoreId, $previous, $score);
+        $saved = Score::SalvaTabellone($this->DB, $match_id, $position, $scoreId, $previous, $score);
         if ($saved === null) {
             return $this->Json(['conflict' => true], statusCode: StatusCode::BadRequest);
         }
         return $this->Json(['result' => 'success', 'id' => $saved]);
     }
 
-    #[RequireStaff]
+    #[RequireLogin]
     public function match_field(?int $match, string|int|null $field = null, ?string $csrf_token = null): StatusCode
     {
         if (($denied = $this->CheckMatchWrite($csrf_token)) !== null) {
@@ -460,12 +459,12 @@ extends Controller
             $field = null;
         } elseif ($field !== null) {
             $field = filter_var($field, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
-            if ($field === false || Campo::ById($this->DB, $field) === null) {
+            if ($field === false || Field::ById($this->DB, $field) === null) {
                 return $this->Json(['message' => 'Campo non valido.'], statusCode: StatusCode::BadRequest);
             }
         }
 
-        if (!Partita::ImpostaCampo(connection: $this->DB, partita: $match, campo: $field))
+        if (!MatchGame::ImpostaCampo(connection: $this->DB, match_id: $match, field_id: $field))
             return $this->Json(object: [
                 'result' => 'fail',
                 'message' => 'Impossibile aggiornare il campo della partita specificata',
@@ -476,7 +475,7 @@ extends Controller
         ]);
     }
 
-    #[RequireStaff]
+    #[RequireLogin]
     public function match_time(?int $match, ?string $time = null, ?string $csrf_token = null): StatusCode
     {
         if (($denied = $this->CheckMatchWrite($csrf_token)) !== null) {
@@ -495,7 +494,7 @@ extends Controller
             return $this->Json(['message' => 'Orario non valido.'], statusCode: StatusCode::BadRequest);
         }
 
-        if (!Partita::ImpostaOrario(connection: $this->DB, partita: $match, orario: $time))
+        if (!MatchGame::ImpostaOrario(connection: $this->DB, match_id: $match, time: $time))
             return $this->Json(object: [
                 'result' => 'fail',
                 'message' => 'Impossibile aggiornare l\'orario della partita specificata',
@@ -506,7 +505,7 @@ extends Controller
         ]);
     }
 
-    #[RequireStaff]
+    #[RequireLogin]
     public function match_date(?int $match, ?string $date = null, ?string $csrf_token = null): StatusCode
     {
         if (($denied = $this->CheckMatchWrite($csrf_token)) !== null) {
@@ -526,7 +525,7 @@ extends Controller
             return $this->Json(['message' => 'Data non valida.'], statusCode: StatusCode::BadRequest);
         }
 
-        if (!Partita::ImpostaData(connection: $this->DB, partita: $match, data: $date))
+        if (!MatchGame::ImpostaData(connection: $this->DB, match_id: $match, date: $date))
             return $this->Json(object: [
                 'result' => 'fail',
                 'message' => 'Impossibile aggiornare la data della partita specificata',
@@ -547,21 +546,21 @@ extends Controller
         if (empty($match))
             return $this->BadRequest();
 
-        $partita = Partita::ById(connection: $this->DB, id: $match);
+        $partita = MatchGame::ById(connection: $this->DB, id: $match);
         if ($partita === null)
             return $this->NotFound();
 
-        if (Partita::Delete(connection: $this->DB, id: $match))
+        if (MatchGame::Delete(connection: $this->DB, id: $match))
         {
             $this->Message(message: Message::Success(content: 'Partita eliminata correttamente'));
         } else {
             $this->Message(message: Message::Error(content: 'Non è stato possibile eliminare la partita'));
         }
 
-        return $this->tournament(id: $partita->Torneo);
+        return $this->tournament(id: $partita->TournamentId);
     }
 
-    #[RequireStaff]
+    #[RequireLogin]
     public function match_add_score(?int $match, ?string $csrf_token = null): StatusCode
     {
         if (($denied = $this->CheckMatchWrite($csrf_token)) !== null) {
@@ -574,7 +573,7 @@ extends Controller
                 'message' => 'Richiesta non valida',
             ], statusCode: StatusCode::BadRequest);
 
-        $id = Partita::PunteggioVuoto(connection: $this->DB, match: $match);
+        $id = MatchGame::PunteggioVuoto(connection: $this->DB, match: $match);
         if (empty($id))
             return $this->Json(object: [
                 'result' => 'fail',
@@ -587,7 +586,7 @@ extends Controller
         ]);
     }
 
-    #[RequireStaff]
+    #[RequireLogin]
     public function match_remove_score(?int $score, ?string $csrf_token = null): StatusCode
     {
         if (($denied = $this->CheckMatchWrite($csrf_token)) !== null) {
@@ -600,7 +599,7 @@ extends Controller
                 'message' => 'Richiesta non valida',
             ], statusCode: StatusCode::BadRequest);
 
-        $id = Punteggio::Delete(connection: $this->DB, id: $score);
+        $id = Score::Delete(connection: $this->DB, id: $score);
         if (empty($id))
             return $this->Json(object: [
                 'result' => 'fail',
@@ -612,7 +611,7 @@ extends Controller
         ]);
     }
 
-    #[RequireStaff]
+    #[RequireLogin]
     public function match_edit_score(
         ?int $score, 
         ?string $home, 
@@ -632,7 +631,7 @@ extends Controller
                 'message' => 'Richiesta non valida',
             ], statusCode: StatusCode::BadRequest);
 
-        if (!Punteggio::Edit(connection: $this->DB, id: $score, casa: $home, ospiti: $guest))
+        if (!Score::Edit(connection: $this->DB, id: $score, home: $home, away: $guest))
             return $this->Json(object: [
                 'result' => 'fail',
                 'message' => 'Impossibile modificare il risultato',

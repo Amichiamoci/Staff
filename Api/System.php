@@ -9,7 +9,7 @@ use mysqli;
 
 use Richie314\SimpleVirtualFS\VirtualFilesystem;
 
-use Amichiamoci\Models\{Edizione, Settings, Taglia};
+use Amichiamoci\Models\{Edition, Settings, ShirtSize};
 use Amichiamoci\Utils\Security;
 
 final class System
@@ -22,19 +22,19 @@ final class System
     /** Returns current edition details and registration choices, fields, and storage settings. */
     public function details(): array
     {
-        $edition = Edizione::Current($this->db);
+        $edition = Edition::Current($this->db);
         return [
             'edition' => $edition === null ? null : [
-                'id' => $edition->Id, 
+
                 'year' => $edition->Year, 
                 'motto' => $edition->Motto,
             ],
-            'subscriptionsOpen' => $edition !== null && Settings::Read($this->db)['subscriptions_enabled'],
+            'participantsOpen' => $edition !== null && Settings::Read($this->db)['participants_enabled'],
             'parishes' => $this->parishes(),
             'documentTypes' => $this->rows('SELECT `id`, `label`
-                FROM `tipi_documento`
+                FROM `document_type`
                 ORDER BY `id`'),
-            'shirtSizes' => Taglia::All(),
+            'shirtSizes' => ShirtSize::All(),
             'fields' => $this->fields(),
             'storage' => $this->configuration(),
         ];
@@ -45,11 +45,11 @@ final class System
         return $this->rows(
             'SELECT
                  `id`,
-                 `nome`      AS "name",
-                 `indirizzo` AS "address",
+                 `name`      AS "name",
+                 `address` AS "address",
                  `website`
-             FROM `parrocchie`
-             ORDER BY `nome`'
+             FROM `parish`
+             ORDER BY `name`'
              );
     }
 
@@ -84,12 +84,12 @@ final class System
         return $this->rows(
             'SELECT
                  `id`,
-                 `nome`            AS "name",
-                 `indirizzo`       AS "address",
-                 ST_Y(`posizione`) AS "latitude",
-                 ST_X(`posizione`) AS "longitude"
-             FROM `campi`
-             ORDER BY `nome`, `id`'
+                 `name`            AS "name",
+                 `address`       AS "address",
+                 ST_Y(`location`) AS "latitude",
+                 ST_X(`location`) AS "longitude"
+             FROM `field`
+             ORDER BY `name`, `id`'
         );
     }
 

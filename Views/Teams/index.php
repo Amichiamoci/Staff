@@ -1,36 +1,35 @@
 <?php
 
-use Amichiamoci\Models\{Squadra, User, StaffBase};
+use Amichiamoci\Models\{Team, User};
 
 assert(isset($user) && $user instanceof User, 'var $user not valid');
-assert(!isset($staff) || $staff instanceof StaffBase, 'var $staff not valid');
 assert(isset($teams) && is_array($teams), 'var $teams not valid');
-assert(isset($edizioni) && is_array($edizioni), 'var $edizioni not valid');
-assert(isset($parrocchie) && is_array($parrocchie), 'var $parrocchie not valid');
-assert(isset($id_parrocchia) && is_int($id_parrocchia), 'var $id_parrocchia not valid');
-assert(isset($anno) && is_int($anno), 'var $anno not valid');
+assert(isset($editions) && is_array($editions), 'var $editions not valid');
+assert(isset($parishes) && is_array($parishes), 'var $parishes not valid');
+assert(isset($parish_id) && is_int($parish_id), 'var $parish_id not valid');
+assert(isset($year) && is_int($year), 'var $year not valid');
 
-$squadre_per_sport = array_reduce(
+$teams_by_sport = array_reduce(
     array: $teams,
-    callback: function (array $carry, Squadra $s): array {
+    callback: function (array $carry, Team $s): array {
       $carry[$s->Sport->Id][] = $s;
       return $carry;
     },
     initial: [],
 );
 ?>
-<?php if ($user->Admin || isset($staff)) { ?>
+<?php if (true) { ?>
     <div class="input-group mb-2">
         <select
             id="parrocchia-selector"
             class="form-control"
         >
-            <?php foreach ($parrocchie as $parrocchia) { ?>
+            <?php foreach ($parishes as $parish) { ?>
                 <option
-                    value="<?= $parrocchia->Id ?>"
-                    <?= ($parrocchia->Id === $id_parrocchia) ? 'selected' : '' ?>
+                    value="<?= $parish->Id ?>"
+                    <?= ($parish->Id === $parish_id) ? 'selected' : '' ?>
                 >
-                    <?= htmlspecialchars(string: $parrocchia->Nome) ?>
+                    <?= htmlspecialchars(string: $parish->Name) ?>
                 </option>
             <?php } ?>
         </select>
@@ -38,10 +37,10 @@ $squadre_per_sport = array_reduce(
             id="anno-selector"
             class="form-control"
         >
-            <?php foreach ($edizioni as $e) { ?>
+            <?php foreach ($editions as $e) { ?>
                 <option
                     value="<?= $e->Year ?>"
-                    <?= ($e->Year === $anno) ? 'selected' : '' ?>
+                    <?= ($e->Year === $year) ? 'selected' : '' ?>
                 >
                     <?= $e->Year ?>
                 </option>
@@ -50,17 +49,17 @@ $squadre_per_sport = array_reduce(
     </div>
     <script>
         (() => {
-            const $select_p = $('#parrocchia-selector');
-            const $select_a = $('#anno-selector');
+            const $select_parish = $('#parrocchia-selector');
+            const $select_year = $('#anno-selector');
             const f = () => {
-                const p = Number($select_p.val());
-                const a = Number($select_a.val());
-                $select_p.off('change', f);
-                $select_a.off('change', f);
+                const p = Number($select_parish.val());
+                const a = Number($select_year.val());
+                $select_parish.off('change', f);
+                $select_year.off('change', f);
                 window.location.replace(`?church=${p}&year=${a}`);
             };
-            $select_p.on('change', f);
-            $select_a.on('change', f);
+            $select_parish.on('change', f);
+            $select_year.on('change', f);
         })();
     </script>
 <?php } ?>
@@ -71,21 +70,21 @@ $squadre_per_sport = array_reduce(
 <p>
     Le squadre sono raggruppate per lo sport per il quale sono registrate
 </p>
-<?php foreach (array_keys(array: $squadre_per_sport) as $sport_id) { ?>
+<?php foreach (array_keys(array: $teams_by_sport) as $sport_id) { ?>
     <details
         class="mt-1"
         open
     >
         <summary>
             <h4 class="d-inline">
-                <?= htmlspecialchars(string: $squadre_per_sport[$sport_id][0]->Sport->Nome) ?>
-                (<?= count(value: $squadre_per_sport[$sport_id]) ?>)
+                <?= htmlspecialchars(string: $teams_by_sport[$sport_id][0]->Sport->Name) ?>
+                (<?= count(value: $teams_by_sport[$sport_id]) ?>)
             </h4>
         </summary>
         <div class="row">
-            <?php foreach ($squadre_per_sport[$sport_id] as $squadra) { ?>
+            <?php foreach ($teams_by_sport[$sport_id] as $team) { ?>
                 <div class="col col-xs-6 col-sm-4">
-                    <?php require dirname(path: __DIR__) . '/Shared/Squadra.php'; ?>
+                    <?php require dirname(path: __DIR__) . '/Shared/Team.php'; ?>
                 </div>
             <?php } ?>
         </div>

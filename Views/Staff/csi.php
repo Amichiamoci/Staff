@@ -2,7 +2,7 @@
 use Amichiamoci\Utils\Security;
 use Amichiamoci\Models\ExternalAssets;
 
-assert(isset($iscrizioni) && is_array($iscrizioni), 'var $iscrizioni not valid');
+assert(isset($participants) && is_array($participants), 'var $participants not valid');
 
 $amichiamoci_full_address = Security::LoadEnvironmentOrFromFile(
     var: 'LEGAL_ADDRESS', 
@@ -16,8 +16,8 @@ for ($i = 0; $i < 5; $i++) {
     }
 }
 
-$codice_comitato_csi = Security::LoadEnvironmentOrFromFile(var: 'CODICE_COMITATO_CSI', default: '');
-$codice_societa_csi = Security::LoadEnvironmentOrFromFile(var: 'CODICE_SOCIETA_CSI', default: '');
+$csi_committee_code = Security::LoadEnvironmentOrFromFile(var: 'CODICE_COMITATO_CSI', default: '');
+$csi_organization_code = Security::LoadEnvironmentOrFromFile(var: 'CODICE_SOCIETA_CSI', default: '');
 
 ?>
 <h1>
@@ -71,7 +71,7 @@ $codice_societa_csi = Security::LoadEnvironmentOrFromFile(var: 'CODICE_SOCIETA_C
             <td colspan="3"
                 contenteditable="true"
             >
-                <?= htmlspecialchars(string: $codice_comitato_csi) ?>
+                <?= htmlspecialchars(string: $csi_committee_code) ?>
             </td>
         </tr>
         <tr>
@@ -94,7 +94,7 @@ $codice_societa_csi = Security::LoadEnvironmentOrFromFile(var: 'CODICE_SOCIETA_C
             <td colspan="3"
                 contenteditable="true"
             >
-                <?= htmlspecialchars(string: $codice_societa_csi) ?>
+                <?= htmlspecialchars(string: $csi_organization_code) ?>
             </td>
         </tr>
         <tr>
@@ -151,18 +151,18 @@ $codice_societa_csi = Security::LoadEnvironmentOrFromFile(var: 'CODICE_SOCIETA_C
     </thead>
     <tbody>
         <?php $i = 1;
-            foreach ($iscrizioni as $iscrizione) {
-            if (!($iscrizione instanceof Amichiamoci\Models\TesseramentoCSI)) continue; ?>
+            foreach ($participants as $participant) {
+            if (!($participant instanceof Amichiamoci\Models\CsiMembership)) continue; ?>
             <tr>
                 <td> </td>
                 <td scope="row"
                     contenteditable="true"
                 ><?= $i++ ?></td>
-                <td contenteditable="true"><?= htmlspecialchars(string: $iscrizione->Cognome) ?></td>
-                <td contenteditable="true"><?= htmlspecialchars(string: $iscrizione->Nome) ?></td>
-                <td contenteditable="true"><?= htmlspecialchars(string: $iscrizione->Sesso) ?></td>
-                <td contenteditable="true"><?= htmlspecialchars(string: $iscrizione->DataNascita) ?></td>
-                <td contenteditable="true"><?= htmlspecialchars(string: $iscrizione->LuogoNascita) ?></td>
+                <td contenteditable="true"><?= htmlspecialchars(string: $participant->Surname) ?></td>
+                <td contenteditable="true"><?= htmlspecialchars(string: $participant->Name) ?></td>
+                <td contenteditable="true"><?= htmlspecialchars(string: $participant->Sex) ?></td>
+                <td contenteditable="true"><?= htmlspecialchars(string: $participant->BirthDate) ?></td>
+                <td contenteditable="true"><?= htmlspecialchars(string: $participant->BirthPlace) ?></td>
                 
                 <?php for ($j = 0; $j < 5; $j++) { ?>
                     <td contenteditable="true">
@@ -179,23 +179,23 @@ $codice_societa_csi = Security::LoadEnvironmentOrFromFile(var: 'CODICE_SOCIETA_C
                 <?php } ?>
 
                 <td>
-                    <?php if (isset($iscrizione->Telefono)) { ?>
-                        <a  href="tel:<?= htmlspecialchars(string: $iscrizione->Telefono) ?>"
+                    <?php if (isset($participant->Phone)) { ?>
+                        <a  href="tel:<?= htmlspecialchars(string: $participant->Phone) ?>"
                             title="Chiama il numero"
                         >
-                            <?= htmlspecialchars(string: $iscrizione->Telefono) ?>
+                            <?= htmlspecialchars(string: $participant->Phone) ?>
                         </a>
                     <?php } ?>
                 </td>
                 <td contenteditable="true">
-                    <output><?= htmlspecialchars(string: $iscrizione->CodiceFiscale) ?></output>
+                    <output><?= htmlspecialchars(string: $participant->TaxCode) ?></output>
                 </td>
                 <td>
-                    <?php if (isset($iscrizione->Email)) { ?>
-                        <a  href="mailto:<?= htmlspecialchars(string: $iscrizione->Email) ?>"
+                    <?php if (isset($participant->Email)) { ?>
+                        <a  href="mailto:<?= htmlspecialchars(string: $participant->Email) ?>"
                             title="Scrivi un’email"
                         >
-                            <?= htmlspecialchars(string: $iscrizione->Email) ?>
+                            <?= htmlspecialchars(string: $participant->Email) ?>
                         </a>
                     <?php } ?>
                 </td>

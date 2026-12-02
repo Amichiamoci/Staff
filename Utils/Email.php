@@ -115,7 +115,7 @@ class Email
         if (!$email_sent && $connection && $id !== null)
         {
             $query = "UPDATE `email`
-                SET `email`.`ricevuta` = FALSE
+                SET `email`.`tracking_enabled` = FALSE
                 WHERE `email`.`id` = $id";
             $connection->query(query: $query);
         }

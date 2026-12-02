@@ -1,26 +1,26 @@
 <?php
 
-use Amichiamoci\Models\{Distinta, User};
+use Amichiamoci\Models\{TeamRoster, User};
 
 assert(isset($user) && $user instanceof User);
 assert(isset($P) && is_string(value: $P));
-assert(isset($team) && $team instanceof Distinta);
+assert(isset($team) && $team instanceof TeamRoster);
 
-$members = $team->MembriDistinta;
-$referenti = [];
-if (is_string(value: $team->Referenti)) {
-    $referenti = explode(
+$members = $team->RosterMembers;
+$coaches = [];
+if (is_string(value: $team->Coaches)) {
+    $coaches = explode(
         separator: ',',
         string: str_replace(
             search: ["\n", "\r", "\t", ';'],
             replace: ',',
-            subject: $team->Referenti,
+            subject: $team->Coaches,
         ),
     );
-    $referenti = array_values(array_filter(array: array_map(
-        callback: fn(string $referente): string => trim(string: $referente),
-        array: $referenti,
-    ), callback: fn(string $referente): bool => $referente !== ''));
+    $coaches = array_values(array_filter(array: array_map(
+        callback: fn(string $contact): string => trim(string: $contact),
+        array: $contacts,
+    ), callback: fn(string $contact): bool => $contact !== ''));
 }
 ?>
 
@@ -28,11 +28,11 @@ if (is_string(value: $team->Referenti)) {
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <div>
             <h2 class="mb-1">
-                Distinta squadra: <?= htmlspecialchars(string: $team->Nome) ?>
+                Distinta squadra: <?= htmlspecialchars(string: $team->Name) ?>
             </h2>
             <small class="text-muted">
-                <?= htmlspecialchars(string: $team->Parrocchia->Nome) ?> ·
-                <?= htmlspecialchars(string: $team->Sport->Nome) ?>
+                <?= htmlspecialchars(string: $team->Parish->Name) ?> ·
+                <?= htmlspecialchars(string: $team->Sport->Name) ?>
             </small>
         </div>
         <?php if ($user->Admin) { ?>
@@ -51,13 +51,13 @@ if (is_string(value: $team->Referenti)) {
             <strong>Referenti</strong>
         </div>
         <ul class="list-group list-group-flush">
-            <?php if (count(value: $referenti) === 0) { ?>
-                <li class="list-group-item text-muted">Nessun referente extra-staff indicato.</li>
+            <?php if (count(value: $coaches) === 0) { ?>
+                <li class="list-group-item text-muted">Nessun referente esterno allo staff indicato.</li>
             <?php } else { ?>
-                <?php foreach ($referenti as $referente) { ?>
+                <?php foreach ($coaches as $coach) { ?>
                     <li class="list-group-item">
                         <span class="fw-semibold">
-                            <?= htmlspecialchars(string: $referente) ?>
+                            <?= htmlspecialchars(string: $coach) ?>
                         </span>
                     </li>
                 <?php } ?>
@@ -77,7 +77,7 @@ if (is_string(value: $team->Referenti)) {
                     <li class="list-group-item">
                         <div class="d-flex justify-content-between align-items-start gap-3">
                             <div class="d-flex align-items-start gap-2">
-                                <?php if (!empty($member['HaProblemi'])) { ?>
+                                <?php if (!empty($member['HasIssues'])) { ?>
                                     <i  class="bi bi-x-circle-fill text-danger fs-5"
                                         title="Problemi"
                                     ></i>
@@ -88,11 +88,11 @@ if (is_string(value: $team->Referenti)) {
                                 <?php } ?>
                                 <div>
                                     <div class="fw-semibold">
-                                        <?= htmlspecialchars(string: $member['Nome']) ?>
+                                        <?= htmlspecialchars(string: $member['Name']) ?>
                                     </div>
-                                    <?php if (!empty($member['Problemi'])) { ?>
+                                    <?php if (!empty($member['Issues'])) { ?>
                                         <ul class="small mb-0 mt-2 ps-3 text-danger">
-                                            <?php foreach ($member['Problemi'] as $problem) { ?>
+                                            <?php foreach ($member['Issues'] as $problem) { ?>
                                                 <li><?= htmlspecialchars(string: $problem) ?></li>
                                             <?php } ?>
                                         </ul>

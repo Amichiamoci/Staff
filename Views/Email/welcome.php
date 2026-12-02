@@ -9,42 +9,42 @@ assert(isset($password) && is_string($password), 'var $password not valid');
 
 <h3>Benvenuto/a</h3>
 <h5>
-    È sempre bello vedere dei nuovi staffisti!
+    È sempre bello accogliere nuovi membri dello staff!
 </h5>
 <p>
-    È appena stato creato un utente sul portale con questa email.
-    Ti chiediamo di loggarti nella sezione
+    È stato appena creato un profilo utente sul portale per questo indirizzo email.
+    Accedi al portale
     <a  href="https://<?= htmlspecialchars(string: $domain) ?><?= $P ?>"
         class="link"
-        title="Accedi al portale staff"
-    >admin</a>
-    utilizzando come nome utente:
+        title="Accedi al portale"
+    >Amichiamoci</a>
+    con l’indirizzo email:
     <code style="font-family: monospace;"><?= htmlspecialchars(string: $user->Name) ?></code>
-    e come <strong>password: </strong>
+    e la <strong>password: </strong>
     <code style="font-family: monospace;"><?= htmlspecialchars(string: $password) ?></code>
 </p>
 <p>
-    Una volta loggato potrai cambiare sia nome utente che password.
+    Dopo l’accesso potrai cambiare la password e aggiornare la parrocchia associata al tuo profilo.
+    L’indirizzo email non può essere modificato.
     <br>
-    Nel caso tu non riesca ad accedere con le credenziali appena fornite
-    prova a cancellare i cookie e riprovare dopo qualche minuto.
+    Se non riesci ad accedere con le credenziali appena fornite,
+    prova a eliminare i cookie e ripeti il tentativo dopo qualche minuto.
     <br>
-    Se il problema dovesse persistere, provare a contattare un amministratore.
+    Se il problema persiste, contatta un amministratore.
 </p>
 <hr>
 <p>
-    Dal portale ti sarà possibile inserire i tuoi dati anagrafici, scegliendo la mail con cui gestire l'account
-    (puoi quindi non scegliere questa) e, anno per anno, registrarti come staffista all'edizione corrente.
+    Dal portale potrai consultare i tuoi dati anagrafici e partecipare alle attività dello staff per l’edizione corrente.
 </p>
 <p>
-    In caso di problemi contatta tempestivamente gli staffisti adibiti alla gestione del portale.
+    In caso di problemi, contatta gli amministratori del portale.
 </p>
 <br>
 <p style="font-size: smaller; user-select: none;">
-    Ecco una serie di informazioni che non ti interesseranno, ma io le metto ugualmente:
+    Ecco alcune informazioni tecniche:
 </p>
 <ul>
     <li>
-        Il tuo Id utente è <output style="user-select:none;"><?= $user->Id ?></output>
+        Il tuo identificativo utente è <output style="user-select:none;"><?= $user->Id ?></output>
     </li>
 </ul>

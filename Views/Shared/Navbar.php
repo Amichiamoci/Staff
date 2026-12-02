@@ -44,7 +44,7 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                         <button
                             class="nav-link text-reset dropdown-toggle"
                             type="button"
-                            id="subscriptionDropdownMenuLink"
+                            id="participantDropdownMenuLink"
                             data-bs-toggle="dropdown"
                             aria-expanded="false"
                             title="Iscrizioni"
@@ -52,9 +52,8 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                             Iscrizioni
                         </button>
                         <ul class="dropdown-menu dropdown-menu-lg-start"
-                            aria-labelledby="subscriptionDropdownMenuLink"
+                            aria-labelledby="participantDropdownMenuLink"
                         >
-                            <?php if ($user->Admin || isset($staff)) { ?>
                                 <li>
                                     <a  class="dropdown-item"
                                         href="<?= $P ?>/staff/index"
@@ -91,7 +90,6 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                                 <li>
                                     <hr class="dropdown-divider">
                                 </li>
-                            <?php } ?>
                             <li>
                                 <a  class="dropdown-item"
                                     href="<?= $P ?>/staff/anagrafiche?year=<?= date(format: "Y") ?>"
@@ -199,9 +197,9 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                             id="userDropdownMenuLink"
                             data-bs-toggle="dropdown"
                             aria-expanded="false"
-                            title="Utente"
+                            title="Profilo utente"
                         >
-                            Utente
+                            Profilo
                         </button>
                         <ul class="dropdown-menu dropdown-menu-lg-start"
                             aria-labelledby="userDropdownMenuLink"
@@ -209,23 +207,12 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                             <li>
                                 <a  class="dropdown-item"
                                     href="<?= $P ?>/user/me"
-                                    title="Il mio account"
+                                    title="Il mio profilo"
                                 >
                                     <i  class="bi bi-person-circle me-2"
                                         aria-hidden="true"
                                     ></i>
-                                    Il mio account
-                                </a>
-                            </li>
-                            <li>
-                                <a  class="dropdown-item"
-                                    href="<?= $P ?>/staff"
-                                    title="Menù Staff"
-                                >
-                                    <i  class="bi bi-person-badge me-2"
-                                        aria-hidden="true"
-                                    ></i>
-                                    Menù Staff
+                                    Il mio profilo
                                 </a>
                             </li>
                             <?php if ($user->Admin) { ?>
@@ -235,12 +222,12 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                                 <li>
                                     <a  class="dropdown-item"
                                         href="<?= $P ?>/user/all"
-                                        title="Tutti gli utenti"
+                                        title="Utenti e profili"
                                     >
                                         <i  class="bi bi-people me-2"
                                             aria-hidden="true"
                                         ></i>
-                                        Tutti gli utenti
+                                        Utenti e profili
                                     </a>
                                 </li>
                                 <li>
@@ -348,23 +335,23 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                                     <li>
                                         <a  class="dropdown-item"
                                             href="<?= $P ?>/api/admin"
-                                            title="Gestisci i token Web App"
+                                            title="Gestisci i token dell’applicazione web"
                                         >
                                             <i  class="bi bi-key me-2"
                                                 aria-hidden="true"
                                             ></i>
-                                            Token Web App
+                                            Token dell’applicazione web
                                         </a>
                                     </li>
                                     <li>
                                         <a  class="dropdown-item"
                                             href="<?= $P ?>/api/logins"
-                                            title="Consulta il registro degli accessi Web App"
+                                            title="Consulta il registro degli accessi all’applicazione web"
                                         >
                                             <i  class="bi bi-clock-history me-2"
                                                 aria-hidden="true"
                                             ></i>
-                                            Accessi Web App
+                                            Accessi all’applicazione web
                                         </a>
                                     </li>
                                 <?php } ?>
@@ -385,28 +372,6 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                         <ul class="dropdown-menu dropdown-menu-lg-start"
                             aria-labelledby="listsDropdownMenuLink"
                         >
-                            <li>
-                                <a  class="dropdown-item"
-                                    href="<?= $P ?>/staff/all"
-                                    title="Tutti gli Staff"
-                                >
-                                    <i  class="bi bi-people me-2"
-                                        aria-hidden="true"
-                                    ></i>
-                                    Tutti gli Staff
-                                </a>
-                            </li>
-                            <li>
-                                <a  class="dropdown-item"
-                                    href="<?= $P ?>/staff/current"
-                                    title="Mostra lo staff dell’anno corrente"
-                                >
-                                    <i  class="bi bi-calendar-check me-2"
-                                        aria-hidden="true"
-                                    ></i>
-                                    Staff per il <?= date(format: "Y") ?>
-                                </a>
-                            </li>
                             <?php if ($user->Admin) { ?>
                                 <li>
                                     <a  class="dropdown-item"

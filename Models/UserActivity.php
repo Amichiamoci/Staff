@@ -6,7 +6,7 @@ use DateInterval;
 
 class UserActivity
 {
-    public string $UserName;
+    public string $Email;
     public readonly ?int $UserId;
 
     public ?\DateTime $Start = null;
@@ -16,14 +16,14 @@ class UserActivity
     public ?string $Ip;
 
     public function __construct(
-        string $user_name,
+        string $email,
         string|\DateTime|null $time_start,
         string|\DateTime|null $time_log,
         string $flag,
         ?string $ip,
         ?int $user_id = null,
     ) {
-        $this->UserName = $user_name;
+        $this->Email = strtolower($email);
         $this->UserId = $user_id;
         $this->Flag = $flag;
         

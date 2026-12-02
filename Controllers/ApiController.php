@@ -2,15 +2,16 @@
 
 namespace Amichiamoci\Controllers;
 
+use Richie314\SimpleMvc\Controllers\Attributes\RequireLogin;
+
 use DomainException;
 use InvalidArgumentException;
 use Throwable;
 
-use Richie314\SimpleMvc\Controllers\Attributes\RequireLogin;
 use Richie314\SimpleMvc\Http\{Method, StatusCode};
 use Richie314\SimpleMvc\Utils\Security;
 
-use Amichiamoci\Api\{Iscrizioni, Login, Sport, System};
+use Amichiamoci\Api\{Participants, Login, Sport, System};
 use Amichiamoci\Models\Api\Token as ApiToken;
 use Amichiamoci\Models\Message;
 
@@ -68,7 +69,7 @@ extends Controller
 
         return $this->Render(
             view: 'Api/all',
-            title: 'Token Web App',
+            title: 'Token dell’applicazione web',
             data: [
                 'tokens' => ApiToken::All(connection: $this->DB),
                 'new_key' => $generated_key,
@@ -91,7 +92,7 @@ extends Controller
         $next = count($logins) > $pageSize ? $page + 1 : null;
         return $this->Render(
             view: 'Api/logins',
-            title: 'Accessi Web App',
+            title: 'Accessi all’applicazione web',
             data: ['logins' => array_slice($logins, 0, $pageSize), 'next' => $next, 'page' => $page],
         );
     }
@@ -102,7 +103,7 @@ extends Controller
             $email = $this->verifiedEmail($email);
             $ip = $ipAddress ?? $clientIp;
             if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
-                throw new InvalidArgumentException('ipAddress must be a valid IPv4 or IPv6 address.');
+                throw new InvalidArgumentException('L’indirizzo IP deve essere un indirizzo IPv4 o IPv6 valido.');
             }
 
             return ['isAdmin' => Login::record($this->DB, $email, $tokenId, $ip)];
@@ -165,7 +166,7 @@ extends Controller
 
     public function people(?string $email = null): StatusCode
     {
-        return $this->withIscrizioni($email, fn(Iscrizioni $iscrizioni) => $iscrizioni->people());
+        return $this->withParticipants($email, fn(Participants $participants) => $participants->people());
     }
 
     public function save_person(
@@ -181,7 +182,7 @@ extends Controller
         ?string $documentExpiry = null,
         ?string $documentUri = null,
     ): StatusCode {
-        return $this->withIscrizioni($email, fn(Iscrizioni $iscrizioni) => $iscrizioni->savePerson(
+        return $this->withParticipants($email, fn(Participants $participants) => $participants->savePerson(
             firstName: $firstName ?? '',
             lastName: $lastName ?? '',
             birthDate: $birthDate ?? '',
@@ -195,23 +196,23 @@ extends Controller
         ));
     }
 
-    public function subscriptions(?string $email = null): StatusCode
+    public function participants(?string $email = null): StatusCode
     {
-        return $this->withIscrizioni($email, fn(Iscrizioni $iscrizioni) => $iscrizioni->subscriptions());
+        return $this->withParticipants($email, fn(Participants $participants) => $participants->participants());
     }
 
-    public function subscribe(
+    public function save_participant(
         ?string $email = null,
         int|string|null $personId = null,
-        int|string|null $editionId = null,
+        int|string|null $editionYear = null,
         int|string|null $parishId = null,
         ?string $shirtSize = null,
         int|string|null $guardianId = null,
         ?string $certificateUri = null,
     ): StatusCode {
-        return $this->withIscrizioni($email, fn(Iscrizioni $iscrizioni) => $iscrizioni->subscribe(
+        return $this->withParticipants($email, fn(Participants $participants) => $participants->saveParticipant(
             personId: $this->checkId($personId, 'personId'),
-            editionId: $this->checkId($editionId, 'editionId'),
+            editionYear: $this->checkId($editionYear, 'editionYear'),
             parishId: $this->checkId($parishId, 'parishId'),
             shirtSize: $shirtSize ?? '',
             guardianId: $guardianId === null ? null : $this->checkId($guardianId, 'guardianId'),
@@ -225,17 +226,17 @@ extends Controller
         return $this->respond(Method::Post, fn() => $sport->teams($this->verifiedEmail($email)));
     }
 
-    private function withIscrizioni(?string $email, callable $action): StatusCode
+    private function withParticipants(?string $email, callable $action): StatusCode
     {
-        $iscrizioni = new Iscrizioni($this->DB, $this->verifiedEmail($email));
-        return $this->respond(Method::Post, fn() => $action($iscrizioni));
+        $participants = new Participants($this->DB, $this->verifiedEmail($email));
+        return $this->respond(Method::Post, fn() => $action($participants));
     }
 
     private function verifiedEmail(?string $value): string
     {
         $email = strtolower(trim($value ?? ''));
         if (strlen($email) > 64 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-            throw new InvalidArgumentException('email must be a valid email address of at most 64 bytes.');
+            throw new InvalidArgumentException('L’indirizzo email deve essere valido e non superare 64 byte.');
         }
         return $email;
     }
@@ -246,7 +247,7 @@ extends Controller
             $value = (int)$value;
         }
         if (!is_int($value) || $value < 1 || $value > 2147483647) {
-            throw new InvalidArgumentException("$name must be a positive integer ID.");
+            throw new InvalidArgumentException("L’identificativo $name deve essere un numero intero positivo.");
         }
         return $value;
     }

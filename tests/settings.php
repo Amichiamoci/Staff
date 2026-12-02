@@ -8,7 +8,7 @@ use Richie314\SimpleMvc\Http\StatusCode;
 use Richie314\SimpleMvc\Routers\Router;
 
 use Amichiamoci\Controllers\{HomeController, SportController, StaffController, TeamsController};
-use Amichiamoci\Models\{Settings, Staff, User};
+use Amichiamoci\Models\{Parish, Person, Settings, ShirtSize, User};
 
 define('SITE_NAME', 'Staff fixture');
 define('MAIN_SITE_URL', 'https://example.invalid');
@@ -18,7 +18,7 @@ $_ENV['SESSION_COOKIE_SECURE'] = 'false';
 $_ENV['PHP_INFO_FIXTURE'] = 'synthetic-private-setting';
 $_SERVER['HTTP_AUTHORIZATION'] = 'synthetic-private-header';
 
-$db = new mysqli('127.0.0.1', 'root', '', 'fixture', (int)$argv[1]);
+$db = new mysqli('127.0.0.1', 'root', '', getenv('MYSQL_DATABASE') ?: 'fixture', (int)$argv[1]);
 $schema = file_get_contents(dirname(__DIR__) . '/Database/db-schema.sql');
 $settingsSchema = strstr($schema, '-- System configuration');
 if ($settingsSchema === false) {
@@ -34,8 +34,12 @@ $applySchema = static function () use ($db, $schema): void {
 $applySchema();
 
 $admin = new User(1, 'Fixture administrator', time(), admin: true);
-$staffUser = new User(2, 'Fixture staff', time());
-$staffUser->IdStaff = 1;
+$member = new User(2, 'Fixture member', time());
+foreach ([$admin, $member] as $account) {
+    $account->Person = new Person($account->Id, 'Fixture', 'User', 30);
+    $account->Parish = new Parish(1, 'Fixture');
+}
+$member->ShirtSize = ShirtSize::M;
 $dispatch = static function (
     User $user, string $path, StatusCode $expected, ?array $post = null,
 ) use ($db): string {
@@ -48,9 +52,6 @@ $dispatch = static function (
     $router->AddController(SportController::class, '/sport');
     $router->SetDbConnection($db);
     $router->SetUser($user);
-    if ($user->IdStaff !== null) {
-        $router->SetDefaultVariable('staff', new Staff(1, 'Fixture staff', 1, 'Fixture', taglia: 'M', codice_fiscale: 'SYNTHETIC'));
-    }
 
     ob_start();
     try {
@@ -96,7 +97,7 @@ $dispatch($admin, '/settings', StatusCode::BadRequest, [
 ]);
 $dispatch($admin, '/settings', StatusCode::BadRequest, ['csrf_token' => 'invalid']);
 if (Settings::Read($db) !== [
-    'subscriptions_enabled' => true,
+    'participants_enabled' => true,
     'teams_enabled' => true,
     'tournaments_enabled' => false,
     'api_enabled' => false,
@@ -133,22 +134,22 @@ $applySchema();
 if (Settings::Read($db)['email_tracking_enabled']) {
     throw new RuntimeException('The administrator could not disable tracking for new email.');
 }
-$dispatch($staffUser, '/staff/iscrivi', StatusCode::NotAuthorized, ['id' => '1']);
-$dispatch($staffUser, '/teams/new', StatusCode::NotAuthorized, ['name' => 'Fixture']);
-$dispatch($staffUser, '/teams/edit?id=1', StatusCode::NotAuthorized);
+$dispatch($member, '/staff/iscrivi', StatusCode::NotAuthorized, ['id' => '1']);
+$dispatch($member, '/teams/new', StatusCode::NotAuthorized, ['name' => 'Fixture']);
+$dispatch($member, '/teams/edit?id=1', StatusCode::NotAuthorized);
 $dispatch($admin, '/teams/new', StatusCode::BadRequest);
 
 $tournamentActions = ['tournament_create', 'tournament_add_team', 'tournament_remove_team', 'tournament_generate_calendar'];
 $tournamentPost = ['csrf_token' => $_SESSION['account_csrf_token']];
 foreach ($tournamentActions as $action) {
-    $dispatch($staffUser, '/sport/' . $action, StatusCode::NotAuthorized, $tournamentPost);
+    $dispatch($member, '/sport/' . $action, StatusCode::NotAuthorized, $tournamentPost);
     $dispatch($admin, '/sport/' . $action, StatusCode::BadRequest, $tournamentPost);
 }
 
-$db->query('CREATE TEMPORARY TABLE campi (
-    id INT PRIMARY KEY AUTO_INCREMENT, nome VARCHAR(128), indirizzo VARCHAR(256), posizione POINT
+$db->query('CREATE TEMPORARY TABLE `field` (
+    id INT PRIMARY KEY AUTO_INCREMENT, `name` VARCHAR(128), `address` VARCHAR(256), `location` POINT
 )');
-$html = $dispatch($staffUser, '/sport/campi', StatusCode::Ok);
+$html = $dispatch($member, '/sport/campi', StatusCode::Ok);
 if (!str_contains($html, 'Nessun campo registrato.') || str_contains($html, 'Aggiungi campo')) {
     throw new RuntimeException('Disabled tournament management should allow browsing only.');
 }
@@ -160,12 +161,12 @@ $campoPost = [
     'latitudine' => '0',
     'longitudine' => '12.5',
 ];
-$dispatch($staffUser, '/sport/campo_edit', StatusCode::NotAuthorized, $campoPost);
+$dispatch($member, '/sport/campo_edit', StatusCode::NotAuthorized, $campoPost);
 $dispatch($admin, '/sport/campo_edit', StatusCode::BadRequest, ['csrf_token' => 'invalid'] + $campoPost);
 $dispatch($admin, '/sport/campo_edit', StatusCode::BadRequest, ['longitudine' => ''] + $campoPost);
 $dispatch($admin, '/sport/campo_edit', StatusCode::BadRequest, ['latitudine' => '91'] + $campoPost);
 $dispatch($admin, '/sport/campo_edit', StatusCode::SeeOther, $campoPost);
-$html = $dispatch($staffUser, '/sport/campi', StatusCode::Ok);
+$html = $dispatch($member, '/sport/campi', StatusCode::Ok);
 if (!str_contains($html, 'Campo &lt;Fixture&gt;') || !str_contains($html, 'data-campo-lat="0"')
     || !str_contains($html, 'data-campo-lon="12.5"')
 ) {
@@ -182,25 +183,26 @@ $dispatch($admin, '/sport/campo_edit', StatusCode::SeeOther, [
     'latitudine' => '',
     'longitudine' => '',
 ] + $campoPost);
-$campo = $db->query('SELECT nome, posizione FROM campi')->fetch_all(MYSQLI_ASSOC);
-if ($campo !== [['nome' => 'Campo aggiornato', 'posizione' => null]]) {
+$campo = $db->query('SELECT `name`, `location` FROM `field`')->fetch_all(MYSQLI_ASSOC);
+if ($campo !== [['name' => 'Campo aggiornato', 'location' => null]]) {
     throw new RuntimeException('Updating a field should preserve its record and allow clearing its position.');
 }
 
-$db->query('CREATE TEMPORARY TABLE iscritti (id INT, dati_anagrafici INT, parrocchia INT)');
-$db->query('INSERT INTO iscritti VALUES (91, 11, 1), (92, 12, 2)');
-$db->query("CREATE PROCEDURE SingolaIscrizione(IN enrollment INT)
-    SELECT id AS id_iscrizione, 'Sample' AS nome, 'Fixture' AS cognome, parrocchia AS id_parrocchia,
-    'Fixture' AS parrocchia, 2025 AS anno, 'M' AS maglia, NULL AS id_tutore, NULL AS certificato_medico
-    FROM iscritti WHERE id = enrollment");
+$db->query('CREATE TEMPORARY TABLE `event_participant` (`person_id` INT, `edition_year` YEAR, `parish` INT)');
+$db->query('INSERT INTO `event_participant` VALUES (11, 2025, 1), (12, 2025, 2)');
+$db->query("CREATE PROCEDURE GetParticipant(IN requested_year YEAR, IN requested_person INT)
+    SELECT person_id AS id, 'Sample' AS `name`, 'Fixture' AS `surname`, `parish` AS `parish_id`,
+    'Fixture' AS `parish`, edition_year AS `year`, 'M' AS `shirt_size`, NULL AS `guardian_id`, NULL AS `medical_certificate`
+    FROM `event_participant`
+    WHERE edition_year = requested_year AND person_id = requested_person");
 try {
-    $html = $dispatch($staffUser, '/staff/modifica_iscrizione?id=91', StatusCode::Ok);
+    $html = $dispatch($member, '/staff/modifica_iscrizione?year=2025&person_id=11', StatusCode::Ok);
     if (!str_contains($html, 'name="certificato"') || str_contains($html, 'name="taglia"')) {
-        throw new RuntimeException('The staff subscription form should only accept a certificate.');
+        throw new RuntimeException('The staff participant form should only accept a certificate.');
     }
-    $dispatch($staffUser, '/staff/modifica_iscrizione?id=92', StatusCode::NotAuthorized);
+    $dispatch($member, '/staff/modifica_iscrizione?year=2025&person_id=12', StatusCode::NotAuthorized);
 } finally {
-    $db->query('DROP PROCEDURE SingolaIscrizione');
+    $db->query('DROP PROCEDURE GetParticipant');
 }
 
 foreach (array_keys(Settings::Read($db)) as $name) {
@@ -209,7 +211,7 @@ foreach (array_keys(Settings::Read($db)) as $name) {
     }
 }
 if (Settings::Read($db) !== [
-    'subscriptions_enabled' => true,
+    'participants_enabled' => true,
     'teams_enabled' => true,
     'tournaments_enabled' => true,
     'api_enabled' => true,
@@ -225,19 +227,19 @@ if (!str_contains($html, '/api/admin') || !str_contains($html, 'Cookie sicuri fo
     throw new RuntimeException('The settings page omitted the enabled API or secure-cookie override.');
 }
 
-$db->query('CREATE TEMPORARY TABLE edizioni (anno INT)');
-$db->query('CREATE TEMPORARY TABLE sport (id INT, nome VARCHAR(32), area VARCHAR(16))');
-$db->query('CREATE TEMPORARY TABLE tipi_torneo (id INT, nome VARCHAR(32))');
-$html = $dispatch($staffUser, '/sport/tournament_create', StatusCode::Ok);
+$db->query('CREATE TEMPORARY TABLE `edition` (`year` YEAR, `motto` VARCHAR(256))');
+$db->query('CREATE TEMPORARY TABLE `sport` (id INT, `name` VARCHAR(32), area VARCHAR(16))');
+$db->query('CREATE TEMPORARY TABLE `tournament_type` (id INT, `name` VARCHAR(32))');
+$html = $dispatch($member, '/sport/tournament_create', StatusCode::Ok);
 if (!str_contains($html, 'name="csrf_token"') || !str_contains($html, 'name="edition"')) {
     throw new RuntimeException('Staff could not open the tournament creation form.');
 }
 $ordinaryUser = new User(3, 'Fixture user', time());
 foreach ($tournamentActions as $action) {
     $dispatch($ordinaryUser, '/sport/' . $action, StatusCode::NotAuthorized, $tournamentPost);
-    $dispatch($staffUser, '/sport/' . $action, StatusCode::BadRequest, $tournamentPost);
+    $dispatch($member, '/sport/' . $action, StatusCode::BadRequest, $tournamentPost);
 }
-$dispatch($staffUser, '/sport/tournament_create', StatusCode::BadRequest, [
+$dispatch($member, '/sport/tournament_create', StatusCode::BadRequest, [
     'edition' => '1', 'sport' => '1', 'type' => '1', 'name' => 'Fixture',
 ]);
 

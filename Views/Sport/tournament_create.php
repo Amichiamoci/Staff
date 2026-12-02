@@ -1,11 +1,11 @@
 <?php
-use Amichiamoci\Models\TipoTorneo;
+use Amichiamoci\Models\TournamentType;
 
 assert(isset($tournament_csrf_token) && is_string($tournament_csrf_token));
 assert(isset($P) && is_string($P), 'var $P not valid');
-assert(isset($edizioni) && is_array($edizioni), 'var $edizioni not valid');
+assert(isset($editions) && is_array($editions), 'var $editions not valid');
 assert(isset($sport) && is_array($sport), 'var $sport not valid');
-assert(isset($tipi_torneo) && is_array($tipi_torneo), 'var $tipi_torneo not valid');
+assert(isset($tournament_types) && is_array($tournament_types), 'var $tournament_types not valid');
 ?>
 
 <h1>
@@ -28,9 +28,9 @@ assert(isset($tipi_torneo) && is_array($tipi_torneo), 'var $tipi_torneo not vali
             class="form-control"
             required
         >
-            <?php foreach ($edizioni as $edizione) { ?>
-                <option value="<?= $edizione->Id ?>">
-                    <?= $edizione->Year ?>
+            <?php foreach ($editions as $edition) { ?>
+                <option value="<?= $edition->Year ?>">
+                    <?= $edition->Year ?>
                 </option>
             <?php } ?>
         </select>
@@ -50,7 +50,7 @@ assert(isset($tipi_torneo) && is_array($tipi_torneo), 'var $tipi_torneo not vali
             <option value="">Scegli</option>
             <?php foreach ($sport as $s) { ?>
                 <option value="<?= $s->Id ?>">
-                    <?= htmlspecialchars(string: $s->Nome) ?>
+                    <?= htmlspecialchars(string: $s->Name) ?>
                 </option>
             <?php } ?>
         </select>
@@ -67,12 +67,12 @@ assert(isset($tipi_torneo) && is_array($tipi_torneo), 'var $tipi_torneo not vali
             class="form-control"
             required
         >
-            <?php foreach ($tipi_torneo as $tipo) { ?>
+            <?php foreach ($tournament_types as $type) { ?>
                 <option
-                    value="<?= $tipo->Id ?>"
-                    <?=($tipo->Id === TipoTorneo::$RoundRobin) ? 'selected' : ''?>
+                    value="<?= $type->Id ?>"
+                    <?=($type->Id === TournamentType::$RoundRobin) ? 'selected' : ''?>
                 >
-                    <?= htmlspecialchars(string: $tipo->Nome) ?>
+                    <?= htmlspecialchars(string: $type->Name) ?>
                 </option>
             <?php } ?>
         </select>

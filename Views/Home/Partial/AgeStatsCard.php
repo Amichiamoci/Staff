@@ -20,7 +20,7 @@ assert(isset($editions) && is_array($editions), 'var $editions not valid');
                 title="Edizione"
             >
                 <?php foreach ($editions as $edition) { ?>
-                    <option value="<?= $edition->Id ?>">
+                    <option value="<?= $edition->Year ?>">
                         <?= $edition->Year ?>
                     </option>
                 <?php } ?>

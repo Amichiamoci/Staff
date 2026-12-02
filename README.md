@@ -57,7 +57,13 @@ Prepara un database vuoto su MariaDB 12 o successivo oppure MySQL 8 o successivo
 Se il server del database è in un altro container, collega i due container alla stessa rete Docker e usa il nome del servizio come `MYSQL_HOST`.
 
 Configura un file `.env` con le variabili descritte di seguito e limita l’accesso al file con `chmod 600 .env`.
-Imposta `ADMIN_USERNAME` e `ADMIN_PASSWORD` per la creazione del primo amministratore.
+Se il database non contiene utenti, l’inizializzazione crea un amministratore dimostrativo.
+Al primo accesso, cambia la password iniziale.
+
+```text
+Email: carlo.acutis@demo.amichiamoci.it
+Password: amichiamoci
+```
 
 ```sh
 docker pull amichiamoci/staff:latest
@@ -187,7 +193,7 @@ mariadb --host=127.0.0.1 --user=utente_test --password < /tmp/portale-mock.sql
 ```
 
 Lo script genera un nuovo database `amichiamoci` e stampa nel terminale il nome del database e le credenziali di prova.
-Per scegliere un altro nome, passalo come argomento allo script e usa lo stesso valore per `MYSQL_DATABASE` nel portale di test.
+Per scegliere un altro nome, imposta `MYSQL_DATABASE` (o `MYSQL_DATABASE_FILE`) oppure passalo come argomento allo script e usa lo stesso valore nel portale di test.
 
 ## 🔐 Variabili d’ambiente
 
@@ -197,7 +203,7 @@ Per ogni variabile del portale puoi usare anche il suffisso `_FILE` per indicare
 La variabile diretta, se impostata, ha precedenza sulla variante `_FILE`.
 Conserva credenziali e chiavi in un gestore di segreti o in un file protetto.
 
-### 🗄️ Database e amministrazione iniziale
+### 🗄️ Database
 
 | Variabile | Uso |
 | --- | --- |
@@ -206,8 +212,6 @@ Conserva credenziali e chiavi in un gestore di segreti o in un file protetto.
 | `MYSQL_USER` | Utente MariaDB, predefinito `amichiamoci`. |
 | `MYSQL_PASSWORD` | Password dell’utente MariaDB. |
 | `MYSQL_DATABASE` | Nome del database del portale. |
-| `ADMIN_USERNAME` | Nome utente del primo amministratore, usato durante l’inizializzazione. |
-| `ADMIN_PASSWORD` | Password del primo amministratore, usata durante l’inizializzazione. |
 
 ### 🩺 Sito, accesso e diagnostica
 

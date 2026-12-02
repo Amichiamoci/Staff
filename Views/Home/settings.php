@@ -2,7 +2,7 @@
 
 assert(isset($P) && is_string($P));
 assert(isset($csrf_token) && is_string($csrf_token));
-assert(isset($subscriptions_enabled) && is_bool($subscriptions_enabled));
+assert(isset($participants_enabled) && is_bool($participants_enabled));
 assert(isset($teams_enabled) && is_bool($teams_enabled));
 assert(isset($tournaments_enabled) && is_bool($tournaments_enabled));
 assert(isset($capture_address) && is_string($capture_address));
@@ -12,6 +12,7 @@ assert(isset($email_tracking_enabled) && is_bool($email_tracking_enabled));
 assert(isset($session_cookie_secure) && is_bool($session_cookie_secure));
 assert(isset($cron_enable_http) && is_bool($cron_enable_http));
 assert(isset($php_info) && is_string($php_info));
+
 ?>
 <header class="bg-primary-subtle text-primary-emphasis rounded-4 p-4 mb-4">
     <div class="d-flex align-items-center gap-3">
@@ -46,10 +47,10 @@ assert(isset($php_info) && is_string($php_info));
                 </p>
                 <div class="list-group">
                     <?php foreach ([
-                        'subscriptions_enabled' => [
+                        'participants_enabled' => [
                             'Accetta nuove iscrizioni',
                             'Gli staffisti possono caricare i certificati per la propria parrocchia anche a iscrizioni chiuse.',
-                            $subscriptions_enabled,
+                            $participants_enabled,
                         ],
                         'teams_enabled' => [
                             'Consenti la creazione e la modifica delle squadre',

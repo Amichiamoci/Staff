@@ -1,12 +1,12 @@
 <?php
 use Amichiamoci\Models\User;
 
-assert(isset($edizioni) && is_array($edizioni), 'var $edizioni not valid');
-assert(isset($anno) && is_int($anno), 'var $anno not valid');
+assert(isset($editions) && is_array($editions), 'var $editions not valid');
+assert(isset($year) && is_int($year), 'var $year not valid');
 assert(isset($user) && ($user instanceof User), 'var $user not valid');
 
-assert(isset($riepilogo) && is_array($riepilogo), 'var $riepilogo not valid');
-assert(isset($lista_completa) && is_array($lista_completa), 'var $lista_completa not valid');
+assert(isset($summary) && is_array($summary), 'var $summary not valid');
+assert(isset($full_list) && is_array($full_list), 'var $full_list not valid');
 ?>
 
 <?php if ($user->Admin) { ?>
@@ -15,10 +15,10 @@ assert(isset($lista_completa) && is_array($lista_completa), 'var $lista_completa
             id="anno-selector"
             class="form-control"
         >
-            <?php foreach ($edizioni as $e) { ?>
+            <?php foreach ($editions as $e) { ?>
                 <option
                     value="<?= $e->Year ?>"
-                    <?= ($e->Year === $anno) ? 'selected' : '' ?>
+                    <?= ($e->Year === $year) ? 'selected' : '' ?>
                 >
                     <?= $e->Year ?>
                 </option>
@@ -27,19 +27,19 @@ assert(isset($lista_completa) && is_array($lista_completa), 'var $lista_completa
     </div>
     <script>
         (() => {
-            const $select_a = $('#anno-selector');
+            const $select_year = $('#anno-selector');
             const f = () => {
-                const a = Number($select_a.val());
-                $select_a.off('change', f);
+                const a = Number($select_year.val());
+                $select_year.off('change', f);
                 window.location.replace(`?year=${a}`);
             };
-            $select_a.on('change', f);
+            $select_year.on('change', f);
         })();
     </script>
 <?php } ?>
 
 <h1>
-    Lista delle maglie <?= $anno ?>
+    Lista delle maglie <?= $year ?>
 </h1>
 <p class="ps-1 pe-1">
     La lista è indicativa solo delle iscrizioni pervenute ad ora, non tiene quindi conto di eventuali 
@@ -49,11 +49,11 @@ assert(isset($lista_completa) && is_array($lista_completa), 'var $lista_completa
     function canonical_columns(): array
     {
         return [
-            "cognome", 
-            "nome", 
-            "parrocchia", 
-            "colore",
-            "taglia", 
+            "surname",
+            "name",
+            "parish",
+            "color",
+            "size",
             'xxs',
             'xs', 
             's', 
@@ -112,5 +112,5 @@ assert(isset($lista_completa) && is_array($lista_completa), 'var $lista_completa
     </table>
 <?php }
 
-render_table(data: $riepilogo);
-render_table(data: $lista_completa);
+render_table(data: $summary);
+render_table(data: $full_list);

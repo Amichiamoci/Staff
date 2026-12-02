@@ -8,7 +8,7 @@ use Richie314\SimpleMvc\Http\StatusCode;
 use Richie314\SimpleMvc\Routers\Router;
 
 use Amichiamoci\Controllers\HomeController;
-use Amichiamoci\Models\{Commissione, Parrocchia, User};
+use Amichiamoci\Models\{Committee, Parish, User};
 
 define('SITE_NAME', 'Directory fixture');
 define('MAIN_SITE_URL', 'https://example.invalid');
@@ -32,7 +32,7 @@ if (($argv[2] ?? '') === '--non-admin') {
     exit(1);
 }
 
-$db = new mysqli('127.0.0.1', 'root', '', 'fixture', (int)$argv[1]);
+$db = new mysqli('127.0.0.1', 'root', '', getenv('MYSQL_DATABASE') ?: 'fixture', (int)$argv[1]);
 $db->query('CREATE DATABASE `fixture_directories` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci');
 $db->select_db('fixture_directories');
 $check = static function (bool $condition, string $message): void {
@@ -41,22 +41,22 @@ $check = static function (bool $condition, string $message): void {
     }
 };
 try {
-    $db->query('CREATE TABLE `parrocchie` (
+    $db->query('CREATE TABLE `parish` (
         `id`        INT PRIMARY KEY AUTO_INCREMENT,
-        `nome`      VARCHAR(256) NOT NULL,
-        `indirizzo` VARCHAR(256),
+        `name`      VARCHAR(256) NOT NULL,
+        `address` VARCHAR(256),
         `website`   VARCHAR(128)
     )');
-    $db->query('CREATE TABLE `commissioni` (
+    $db->query('CREATE TABLE `committee` (
         `id`   INT PRIMARY KEY AUTO_INCREMENT,
-        `nome` VARCHAR(256) NOT NULL
+        `name` VARCHAR(256) NOT NULL
     )');
     foreach ([
-        'staffisti' => ['parrocchia', 'parrocchie'],
-        'ruoli_staff' => ['commissione', 'commissioni'],
-        'punteggio_parrocchia' => ['parrocchia', 'parrocchie'],
+        'user' => ['parish', 'parish'],
+        'user_role' => ['committee', 'committee'],
+        'parish_score' => ['parish', 'parish'],
     ] as $table => [$column, $parent]) {
-        $cascade = $table === 'punteggio_parrocchia' ? ' ON DELETE CASCADE' : '';
+        $cascade = $table === 'parish_score' ? ' ON DELETE CASCADE' : '';
         $db->query("CREATE TABLE `$table` (`$column` INT, FOREIGN KEY (`$column`) REFERENCES `$parent` (`id`)$cascade)");
     }
     $dispatch = static function (string $path, StatusCode $expected, ?array $post = null) use ($db, $check): string {
@@ -75,8 +75,8 @@ try {
         }
     };
     foreach ([
-        'parrocchie' => Parrocchia::class,
-        'commissioni' => Commissione::class,
+        'parrocchie' => Parish::class,
+        'commissioni' => Committee::class,
     ] as $path => $model) {
         $html = $dispatch($path, StatusCode::Ok);
         $check(str_contains($html, 'Nessun elemento registrato.'), 'Missing empty state.');
@@ -119,7 +119,7 @@ try {
             'id' => (string)$id,
             'nome' => 'Updated fixture',
         ]));
-        $check($model::ById($db, $id)->Nome === 'Updated fixture', 'Rename failed.');
+        $check($model::ById($db, $id)->Name === 'Updated fixture', 'Rename failed.');
         $delete = [
             'csrf_token' => $_SESSION['account_csrf_token'],
             'operation' => 'delete',
@@ -130,17 +130,17 @@ try {
         ]));
         $dispatch($path . '?id=' . $id . '&operation=delete', StatusCode::Ok);
         $check($model::ById($db, $id) !== null, 'A GET request deleted an entry.');
-        $child = $path === 'parrocchie' ? 'staffisti' : 'ruoli_staff';
+        $child = $path === 'parrocchie' ? 'user' : 'user_role';
         $db->query("INSERT INTO `$child` VALUES ($id)");
         $dispatch($path, StatusCode::SeeOther, $delete);
         $check($model::ById($db, $id) !== null, 'A referenced entry was deleted.');
         $db->query("DELETE FROM `$child`");
         if ($path === 'parrocchie') {
-            $db->query("INSERT INTO `punteggio_parrocchia` VALUES ($id)");
+            $db->query("INSERT INTO `parish_score` VALUES ($id)");
             $dispatch($path, StatusCode::SeeOther, $delete);
             $check($model::ById($db, $id) !== null, 'A parish with scores was deleted.');
-            $check($db->query('SELECT * FROM `punteggio_parrocchia`')->num_rows === 1, 'Scores were lost.');
-            $db->query('DELETE FROM `punteggio_parrocchia`');
+            $check($db->query('SELECT * FROM `parish_score`')->num_rows === 1, 'Scores were lost.');
+            $db->query('DELETE FROM `parish_score`');
         }
         $dispatch($path, StatusCode::SeeOther, $delete);
         $check($model::ById($db, $id) === null, 'An unused entry could not be deleted.');
