@@ -170,7 +170,7 @@ server {
         return 404;
     }
 
-    location ~ ^/(css|js|images|quill)/ {
+    location ~ ^/(?:(?:css|js|images|quill)/|(?:robots|llms)\.txt$) {
         rewrite ^ /Public$uri last;
     }
 
