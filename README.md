@@ -49,26 +49,27 @@ Questo repository contiene il codice sorgente del **Portale Staff**, il pannello
 ## 🏗️ Architettura
 
 ```mermaid
----
-config:
-  htmlLabels: true
----
 flowchart LR
-    browser["Browser"]
-    web["`<img src='./.github/icons/apache.svg' height='38' style='vertical-align:middle' /> Webserver`"]
-    app["`<img src='./.github/icons/php.svg' height='38' style='vertical-align:middle' /> Portale`"]
-    cron["Cron"]
-    db[("`<img src='./.github/icons/mariadb.svg' height='90' />`")]
-    local["Archivio locale<br/>(staff:///)"]
-    drive["`<img src='./.github/icons/google-drive.svg' height='25' style='vertical-align:middle' /> Google Drive<br/>(drive:///)`"]
-    smtp["Server SMTP"]
+    accTitle: Architettura del Portale Staff
+    accDescr: Apache o Nginx serve i file statici e inoltra le richieste al Portale Staff. Cron avvia le attività periodiche dello stesso portale, che usa il database, gli archivi e il server SMTP.
 
-    browser --> web
-    web --> app
-    cron --> app
-    app --> db
-    app --> local
-    app -.->|🔐| drive
+    browser["🌐 Browser"]
+    webserver["🖥️ Apache / Nginx"]
+    app["`🐘 **Portale Staff** (PHP)`"]
+    public["📂 Public/"]
+    db[("🐬 MySQL / MariaDB")]
+    local["📁 Archivio locale (staff:///)"]
+    drive["☁️ Google Drive (drive:///)"]
+    smtp["✉️ Server SMTP"]
+
+    browser --> webserver
+    webserver -->|File statici| public
+    webserver -->|Richieste dinamiche| app
+    cron["⏱️ Cron"] -->|Attività periodiche| app
+
+    app -->|Dati del portale| db
+    app -->|Documenti| local
+    app -.->|🔐 Cifratura| drive
     app -->|Invio email| smtp
 ```
 
