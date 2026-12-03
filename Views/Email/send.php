@@ -96,6 +96,7 @@ assert(!isset($body) || is_string($body), 'var $body not valid');
         type="submit"
         class="btn btn-primary"
         title="Invia email"
+        data-send-confirm="Inviare l'email al destinatario indicato?"
     >
         <i  class="bi bi-envelope-arrow-up-fill"
             aria-hidden="true"

@@ -499,11 +499,10 @@ extends Controller
         #[\SensitiveParameter] string $password, 
     ): string
     {
-        $domain = Security::LoadEnvironmentOrFromFile(var: 'DOMAIN');
-        if ($domain === null || !preg_match('/^[a-z0-9.-]+(?::[0-9]+)?$/iD', $domain)) {
-            return false;
-        }
-        $P = $this->PathPrefix;
+        $domain = trim(Security::LoadEnvironmentOrFromFile(var: 'DOMAIN') ?? '');
+        $portalUrl = preg_match('/^[a-z0-9.-]+(?::[0-9]+)?$/iD', $domain)
+            ? 'https://' . $domain . $this->PathPrefix
+            : null;
         ob_start();
         require dirname(path: __DIR__) . "/Views/Email/welcome.php";
         $mail_body = ob_get_contents();

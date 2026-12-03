@@ -39,7 +39,7 @@ class Email
         bool $hide_output = false,
     ): bool {
         $to = trim($to);
-        if (!PHPMailer::validateAddress($to)) {
+        if (trim($body) === '' || !PHPMailer::validateAddress($to)) {
             return false;
         }
         $mail = new PHPMailer();
@@ -69,14 +69,18 @@ class Email
             }
         }
 
-        if (!$mail->setFrom(address: $from_addr, name: SITE_NAME, auto: false)) {
+        if (!$mail->setFrom(address: $from_addr, name: SITE_NAME, auto: true)) {
             return false;
         }
         $mail->clearReplyTos(); // Disable reply-to
         $mail->Subject = $subject;
         
         $mail->CharSet = 'UTF-8';
+        $mail->Encoding = PHPMailer::ENCODING_QUOTED_PRINTABLE;
         $mail->isHTML();
+        if (!$mail->addEmbeddedImage(dirname(__DIR__) . '/Public/images/banner/banner.png', 'staff-banner', 'banner.png')) {
+            return false;
+        }
 
         if ((int)$mail->Port === 465) {
             $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
@@ -103,8 +107,8 @@ class Email
             }
         }
 
-        $mail->Body = self::Render(title: $subject, content: $body, id: $trackOpens ? $id : null);
-        $mail->AltBody = $mail->html2text($body);
+        $mail->Body = self::Render(title: $subject, content: $body, id: $trackOpens ? $id : null, inlineBanner: true);
+        $mail->AltBody = $mail->html2text($body) . "\n\n" . SITE_NAME . "\n" . MAIN_SITE_URL;
 
         try {
             $email_sent = $mail->send();
@@ -126,6 +130,7 @@ class Email
         string $title,
         string $content,
         ?int $id = null,
+        bool $inlineBanner = false,
     ): string {
         extract(array: [
             'title' => $title,

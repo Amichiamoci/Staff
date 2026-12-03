@@ -64,12 +64,22 @@
             $textarea.val(editor.getSemanticHTML().replaceAll('&nbsp;', ' '));
         }
 
-        if (!window.confirm("Inviare l'email al destinatario indicato?")) {
-            event.preventDefault();
+        event.preventDefault();
+        if ($submit.prop('disabled') || $('.bsConfirm-modal').length) {
             return;
         }
 
-        $submit.prop('disabled', true);
+        $().bsConfirm({
+            messageAttr: 'sendConfirm',
+            confirmBtn: 'Invia',
+            cancelBtn: 'Annulla',
+            onConfirm() {
+                if (!$submit.prop('disabled')) {
+                    $submit.prop('disabled', true);
+                    $form[0].submit();
+                }
+            },
+        }, $submit);
     });
     $(window).on('pageshow', () => {
         $submit.prop('disabled', false);
