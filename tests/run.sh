@@ -1,6 +1,12 @@
 #!/bin/sh
 set -eu
 
+php_series=$(php -r 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;')
+if [ "$php_series" = "8.6" ]; then
+    echo "Skipping PHP 8.6 tests until dependencies support this version."
+    exit 0
+fi
+
 composer validate --no-check-publish
 composer check-platform-reqs
 find Api Controllers Models Utils Views script tests -name '*.php' -exec php -l {} +
