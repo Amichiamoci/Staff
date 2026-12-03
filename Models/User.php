@@ -140,16 +140,34 @@ implements DbEntity
         string $user_ip,
     ) : bool
     {
+        return $password !== '' && self::LoginAccount($connection, $email, $password, $user_agent, $user_ip);
+    }
+
+    /** Starts a recorded portal session for an active account whose email the provider authenticated. */
+    public static function LoginWithProviderEmail(
+        \mysqli $connection,
+        string $email,
+        string $user_agent,
+        string $user_ip,
+    ): bool {
+        return self::LoginAccount($connection, $email, null, $user_agent, $user_ip);
+    }
+
+    /** Shares account eligibility, session rotation and activity recording across login methods. */
+    private static function LoginAccount(
+        \mysqli $connection,
+        string $email,
+        #[\SensitiveParameter] ?string $password,
+        string $user_agent,
+        string $user_ip,
+    ): bool {
         $email = strtolower(trim($email));
-        if (!$connection || 
-            filter_var($email, FILTER_VALIDATE_EMAIL) === false ||
-            strlen($email) > 64 ||
-            empty($password)
-        )
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 64) {
             return false;
+        }
 
         $result = $connection->execute_query(
-            query: 'SELECT `id`, `password`, `is_admin`
+            query: 'SELECT `id`, `email`, `password`, `is_admin`
                 FROM `user`
                 WHERE `email` = ? AND `is_blocked` = 0',
             params: [$email],
@@ -159,13 +177,10 @@ implements DbEntity
 
         $id = (int)($row['id'] ?? 0);
         $admin = (int)($row['is_admin'] ?? 0) === 1;
-        $passed = $id !== 0 && Security::TestPassword(
-            password: trim($password),
-            hash: $row['password'],
-        );
-
-        if (!$passed)
+        if (!$id || ($password === null && strcasecmp($email, $row['email']) !== 0) ||
+            ($password !== null && !Security::TestPassword(password: trim($password), hash: $row['password']))) {
             return false;
+        }
 
         if (session_status() !== PHP_SESSION_ACTIVE)
         {

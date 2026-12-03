@@ -4,8 +4,7 @@ namespace Amichiamoci\Controllers;
 
 use Richie314\SimpleMvc\Controllers\Attributes\RequireLogin;
 
-use Richie314\SimpleMvc\Http\{StatusCode, Method};
-use Richie314\SimpleMvc\Utils\Cookie;
+use Richie314\SimpleMvc\Http\StatusCode;
 
 use Amichiamoci\Models\{
     Person,
@@ -20,7 +19,7 @@ use Amichiamoci\Models\{
     Parish,
     MatchGame,
 };
-use Amichiamoci\Utils\Security;
+use Amichiamoci\Utils\{LoginProvider, Security};
 
 class HomeController
 extends Controller
@@ -315,6 +314,7 @@ extends Controller
             title: 'Configurazione generale',
             data: Settings::Read($this->DB) + [
                 'php_info' => $phpInfo,
+                'login_providers' => LoginProvider::enabled(),
                 'csrf_token' => $this->AccountToken(),
                 'capture_address' => Security::LoadEnvironmentOrFromFile('CRON_CAPTURE_OUTGOING_ADDRESS') ?? '',
                 'recaptcha_enabled' => !empty(RECAPTCHA_PUBLIC_KEY),
@@ -326,69 +326,6 @@ extends Controller
         );
     }
 
-    public function login(
-        ?string $email = null, 
-        #[\SensitiveParameter] ?string $password = null,
-        ?string $g_recaptcha_response = null,
-    ): StatusCode
-    {
-        if ($this->User !== null)
-            return $this->Redirect(url: $this->PathPrefix . '/');
-
-        $message = '';
-
-        if (
-            $this->RequestMethod == Method::Post && 
-            !empty($email) &&
-            !empty($password)
-        ) {
-            // Check captcha first (if enabled)
-            if (!empty(RECAPTCHA_PUBLIC_KEY))
-            {
-                $message = Security::Recaptcha3Validation(
-                    g_recaptcha_response: $g_recaptcha_response,
-                    action: 'login',
-                );
-            }
-
-            if (empty($message))
-            {
-                if (User::Login(
-                    connection: $this->DB, 
-                    email: $email, 
-                    password: $password, 
-                    user_agent: $_SERVER['HTTP_USER_AGENT'] ?? '', 
-                    user_ip: Security::GetIpAddress()
-                )) {
-                    // Login successful
-                    $redirect_url = $this->PathPrefix . '/';
-                    if (Cookie::Exists(name: 'Redirect'))
-                    {
-                        $redirect_url = Cookie::Get(name: 'Redirect');
-                        Cookie::Delete(name: 'Redirect');
-                        if (!is_string($redirect_url) || !preg_match('~^/(?![/\\\\])[^\x00-\x20\x7f\\\\]*$~D', $redirect_url)) {
-                            $redirect_url = $this->PathPrefix . '/';
-                        }
-                    }
-        
-                    return $this->RedirectWithStatus($redirect_url, StatusCode::SeeOther);
-                } 
-                
-                // return $this->NotAuthorized();
-                $message = 'Utente non trovato o credenziali non valide';
-            }
-        }
-
-        return $this->Render(
-            view: 'Home/login',
-            title: 'Accedi',
-            data: [
-                'message' => $message,
-                'email' => $email,
-            ]
-        );
-    }
-    
     #[RequireLogin]
     public function about(): StatusCode
     {

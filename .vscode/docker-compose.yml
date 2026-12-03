@@ -16,8 +16,11 @@ services:
       - MYSQL_PASSWORD=root
       - MYSQL_DATABASE=amichiamoci
       - MYSQL_HOST=mariadb
+
       - ADMIN_USERNAME=admin
       - ADMIN_PASSWORD=changeme
+
+      - OIDC_USE_HTTP=1
     env_file:
       - ../.env
     volumes:

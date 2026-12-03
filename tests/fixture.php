@@ -6,7 +6,7 @@ use Richie314\SimpleMvc\Http\StatusCode;
 use Richie314\SimpleMvc\Routers\Router;
 use Richie314\SimpleVirtualFS\VirtualFilesystem;
 
-use Amichiamoci\Controllers\{ApiController, EmailController, EventController, HomeController, UserController};
+use Amichiamoci\Controllers\{ApiController, EmailController, EventController, HomeController, LoginController, UserController};
 use Amichiamoci\Models\{Person, User};
 use Amichiamoci\Utils\Database;
 
@@ -58,6 +58,7 @@ function request(mysqli $db, string $path, StatusCode $expected, ?array $post = 
     $router = new Router(applicationInstallationPath: dirname(__DIR__));
     foreach ([
         '/' => HomeController::class,
+        '/login' => LoginController::class,
         '/api' => ApiController::class,
         '/email' => EmailController::class,
         '/events' => EventController::class,

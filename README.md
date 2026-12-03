@@ -230,9 +230,19 @@ Conserva credenziali e chiavi in un gestore di segreti o in un file protetto.
 | `MAIN_SITE_URL` | Indirizzo del sito pubblico, predefinito `https://www.amichiamoci.it`. |
 | `DOMAIN` | Host pubblico del portale, usato nei link di recupero e di tracciamento, con ripiego sull’host della richiesta o su `localhost` da CLI. |
 | `SESSION_COOKIE_SECURE` | Imposta `1` per contrassegnare i cookie di sessione come sicuri anche quando HTTPS termina sul reverse proxy. |
+| `OIDC_USE_HTTP` | Imposta `true` per usare callback HTTP in sviluppo locale (predefinito: HTTPS). |
+| `OIDC_GOOGLE_CLIENT_ID` / `OIDC_GOOGLE_CLIENT_SECRET` | Credenziali OAuth del client web Google. |
+| `OIDC_FACEBOOK_CLIENT_ID` / `OIDC_FACEBOOK_CLIENT_SECRET` | ID e segreto dell’app Facebook Login. |
+| `OIDC_GITHUB_CLIENT_ID` / `OIDC_GITHUB_CLIENT_SECRET` | ID e segreto della OAuth App GitHub. |
 | `RECAPTCHA_PUBLIC_KEY` | Chiave pubblica reCAPTCHA che abilita la verifica nei moduli di accesso e recupero password. |
 | `RECAPTCHA_SECRET_KEY` | Chiave privata per la verifica server di reCAPTCHA quando è abilitato. |
 | `LOG_ROTATING_MAX_FILES` | Numero di file giornalieri da conservare per il log delle richieste, predefinito `14`. |
+
+Ogni provider compare nella pagina di accesso quando sono presenti entrambe le credenziali.
+Registra un callback con lo stesso protocollo configurato nel portale per ciascuna app con il dominio pubblico configurato in `DOMAIN`, l’eventuale percorso di installazione e il suffisso `/login/callback/google`, `/login/callback/facebook` o `/login/callback/github`.
+Il portale accetta indirizzi Gmail o Google Workspace verificati, indirizzi restituiti con il permesso Facebook `email` e indirizzi primari verificati da GitHub.
+L’indirizzo deve corrispondere a un account attivo già presente nel portale.
+Gli amministratori possono consultare i provider abilitati e i rispettivi client ID nel pannello Configurazione generale.
 
 Gli errori interni sono registrati in `data/log/errors.log` e nel log PHP, che in Docker è visibile anche nell’output del container.
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
-use Amichiamoci\Controllers\{FileController, HomeController};
+use Amichiamoci\Controllers\{FileController, LoginController};
 use Amichiamoci\Models\User;
 use Richie314\SimpleVirtualFS\VirtualFilesystem;
 use Richie314\SimpleMvc\Http\StatusCode;
@@ -18,14 +18,32 @@ $_SERVER['REQUEST_METHOD'] = 'GET';
 $_SERVER['DOCUMENT_ROOT'] = dirname(__DIR__);
 
 $router = new Router(applicationInstallationPath: dirname(__DIR__));
-$router->AddController(HomeController::class, '/');
+$router->AddController(LoginController::class, '/login');
 $router->AddController(FileController::class, '/file');
 
+$_ENV['OIDC_GITHUB_CLIENT_ID'] = 'fixture-client';
+$_ENV['OIDC_GITHUB_CLIENT_SECRET'] = bin2hex(random_bytes(16));
+$_ENV['OIDC_GOOGLE_CLIENT_ID'] = 'incomplete-client';
 ob_start();
 $status = $router->Dispatch('/login');
 $html = ob_get_clean();
 if ($status !== StatusCode::Ok || !str_contains($html, '<form')) {
     throw new RuntimeException('Login form did not render.');
+}
+
+if (!str_contains($html, '/login/oauth?provider=github') || !str_contains($html, '/images/oidc/github.svg') || str_contains($html, 'Accedi con Google')) {
+    throw new RuntimeException('Login provider visibility does not match configuration.');
+}
+$router->AddRouteAction('/login/callback/github', LoginController::class, '_oauthCallback');
+if ($router->Dispatch('/login/oauth?provider=github') !== StatusCode::SeeOther ||
+    $router->Dispatch('/login/callback/github?error=access_denied&state=' . $_SESSION['oauth_login']['state']) !== StatusCode::SeeOther) {
+    throw new RuntimeException('Provider cancellation did not redirect.');
+}
+ob_start();
+$router->Dispatch('/login');
+$html = ob_get_clean();
+if (!str_contains($html, 'Utente non trovato o credenziali non valide')) {
+    throw new RuntimeException('Missing generic login error.');
 }
 
 ob_start();

@@ -2,6 +2,7 @@
 
 assert(isset($P) && is_string($P), 'var $P not valid');
 assert(isset($message) && is_string($message), 'var $message not valid');
+assert(isset($login_providers) && is_array($login_providers));
 assert(!isset($email) || is_string($email), 'var $email not valid');
 
 ?>
@@ -86,6 +87,29 @@ assert(!isset($email) || is_string($email), 'var $email not valid');
         </button>
     </div>
 </form>
+
+<?php if ($login_providers !== []) { ?>
+    <nav
+        class="d-flex flex-wrap gap-2 mt-4"
+        aria-label="Altri metodi di accesso"
+    >
+        <?php foreach ($login_providers as $name) { ?>
+            <a  href="<?= $P ?>/login/oauth?provider=<?= rawurlencode(strtolower($name)) ?>"
+                class="btn border focus-ring d-inline-flex align-items-center gap-2"
+                title="Accedi con <?= htmlspecialchars($name) ?>"
+                data-no-swup
+            >
+                <img
+                    src="<?= $P ?>/images/oidc/<?= rawurlencode(strtolower($name)) ?>.svg"
+                    width="20"
+                    height="20"
+                    alt="Logo <?= htmlspecialchars($name) ?>"
+                >
+                Accedi con <?= htmlspecialchars($name) ?>
+            </a>
+        <?php } ?>
+    </nav>
+<?php } ?>
 
 <?php if (!empty(RECAPTCHA_PUBLIC_KEY)) { ?>
     <script>

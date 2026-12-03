@@ -55,12 +55,13 @@ use Richie314\SimpleMvc\Routers\Router;
 use Richie314\SimpleMvc\Http\StatusCode;
 
 use Amichiamoci\Models\{Event, Settings};
-use Amichiamoci\Utils\Link;
+use Amichiamoci\Utils\{Link, LoginProvider};
 use Amichiamoci\Controllers\{
     ApiController,
     EmailController,
     EventController,
     HomeController,
+    LoginController,
     UserController,
     FileController,
     SportController,
@@ -79,8 +80,15 @@ $router->AddController(controller: StaffController::class, route_base: '/staff')
 $router->AddController(controller: TeamsController::class, route_base: '/teams');
 $router->AddController(controller: SportController::class, route_base: '/sport');
 $router->AddController(controller: EmailController::class, route_base: '/email');
-
 $router->AddController(controller: EventController::class, route_base: '/events');
+$router->AddController(controller: LoginController::class, route_base: '/login');
+foreach (LoginProvider::cases() as $provider) {
+    $router->AddRouteAction(
+        route: '/login/callback/' . $provider->value,
+        controller: LoginController::class,
+        action: '_oauthCallback'
+    );
+}
 
 // This controller is not present by default
 $apiEnabled = Settings::Read($connection)['api_enabled'];

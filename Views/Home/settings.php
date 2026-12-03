@@ -11,6 +11,7 @@ assert(isset($api_enabled) && is_bool($api_enabled));
 assert(isset($email_tracking_enabled) && is_bool($email_tracking_enabled));
 assert(isset($session_cookie_secure) && is_bool($session_cookie_secure));
 assert(isset($cron_enable_http) && is_bool($cron_enable_http));
+assert(isset($login_providers) && is_array($login_providers));
 assert(isset($php_info) && is_string($php_info));
 
 ?>
@@ -149,6 +150,30 @@ assert(isset($php_info) && is_string($php_info));
                     </dd>
                 </div>
             </dl>
+        </section>
+
+        <section class="card shadow-sm">
+            <h2 class="card-header h5 bg-body-tertiary px-4 py-3">Provider di accesso abilitati</h2>
+            <?php if ($login_providers === []) { ?>
+                <p class="card-body mb-0">Nessun provider abilitato.</p>
+            <?php } else { ?>
+                <dl class="list-group list-group-flush mb-0">
+                    <?php foreach ($login_providers as $name => $id) { ?>
+                        <div class="list-group-item px-4 py-3">
+                            <dt class="d-flex align-items-center gap-2">
+                                <img
+                                    src="<?= $P ?>/images/oidc/<?= rawurlencode(strtolower($name)) ?>.svg"
+                                    width="16"
+                                    height="16"
+                                    alt=""
+                                >
+                                <?= htmlspecialchars($name) ?>
+                            </dt>
+                            <dd class="mb-0 text-break">Client ID: <?= htmlspecialchars($id) ?></dd>
+                        </div>
+                    <?php } ?>
+                </dl>
+            <?php } ?>
         </section>
 
         <section class="card shadow-sm">
