@@ -55,12 +55,12 @@ config:
 ---
 flowchart LR
     browser["Browser"]
-    web["<img src='./.github/icons/apache.svg' height='38' style='vertical-align:middle' /> Webserver"]
-    app["<img src='./.github/icons/php.svg' height='38' style='vertical-align:middle' /> Portale"]
+    web["`<img src='./.github/icons/apache.svg' height='38' style='vertical-align:middle' /> Webserver`"]
+    app["`<img src='./.github/icons/php.svg' height='38' style='vertical-align:middle' /> Portale`"]
     cron["Cron"]
-    db[("<img src='./.github/icons/mariadb.svg' height='90' />")]
+    db[("`<img src='./.github/icons/mariadb.svg' height='90' />`")]
     local["Archivio locale<br/>(staff:///)"]
-    drive["<img src='./.github/icons/google-drive.svg' height='25' style='vertical-align:middle' /> Google Drive<br/>(drive:///)"]
+    drive["`<img src='./.github/icons/google-drive.svg' height='25' style='vertical-align:middle' /> Google Drive<br/>(drive:///)`"]
     smtp["Server SMTP"]
 
     browser --> web
