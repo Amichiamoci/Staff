@@ -50,25 +50,19 @@ Questo repository contiene il codice sorgente del **Portale Staff**, il pannello
 
 ```mermaid
 flowchart LR
-    browser["Browser"] --> web["NGINX o Apache"]
-    web --> app["Portale PHP"]
+    browser["Browser"] --> web["<img src="./.github/icons/apache.svg" alt="Apache" title="Apache" height="38" /> Webserver"]
+    web --> app["<img src="./.github/icons/php.svg" alt="PHP" title="PHP" height="38" /> Portale"]
     cron["Cron"] --> app
-    app --> db[(MariaDB)]
+    app --> db[(<img src="./.github/icons/mariadb.svg" alt="MariaDB" title="MariaDB" height="90" />)]
     app --> local["Archivio locale<br />(staff:///)"]
-    app -.->|🔐| drive["Google Drive<br />(drive:///)"]
+    app -.->|🔐| drive["<img src="./.github/icons/google-drive.svg" alt="Google Drive" title="Google Drive" height="25" /> Google Drive<br />(drive:///)"]
     app -->|Invio email| smtp["Server SMTP"]
 ```
 
 ## ⚙️ Installazione
 
 <h3>
-    <img
-        src="https://cdn.simpleicons.org/docker/2496ED"
-        alt=""
-        width="24"
-        height="24"
-        loading="lazy"
-    >
+    <img src="./.github/icons/docker.svg" alt="Docker" title="Docker" height="20" style="display: inline" />
     Docker
 </h3>
 
@@ -109,13 +103,7 @@ Sostituisci il percorso del socket con quello del tuo pool PHP-FPM.
 Per un’installazione pubblica configura HTTPS sul server o sul reverse proxy e imposta `DOMAIN` e `SESSION_COOKIE_SECURE=1`.
 
 <h3>
-    <img
-        src="https://cdn.simpleicons.org/apache/D22128"
-        alt=""
-        width="24"
-        height="24"
-        loading="lazy"
-    >
+    <img src="./.github/icons/apache.svg" alt="Apache" title="Apache" height="20" style="display: inline" />
     Apache
 </h3>
 
@@ -152,13 +140,7 @@ Listen 127.0.0.1:8080
 </details>
 
 <h3>
-    <img
-        src="https://cdn.simpleicons.org/nginx/009639"
-        alt=""
-        width="24"
-        height="24"
-        loading="lazy"
-    >
+    <img src="./.github/icons/nginx.svg" alt="Nginx" title="Nginx" height="20" style="display: inline" />
     NGINX
 </h3>
 
