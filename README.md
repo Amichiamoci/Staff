@@ -11,6 +11,7 @@
 
 <div align="center">
 
+[![Non commercial license](https://img.shields.io/badge/License-non_commercial-azure)](#-licenza)
 [![Latest version](https://img.shields.io/github/release/Amichiamoci/Staff.svg?style=flat-square)](https://github.com/Amichiamoci/Staff/releases)
 [![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-777BB4?logo=php&logoColor=white)](composer.json)
 [![MariaDB 12+](https://img.shields.io/badge/MariaDB-12%2B-003545?logo=mariadb&logoColor=white)](#preparazione-comune-per-apache-e-nginx)
@@ -31,6 +32,18 @@ Questo repository contiene il codice sorgente del **Portale Staff**, il pannello
 - Invio di email con l’editor Quill integrato, consultazione delle ultime 500 email e storico completo per destinatario.
 - Archivio file locale o su Google Drive con cifratura della sorgente e download soggetti ai permessi del portale.
 - API opzionale per le integrazioni e attività periodiche eseguite via cron.
+
+![Dashboard iniziale](./.github/screenshots/00.png)
+
+<details>
+<summary>Altri screenshots</summary>
+
+<img src="./.github/screenshots/01.png" alt="Anagrafiche" title="Lista delle anagrafiche"   width="48%" style="width: 48%">
+<img src="./.github/screenshots/02.png" alt="Partite"     title="Lista delle partite"       width="48%" style="width: 48%">
+<img src="./.github/screenshots/03.png" alt="Segnapunti"  title="Esempio di segnapunti"     width="48%" style="width: 48%">
+<img src="./.github/screenshots/04.png" alt="Statistiche" title="Altre statistiche fornite" width="48%" style="width: 48%">
+
+</details>
 
 ## 🏗️ Architettura
 
