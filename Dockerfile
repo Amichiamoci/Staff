@@ -1,4 +1,9 @@
 ARG PHP_VERSION=8.5
+FROM node:alpine AS stylesheet
+WORKDIR /build
+COPY Public/css/staff.scss .
+RUN npx --yes sass staff.scss staff.css
+
 FROM php:${PHP_VERSION}-fpm-alpine AS base
 
 LABEL author="Riccardo Ciucci <riccardo@ciucci.dev>"
@@ -69,6 +74,7 @@ RUN composer install \
 
 FROM php_deps AS test
 COPY . .
+COPY --from=stylesheet /build/staff.css ./Public/css/staff.css
 ENTRYPOINT ["sh", "tests/run.sh"]
 
 FROM php_ready
@@ -78,6 +84,7 @@ RUN chmod +x ./entrypoint.sh
 
 COPY --chown=www-data --from=php_deps /amichiamoci/vendor ./vendor
 COPY --chown=www-data . .
+COPY --chown=www-data --from=stylesheet /build/staff.css ./Public/css/staff.css
 
 RUN chmod -R a+rX ./Public
 RUN chmod +x ./script/build-database.php

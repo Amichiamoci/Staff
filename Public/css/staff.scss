@@ -31,21 +31,19 @@
     display: none;
 }
 
-[data-bs-theme="dark"] #email-editor-wrapper .ql-snow .ql-stroke {
-    stroke: currentColor;
-}
+[data-bs-theme="dark"] :is(#email-editor-wrapper, #event-form) .ql-snow {
+    .ql-stroke, .ql-fill {
+        stroke: currentColor;
+    }
 
-[data-bs-theme="dark"] #email-editor-wrapper .ql-snow .ql-fill {
-    fill: currentColor;
-}
+    :is(button, .ql-picker) {
+        color: var(--bs-body-color);
+    }
 
-[data-bs-theme="dark"] #email-editor-wrapper .ql-snow :is(button, .ql-picker) {
-    color: var(--bs-body-color);
-}
-
-[data-bs-theme="dark"] #email-editor-wrapper .ql-snow :is(.ql-tooltip, .ql-picker-options, input) {
-    background-color: var(--bs-body-bg);
-    color: var(--bs-body-color);
+    :is(.ql-tooltip, .ql-picker-options, input) {
+        background-color: var(--bs-body-bg);
+        color: var(--bs-body-color);
+    }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -77,31 +75,32 @@
     inline-size: calc(100% - 2rem);
     max-inline-size: none;
     overscroll-behavior: contain;
+
+    &::backdrop {
+        background-color: rgba(0, 0, 0, 0.55);
+        overflow: hidden;
+        overscroll-behavior: contain;
+    }
+
+    iframe {
+        block-size: 82dvh;
+    }
 }
 
-#php-info-dialog::backdrop,
-.dashboard-data-dialog::backdrop {
-    background-color: rgba(0, 0, 0, 0.55);
-    overflow: hidden;
-    overscroll-behavior: contain;
-}
+.dashboard-cards {
+    .card {
+        block-size: 100%;
+        max-block-size: 30rem;
+    }
 
-#php-info-dialog iframe {
-    block-size: 82dvh;
-}
+    [data-dashboard-chart] {
+        block-size: 30rem;
+    }
 
-.dashboard-cards .card {
-    block-size: 100%;
-    max-block-size: 30rem;
-}
-
-.dashboard-cards [data-dashboard-chart] {
-    block-size: 30rem;
-}
-
-.dashboard-cards .card-body {
-    min-block-size: 0;
-    overflow: auto;
+    .card-body {
+        min-block-size: 0;
+        overflow: auto;
+    }
 }
 
 .dashboard-data-dialog {
@@ -109,15 +108,17 @@
     overscroll-behavior: contain;
 }
 
-.match-forfeit:modal {
-    max-inline-size: min(26rem, calc(100% - 1.5rem));
-    overscroll-behavior: contain;
-}
+.match-forfeit {
+    &:modal {
+        max-inline-size: min(26rem, calc(100% - 1.5rem));
+        overscroll-behavior: contain;
+    }
 
-.match-forfeit::backdrop {
-    background: rgb(0 0 0 / 60%);
-    overflow: hidden;
-    overscroll-behavior: contain;
+    &::backdrop {
+        background: rgb(0 0 0 / 60%);
+        overflow: hidden;
+        overscroll-behavior: contain;
+    }
 }
 
 @media (pointer: coarse) {
@@ -135,20 +136,21 @@
     max-inline-size: none;
     max-block-size: none;
     overscroll-behavior: contain;
-}
 
-.match-scoreboard-dialog::backdrop {
-    overflow: hidden;
-    overscroll-behavior: contain;
+    &::backdrop {
+        overflow: hidden;
+        overscroll-behavior: contain;
+    }
 }
 
 .match-scoreboard-view {
     min-block-size: 100dvh;
+
+    &:fullscreen {
+        overflow: auto;
+    }
 }
 
-.match-scoreboard-view:fullscreen {
-    overflow: auto;
-}
 
 .match-scoreboard-logo {
     max-inline-size: 45%;
