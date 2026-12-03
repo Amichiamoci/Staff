@@ -1,6 +1,6 @@
 <?php
 
-namespace Amichiamoci\Models;
+namespace Amichiamoci\Utils;
 
 final class ExternalAssets
 {

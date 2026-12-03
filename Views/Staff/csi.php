@@ -1,6 +1,6 @@
 <?php
 use Amichiamoci\Utils\Security;
-use Amichiamoci\Models\ExternalAssets;
+use Amichiamoci\Utils\ExternalAssets;
 
 assert(isset($participants) && is_array($participants), 'var $participants not valid');
 

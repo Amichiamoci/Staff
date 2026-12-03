@@ -1,5 +1,5 @@
 <?php
-use Amichiamoci\Models\ExternalAssets;
+use Amichiamoci\Utils\ExternalAssets;
 
 assert(isset($P) && is_string($P));
 ?>

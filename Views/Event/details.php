@@ -1,6 +1,7 @@
 <?php
 
-use Amichiamoci\Models\{ExternalAssets, User};
+use Amichiamoci\Models\User;
+use Amichiamoci\Utils\ExternalAssets;
 
 assert(isset($user) && $user instanceof User);
 

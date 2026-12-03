@@ -1,6 +1,6 @@
 <?php
 
-use Amichiamoci\Models\ExternalAssets;
+use Amichiamoci\Utils\ExternalAssets;
 
 assert(isset($RenderBody) && is_callable($RenderBody));
 assert(isset($P) && is_string($P));

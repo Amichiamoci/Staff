@@ -1,6 +1,6 @@
 <?php
 
-use Amichiamoci\Models\ExternalAssets;
+use Amichiamoci\Utils\ExternalAssets;
 
 assert(isset($P) && is_string($P), 'var $P not valid');
 assert(isset($csrfToken) && is_string($csrfToken), 'var $csrfToken not valid');
