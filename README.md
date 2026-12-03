@@ -49,14 +49,27 @@ Questo repository contiene il codice sorgente del **Portale Staff**, il pannello
 ## 🏗️ Architettura
 
 ```mermaid
+---
+config:
+  htmlLabels: true
+---
 flowchart LR
-    browser["Browser"] --> web["<img src="./.github/icons/apache.svg" alt="Apache" title="Apache" height="38" /> Webserver"]
-    web --> app["<img src="./.github/icons/php.svg" alt="PHP" title="PHP" height="38" /> Portale"]
-    cron["Cron"] --> app
-    app --> db[(<img src="./.github/icons/mariadb.svg" alt="MariaDB" title="MariaDB" height="90" />)]
-    app --> local["Archivio locale<br />(staff:///)"]
-    app -.->|🔐| drive["<img src="./.github/icons/google-drive.svg" alt="Google Drive" title="Google Drive" height="25" /> Google Drive<br />(drive:///)"]
-    app -->|Invio email| smtp["Server SMTP"]
+    browser["Browser"]
+    web["<img src='./.github/icons/apache.svg' height='38' style='vertical-align:middle' /> Webserver"]
+    app["<img src='./.github/icons/php.svg' height='38' style='vertical-align:middle' /> Portale"]
+    cron["Cron"]
+    db[("<img src='./.github/icons/mariadb.svg' height='90' />")]
+    local["Archivio locale<br/>(staff:///)"]
+    drive["<img src='./.github/icons/google-drive.svg' height='25' style='vertical-align:middle' /> Google Drive<br/>(drive:///)"]
+    smtp["Server SMTP"]
+
+    browser --> web
+    web --> app
+    cron --> app
+    app --> db
+    app --> local
+    app -.->|🔐| drive
+    app -->|Invio email| smtp
 ```
 
 ## ⚙️ Installazione
