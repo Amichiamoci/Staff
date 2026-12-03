@@ -123,7 +123,7 @@ Listen 127.0.0.1:8080
 
     <Directory "/srv/amichiamoci">
         Options FollowSymLinks
-        AllowOverride FileInfo Options
+        AllowOverride FileInfo Options=Indexes,MultiViews
         Require all granted
 
         <Files "index.php">
@@ -166,7 +166,11 @@ server {
     root /srv/amichiamoci;
     access_log /var/log/nginx/amichiamoci-access.log amichiamoci;
 
-    if ($uri ~* "(^|/)\\.|\\.(php[0-9]*|phtml|phar)([./]|$)") {
+    if ($uri ~* "^/composer\\.(json|lock)$") {
+        return 404;
+    }
+
+    if ($uri ~* "(^|/)\\.|\\.(php[0-9]*|phtml|phar|env|tmp|temp|bak|sql|sw[op])([./]|$)|(~|(^|/)#[^/]*#)(/|$)") {
         return 404;
     }
 
