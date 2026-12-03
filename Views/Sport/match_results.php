@@ -34,7 +34,7 @@ $canUseBoard = array_all($scores, static fn(array $pair): bool =>
         <header class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
             <div class="d-flex flex-grow-1 align-items-center gap-2 gap-sm-3">
                 <img
-                    src="<?= $P ?>/images/banner.png"
+                    src="<?= $P ?>/images/banner/banner.svg"
                     alt="Amichiamoci"
                     class="match-scoreboard-logo"
                 >
@@ -196,7 +196,7 @@ $canUseBoard = array_all($scores, static fn(array $pair): bool =>
 <?php } else { ?>
     <header class="p-3">
         <img
-            src="<?= $P ?>/images/banner.png"
+            src="<?= $P ?>/images/banner/banner.svg"
             alt="Amichiamoci"
             class="match-scoreboard-logo d-block mb-3"
         >

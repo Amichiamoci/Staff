@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Portale Staff di Amichiamoci">
+  <title>Portale Staff di Amichiamoci</title>
+  <rect x="7" y="57" width="242" height="156" rx="25" fill="#FB8311" stroke="#000" stroke-width="7"/>
+  <path d="M140.5 27 L213 226 L170 236 L158.5 189.5 L106 192 L88 240 L44 228 Z M138.5 99 L114 164.5 L153.5 163 Z"
+        fill="none" stroke="#000" stroke-width="15" stroke-linejoin="miter" stroke-miterlimit="5"/>
+  <path d="M140.5 27 L213 226 L170 236 L158.5 189.5 L106 192 L88 240 L44 228 Z M138.5 99 L114 164.5 L153.5 163 Z"
+        fill="#FFF" fill-rule="evenodd"/>
+  <g id="staff-gear">
+    <path d="M203.49 181.99 L204.90 171.48 L217.10 171.48 L218.51 181.99 A29 29 0 0 1 225.50 184.89 L233.92 178.45 L242.55 187.08 L236.11 195.50 A29 29 0 0 1 239.01 202.49 L249.52 203.90 L249.52 216.10 L239.01 217.51 A29 29 0 0 1 236.11 224.50 L242.55 232.92 L233.92 241.55 L225.50 235.11 A29 29 0 0 1 218.51 238.01 L217.10 248.52 L204.90 248.52 L203.49 238.01 A29 29 0 0 1 196.50 235.11 L188.08 241.55 L179.45 232.92 L185.89 224.50 A29 29 0 0 1 182.99 217.51 L172.48 216.10 L172.48 203.90 L182.99 202.49 A29 29 0 0 1 185.89 195.50 L179.45 187.08 L188.08 178.45 L196.50 184.89 A29 29 0 0 1 203.49 181.99 Z" fill="#FFF" stroke="#000" stroke-width="7" stroke-linejoin="round"/>
+    <circle cx="211" cy="210" r="13" fill="#FB8311" stroke="#000" stroke-width="6"/>
+  </g>
+</svg>

@@ -21,7 +21,18 @@ assert(isset($title) && is_string($title), 'var $title not valid');
         
         <?php ExternalAssets::preconnect(); ?>
     
-        <link rel="icon"       href="<?= $P ?>/images/icon.png" type="image/png">
+        <link
+            rel="icon"
+            href="<?= $P ?>/images/logo/icon-512.png"
+            type="image/png"
+            sizes="512x512"
+        >
+        <link
+            rel="icon"
+            href="<?= $P ?>/images/logo/icon.svg"
+            type="image/svg+xml"
+            sizes="any"
+        >
         <link rel="stylesheet" href="<?= $P ?>/css/staff.css">
         <link rel="manifest"   href="<?= $P ?>/web_manifest">
 

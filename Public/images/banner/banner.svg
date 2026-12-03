@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 344" role="img" aria-labelledby="title">
+  <title id="title">Amichiamoci</title>
+  <!-- Coloured background blocks -->
+  <g id="background">
+    <rect x="30" y="118" width="145" height="79" rx="13" fill="#7F0184"/>
+    <rect x="143" y="82" width="152" height="144" rx="13" fill="#123068"/>
+    <rect x="204" y="162" width="153" height="34" rx="8" fill="#19B9C3"/>
+    <rect x="295" y="99" width="185" height="94" rx="15" fill="#00BF01"/>
+    <rect x="484" y="60" width="112" height="185" rx="14" fill="#FFF603"/>
+    <rect x="542" y="74" width="335" height="83" rx="14" fill="#FB8311"/>
+    <rect x="785" y="110" width="208" height="174" rx="14" fill="#BE0003"/>
+  </g>
+  <!-- Custom lettering, drawn as paths rather than font-dependent text. -->
+  <g id="wordmark" fill="#FFFFFF" stroke="#000000" stroke-linejoin="miter" stroke-miterlimit="5" fill-rule="evenodd">
+    <path id="a-1" stroke-width="4" d="M90 105 L127 220 L103 226 L97 200 L73 201 L63 227 L36 221 Z M87 154 L78 184 L95 183 Z"/>
+    <path id="m-1" stroke-width="4" d="M151 103 L170 153 L193 109 L214 218 L192 223 L184 181 L166 223 L153 181 L145 219 L125 214 Z"/>
+    <path id="i-1" stroke-width="4" d="M220 105 L248 105 L246 223 L220 222 Z"/>
+    <path id="c-1" stroke-width="4" d="M311 110 L295 137 Q286 123 280 128 C271 138 271 186 280 197 Q285 203 298 189 L303 225 C290 235 276 234 267 227 C250 214 252 185 252 168 C252 127 262 100 284 99 Q298 98 311 110 Z"/>
+    <path id="h" stroke-width="4" d="M313 95 L338 98 L338 170 L360 170 L361 101 L385 100 L382 224 L356 225 L357 192 L338 192 L337 223 L312 226 Z"/>
+    <path id="i-2" stroke-width="4" d="M397 95 L431 97 L423 231 L397 229 Z"/>
+    <path id="a-2" stroke-width="5" d="M498 81 L554 232 L512 238 L501 204 L471 205 L457 239 L421 229 Z M494 148 L480 183 L502 183 Z"/>
+    <path id="m-2" stroke-width="5" d="M600 90 L627 176 L665 98 L703 250 L666 255 L652 195 L622 255 L602 202 L588 250 L553 244 Z"/>
+    <path id="o" stroke-width="5" d="M754 83 C787 82 803 107 804 148 C805 201 788 257 753 257 C712 257 697 233 697 183 C697 123 716 84 754 83 Z M754 116 C740 115 736 147 736 181 C735 204 739 222 749 222 C759 222 765 191 767 164 C769 135 764 116 754 116 Z"/>
+    <path id="c-2" stroke-width="5" d="M923 100 L903 132 Q885 119 874 119 C859 119 859 147 859 168 C859 199 864 220 876 219 Q889 219 903 207 L907 251 C891 261 874 266 856 260 C825 250 811 222 812 170 C812 112 833 82 866 82 Q895 82 923 100 Z"/>
+    <path id="i-3" stroke-width="5" d="M932 85 L988 88 L977 254 L931 252 Z"/>
+  </g>
+</svg>

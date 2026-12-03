@@ -22,7 +22,18 @@ assert(isset($title) && is_string($title));
 
         <?php ExternalAssets::preconnect(); ?>
 
-        <link rel="icon" href="<?= $P ?>/images/icon.png" type="image/png">
+        <link
+            rel="icon"
+            href="<?= $P ?>/images/logo/icon-512.png"
+            type="image/png"
+            sizes="512x512"
+        >
+        <link
+            rel="icon"
+            href="<?= $P ?>/images/logo/icon.svg"
+            type="image/svg+xml"
+            sizes="any"
+        >
 
         <?php ExternalAssets::bootstrapCSS(); ?>
         <link href="<?= $P ?>/css/staff.css" rel="stylesheet">

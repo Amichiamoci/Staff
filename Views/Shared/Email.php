@@ -48,7 +48,7 @@ assert(isset($content) && is_string($content), 'var $content not valid');
                 padding: 0;
                 background-color: transparent;
             }
-            .nav > img {
+            .nav > svg {
                 width: 100%;
                 height: auto;
                 max-height: 150px;
@@ -87,12 +87,7 @@ assert(isset($content) && is_string($content), 'var $content not valid');
     <body>
         <div class="container">
             <div class="nav">
-                <img
-                    src="data:image/png;base64,<?= base64_encode(
-                        string: file_get_contents(filename: dirname(path: __DIR__, levels: 2) . "/Public/images/banner.png")) ?>"
-                    alt="Logo <?= htmlspecialchars(string: $site_name) ?>"
-                    title="<?= htmlspecialchars(string: $site_name) ?>"
-                >
+                <?php readfile(dirname(__DIR__, 2) . '/Public/images/banner/banner.svg'); ?>
             </div>
             <div class="content">
                 <?= $content ?>

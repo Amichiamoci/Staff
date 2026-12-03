@@ -1,6 +1,6 @@
 <p align="center">
     <img
-        src="Public/images/banner.png"
+        src="Public/images/banner/banner.svg"
         alt="Amichiamoci"
         width="512"
         height="172"

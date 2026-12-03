@@ -26,6 +26,20 @@ extends Controller
 {
     public function web_manifest(): StatusCode
     {
+        $icons = [];
+        foreach ([16, 32, 48, 64, 96, 128, 180, 192, 256, 512, 1024] as $size) {
+            $icons[] = [
+                'src' => "{$this->PathPrefix}/images/logo/icon-{$size}.png",
+                'type' => 'image/png',
+                'sizes' => "{$size}x{$size}",
+            ];
+        }
+        $icons[] = [
+            'src' => $this->PathPrefix . '/images/logo/icon.svg',
+            'type' => 'image/svg+xml',
+            'sizes' => 'any',
+        ];
+
         return $this->Json(object: [
             'name' => 'Portale Staff ' . SITE_NAME,
             'short_name' => 'Portale Staff',
@@ -33,13 +47,7 @@ extends Controller
             'display' => 'standalone',
             'background_color' => '#fff',
             'description' => 'Portale per staffisti di ' . SITE_NAME,
-            'icons' => [
-                [
-                    'src' => $this->PathPrefix . '/images/icon.png',
-                    'type' => 'image/png',
-                    'sizes' => '256x256',
-                ]
-            ]
+            'icons' => $icons,
         ]);
     }
 

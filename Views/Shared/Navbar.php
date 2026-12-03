@@ -12,7 +12,7 @@ assert(isset($P) && is_string($P), 'var $P not valid');
             title="Torna alla pagina principale"
         >
             <img
-                src="<?= $P ?>/images/banner.png"
+                src="<?= $P ?>/images/banner/banner.svg"
                 height="48"
                 alt="Logo di Amichiamoci"
                 title="Vai alla pagina principale"
