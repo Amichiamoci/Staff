@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "09ab99bea1318ae90bcf445873891f64",
+    "content-hash": "745583ba89371d32944c5ab99f7b1e36",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -2129,16 +2129,16 @@
         },
         {
             "name": "richie314/simple-virtualfs",
-            "version": "v0.1.0",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Richie314/Php-Simple-VirtualFS.git",
-                "reference": "6728ae756ddfd81664b62675f3abd41deb23ffdf"
+                "reference": "db7e184db5a3a4d3d8702b36cbdb8e4816ab4c5d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Richie314/Php-Simple-VirtualFS/zipball/6728ae756ddfd81664b62675f3abd41deb23ffdf",
-                "reference": "6728ae756ddfd81664b62675f3abd41deb23ffdf",
+                "url": "https://api.github.com/repos/Richie314/Php-Simple-VirtualFS/zipball/db7e184db5a3a4d3d8702b36cbdb8e4816ab4c5d",
+                "reference": "db7e184db5a3a4d3d8702b36cbdb8e4816ab4c5d",
                 "shasum": ""
             },
             "require": {
@@ -2180,9 +2180,10 @@
             "description": "Virtual file locations with client-side encryption and PDF and image helpers",
             "support": {
                 "issues": "https://github.com/Richie314/Php-Simple-VirtualFS/issues",
-                "source": "https://github.com/Richie314/Php-Simple-VirtualFS/tree/v0.1.0"
+                "source": "https://github.com/Richie314/Php-Simple-VirtualFS/tree/v0.2.0"
             },
-            "time": "2026-11-22T16:32:21+00:00"
+            "time": "2026-12-04T16:34:43+00:00",
+            "published-time": "2026-12-04T16:37:28+00:00"
         },
         {
             "name": "sabre/dav",
