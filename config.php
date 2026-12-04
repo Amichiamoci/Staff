@@ -24,10 +24,10 @@ $dotenv->safeLoad();
 
 // Default staff:/// local filesystem
 $files = new VirtualFilesystem();
-$files->mountLocal('staff', __DIR__ . DIRECTORY_SEPARATOR . 'data', name: 'Locale (Portale)');
+$files->mountLocal('staff', __DIR__ . DIRECTORY_SEPARATOR . 'data', name: 'Locale');
 
 // Google drive drive:/// filesystem
-$driveFolder =       Security::LoadEnvironmentOrFromFile(var: 'VFS_DRIVE_FOLDER_ID');
+$driveFolder =       Security::LoadEnvironmentOrFromFile(var: 'VFS_DRIVE_FOLDER', default: '/');
 $driveClientId =     Security::LoadEnvironmentOrFromFile(var: 'VFS_DRIVE_CLIENT_ID');
 $driveSecret =       Security::LoadEnvironmentOrFromFile(var: 'VFS_DRIVE_CLIENT_SECRET');
 $driveRefreshToken = Security::LoadEnvironmentOrFromFile(var: 'VFS_DRIVE_REFRESH_TOKEN');
@@ -36,27 +36,38 @@ if (!empty($driveFolder)
     && !empty($driveClientId)
     && !empty($driveSecret)
     && !empty($driveRefreshToken)
-    && !empty($driveKey)
 ) {
-    $key = base64_decode(trim($driveKey), strict: true);
-    if ($key === false || strlen($key) !== 32) {
-        throw new RuntimeException('VFS_DRIVE_BASE_KEY must encode 32 bytes in base64.');
+    try {
+        $key = null;
+        if (!empty($driveKey))
+        {
+            $key = base64_decode(trim($driveKey), strict: true);
+            if ($key === false || strlen($key) !== 32) {
+                throw new RuntimeException('VFS_DRIVE_BASE_KEY must encode 32 bytes in base64.');
+            }
+        }
+        
+        $client = new GoogleClient();
+        $client->setHttpClient(new HttpClient(['timeout' => 20]));
+        $client->setClientId($driveClientId);
+        $client->setClientSecret($driveSecret);
+
+        // The adapter refreshes this expired token on the first Drive operation.
+        $token = $client->fetchAccessTokenWithRefreshToken($driveRefreshToken);
+        if (isset($token['error'])) {
+            throw new RuntimeException('Google Drive authorization failed.');
+        }
+        $files->mountGoogleDrive('drive', 
+                                new Drive($client), 
+                                root: $driveFolder,
+                                key: $key,
+                                name: 'Google Drive'
+                                );
+
+    } catch (\Exception) { }
+    finally {
+        unset($client, $key, $token);
     }
-
-    $client = new GoogleClient();
-    $client->setHttpClient(new HttpClient(['timeout' => 20]));
-    $client->setClientId($driveClientId);
-    $client->setClientSecret($driveSecret);
-
-    // The adapter refreshes this expired token on the first Drive operation.
-    $client->setAccessToken(['access_token' => '', 'refresh_token' => $driveRefreshToken]);
-    $files->mountGoogleDrive('drive', 
-                             new Drive($client), 
-                             options: ['sharedFolderId' => $driveFolder],
-                             key: $key,
-                             name: 'Google Drive'
-                             );
-    unset($client, $key);
 }
 unset($driveFolder, $driveClientId, $driveSecret, $driveRefreshToken, $driveKey);
 

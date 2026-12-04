@@ -54,12 +54,12 @@ flowchart LR
     accDescr: Apache o Nginx serve i file statici e inoltra le richieste al Portale Staff. Cron avvia le attività periodiche dello stesso portale, che usa il database, gli archivi e il server SMTP.
 
     browser["🌐 Browser"]
-    webserver["🖥️ Apache / Nginx"]
-    app["`🐘 **Portale Staff** (PHP)`"]
+    webserver["🖥️ Apache/Nginx"]
+    app["`🐘 **Portale Staff**`"]
     public["📂 Public/"]
-    db[("🐬 MySQL / MariaDB")]
-    local["📁 Archivio locale (staff:///)"]
-    drive["☁️ Google Drive (drive:///)"]
+    db[("🐬 MySQL/MariaDB")]
+    local["📁 Archivio locale<br />(staff:///)"]
+    drive["☁️ Google Drive<br />(drive:///)"]
     smtp["✉️ Server SMTP"]
 
     browser --> webserver
@@ -282,7 +282,7 @@ Il rilevamento è attivo per impostazione predefinita e i link di tracciamento s
 | Variabile | Uso |
 | --- | --- |
 | `FILE_MAX_SIZE` | Limite applicativo in byte per ogni file caricato, predefinito `10485760` (10 MiB). |
-| `VFS_DRIVE_FOLDER_ID` | ID della cartella privata Google Drive. |
+| `VFS_DRIVE_FOLDER` | Nome della cartella di Google Drive. |
 | `VFS_DRIVE_CLIENT_ID` | ID del client OAuth per Google Drive API. |
 | `VFS_DRIVE_CLIENT_SECRET` | Segreto del client OAuth. |
 | `VFS_DRIVE_REFRESH_TOKEN` | Token OAuth con accesso offline in lettura e scrittura alla cartella. |
