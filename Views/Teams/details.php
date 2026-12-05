@@ -19,7 +19,7 @@ if (is_string(value: $team->Coaches)) {
     );
     $coaches = array_values(array_filter(array: array_map(
         callback: fn(string $contact): string => trim(string: $contact),
-        array: $contacts,
+        array: $coaches,
     ), callback: fn(string $contact): bool => $contact !== ''));
 }
 ?>
