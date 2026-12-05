@@ -2,32 +2,15 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Start container (Production)",
+      "label": "Start container",
       "type": "shell",
       "command": "docker",
       "args": [
         "compose",
+        "--env-file",
+        ".env",
         "-f",
         ".vscode/docker-compose.yml",
-        "--profile",
-        "prod",
-        "up",
-        "--build",
-        "-d"
-      ],
-      "problemMatcher": [],
-      "presentation": { "reveal": "always" }
-    },
-    {
-      "label": "Start container (Debugging)",
-      "type": "shell",
-      "command": "docker",
-      "args": [
-        "compose",
-        "-f",
-        ".vscode/docker-compose.yml",
-        "--profile",
-        "debug",
         "up",
         "--build",
         "-d"
@@ -46,10 +29,10 @@
       "command": "docker",
       "args": [
         "compose",
+        "--env-file",
+        ".env",
         "-f",
         ".vscode/docker-compose.yml",
-        "--profile",
-        "\"*\"",
         "down"
       ],
       "problemMatcher": [],
@@ -58,17 +41,9 @@
     {
       "label": "Wait for container",
       "type": "shell",
-      "command": "docker compose -f .vscode/docker-compose.yml --profile \"*\" wait app",
+      "command": "docker compose --env-file .env -f .vscode/docker-compose.yml wait staff",
       "problemMatcher": [],
       "presentation": { "reveal": "never" }
-    },
-    {
-      "label": "Debug container and wait",
-      "dependsOn": [
-        "Start container (Development)",
-        "Wait for Container"
-      ],
-      "dependsOrder": "sequence"
     }
   ]
 }

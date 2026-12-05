@@ -10,16 +10,7 @@
         "/amichiamoci": "${workspaceFolder}"
       },
       "log": false,
-      "preLaunchTask": "Start container (Debugging)",
-      "postDebugTask": "Stop container"
-    },
-    {
-      "name": "Launch Production container",
-      "request": "launch",
-      "type": "node", 
-      "console": "integratedTerminal",
-      "cwd": "${workspaceFolder}",
-      "preLaunchTask": "Start container (Production)",
+      "preLaunchTask": "Start container",
       "postDebugTask": "Stop container"
     }
   ]

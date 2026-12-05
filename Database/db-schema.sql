@@ -313,7 +313,7 @@ CREATE TABLE `shirt_size` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 INSERT INTO `shirt_size` (`size`)
-VALUES ('XS'), ('S'), ('M'), ('L'), ('XL'), ('XXL'), ('3XL');
+VALUES ('XXS'), ('XS'), ('S'), ('M'), ('L'), ('XL'), ('XXL'), ('3XL');
 
 DROP TABLE IF EXISTS `parish_score`;
 CREATE TABLE `parish_score` (

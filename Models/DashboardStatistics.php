@@ -71,7 +71,7 @@ final class DashboardStatistics
             [$edition, $parish, $parish],
         );
 
-        $counts = array_fill_keys([...ShirtSize::All(), 'Da assegnare'], [0, 0]);
+        $counts = array_fill_keys([...ShirtSize::All($connection), 'Da assegnare'], [0, 0]);
         foreach ($result as $row) {
             $size = strtoupper(trim($row['size'] ?? ''));
             $size = array_key_exists($size, $counts) ? $size : 'Da assegnare';

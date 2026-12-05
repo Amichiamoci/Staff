@@ -134,7 +134,7 @@ extends Controller
             data: [
                 'editions' => Edition::All(connection: $this->DB),
                 'current_edition' => $current_edition,
-                'shirt_sizes' => ShirtSize::All(),
+                'shirt_sizes' => ShirtSize::All($this->DB),
                 'committees' => Committee::All(connection: $this->DB),
             ]
         );
@@ -544,7 +544,7 @@ extends Controller
             title: 'Iscrivi '. $a->Name . ' ' . $a->Surname,
             data: [
                 'target' => $a,
-                'shirt_sizes' => ShirtSize::All(),
+                'shirt_sizes' => ShirtSize::All($this->DB),
                 'parishes' => Parish::All(connection: $this->DB),
                 'adults' => PersonBase::All(connection: $this->DB, filter: function (PersonBase $a): bool {
                     return $a->Age >= 18;
@@ -627,7 +627,7 @@ extends Controller
             title: 'Iscrivi '. $a->Name . ' ' . $a->Surname,
             data: [
                 'target' => $a,
-                'shirt_sizes' => ShirtSize::All(),
+                'shirt_sizes' => ShirtSize::All($this->DB),
                 'parishes' => Parish::All(connection: $this->DB),
                 'adults' => PersonBase::All(connection: $this->DB, filter: function (PersonBase $a): bool {
                     return $a->Age >= 18;

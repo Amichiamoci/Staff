@@ -60,6 +60,10 @@ if (!empty($driveFolder)
         $files->mountGoogleDrive('drive', 
                                 new Drive($client), 
                                 root: $driveFolder,
+                                // Drive names may contain slashes, while VirtualFS uses them as path separators.
+                                options: [
+                                    'sanitize_chars' => '/',
+                                ],
                                 key: $key,
                                 name: 'Google Drive'
                                 );

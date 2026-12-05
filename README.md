@@ -277,6 +277,10 @@ Il rilevamento è attivo per impostazione predefinita e i link di tracciamento s
 | `SMTP_PASSWORD` | Password per l’autenticazione SMTP. |
 | `CRON_CAPTURE_OUTGOING_ADDRESS` | Indirizzo di prova che sostituisce il destinatario delle email di compleanno inviate dal cron. |
 
+### Migrazione da v2 a v3
+
+Per aggiornare un’installazione con dati esistenti, segui la [guida alla migrazione](MIGRATION.md).
+
 ### 📁 Archivio e Google Drive
 
 | Variabile | Uso |

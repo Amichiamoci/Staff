@@ -2,6 +2,7 @@
 namespace Amichiamoci\Models;
 enum ShirtSize: string
 {
+    case XXS = 'XXS';
     case XS = 'XS';
     case S = 'S';
     case M = 'M';
@@ -16,9 +17,11 @@ enum ShirtSize: string
     }
     */
 
-    public static function All(): array
+    /** Lists the sizes installed in this database in garment size order. */
+    public static function All(\mysqli $connection): array
     {
-        return array_column(array: self::cases(), column_key: 'value');
+        $installed = $connection->query('SELECT `size` FROM `shirt_size`')->fetch_all();
+        return array_values(array_intersect(array_column(self::cases(), 'value'), array_column($installed, 0)));
     }
 
     /** Loads shirt sizes for one year and optionally groups the results. */

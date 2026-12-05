@@ -7,15 +7,14 @@ services:
       context: ../
       args:
         DEBUG_APP: ${DEBUG_APP:-0}
-    profiles: [debug, prod]
     restart: always
     ports:
       - 8000:8080
     environment:
-      - MYSQL_USER=root
-      - MYSQL_PASSWORD=root
-      - MYSQL_DATABASE=amichiamoci
-      - MYSQL_HOST=mariadb
+      - MYSQL_USER=${MYSQL_USER:-root}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:-root}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-amichiamoci}
+      - MYSQL_HOST=${MYSQL_HOST:-mariadb}
 
       - ADMIN_USERNAME=admin
       - ADMIN_PASSWORD=changeme
@@ -28,14 +27,20 @@ services:
     networks:
       - mariadb_network
     depends_on:
-      - mariadb
+      mariadb:
+        condition: service_healthy
   
   mariadb:
     image: mariadb:12
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
     container_name: mariadb
     restart: always
     environment:
-      - MYSQL_DATABASE=amichiamoci
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-amichiamoci}
       - MYSQL_ROOT_PASSWORD=root
       - TZ=Europe/Rome
     networks:

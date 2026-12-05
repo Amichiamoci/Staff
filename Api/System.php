@@ -32,7 +32,7 @@ final class System
             'documentTypes' => $this->rows('SELECT `id`, `label`
                 FROM `document_type`
                 ORDER BY `id`'),
-            'shirtSizes' => ShirtSize::All(),
+            'shirtSizes' => ShirtSize::All($this->db),
             'fields' => $this->fields(),
             'storage' => $this->configuration(),
         ];
