@@ -7,7 +7,7 @@ class Parish extends NamedEntity
 {
     public static function Table(): string { return "parish"; }
 
-    /** Loads the shirt sizes assigned to the parish for one year. */
+    /** Returns parish shirt counts for one year, from smallest to largest size. */
     public function Shirts(\mysqli $connection, int $year) : array
     {
         if (!$connection || $this->Id === 0)
@@ -26,7 +26,11 @@ class Parish extends NamedEntity
         if (!$res)
             return [];
 
-        return $res->fetch_all(mode: MYSQLI_ASSOC);
+        $counts = $res->fetch_all(mode: MYSQLI_ASSOC);
+        $rank = array_flip(array_column(ShirtSize::cases(), 'value'));
+        usort($counts, static fn(array $a, array $b): int =>
+            ($rank[$a['size']] ?? PHP_INT_MAX) <=> ($rank[$b['size']] ?? PHP_INT_MAX));
+        return $counts;
     }
     public ?string $Address = null;
     public ?string $Website = null;

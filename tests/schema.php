@@ -73,8 +73,13 @@ check(MatchGame::ById($db, $match)->Field->Name === 'Fixture field', 'Field mapp
 check(Score::ById($db, $score)->Away === '1', 'Score mapping failed.');
 check(User::ById($db, $user->Id)->Committees === ['Fixture committee'], 'User committee mapping failed.');
 check(count(ParishScore::All($db, (int)date('Y'))) === 1, 'Parish score mapping failed.');
+foreach ([ShirtSize::XL, ShirtSize::XL, ShirtSize::XXS] as $i => $size) {
+    $id = fixturePerson($db, "shirt-$i@example.invalid");
+    check(EventParticipant::Create($db, $id, $guardian, 'staff:///fixture.pdf', $parish->Id, $size, $edition->Year), 'Shirt fixture enrollment failed.');
+}
 $shirts = $parish->Shirts($db, (int)date('Y'));
-check(array_column($shirts, 'size') === ['M'] && (int)$shirts[0]['number'] === 1, 'Parish shirt sizes or counts are incorrect.');
+check(array_column($shirts, 'size') === ['XXS', 'M', 'XL']
+    && array_map('intval', array_column($shirts, 'number')) === [1, 1, 2], 'Parish shirt sizes or counts are incorrect.');
 check(User::ShirtsForParish($db, $parish->Id, (int)date('Y')) === $shirts, 'The staff shirt lookup differs from the parish lookup.');
 ParticipationIssue::ByParish($db, (int)date('Y'), $parish->Id);
 ShirtSize::List($db, (int)date('Y'));
