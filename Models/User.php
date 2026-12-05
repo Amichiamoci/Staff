@@ -262,13 +262,19 @@ implements DbEntity
         if ($row === null) {
             return false;
         }
+        $this->applyProfile($row);
+        return true;
+    }
+
+    /** Applies a current_user_profile row to this account. */
+    private function applyProfile(array $row): void
+    {
         $this->Person = Person::FromDbRow($row);
         $this->Parish = new Parish($row['parish_id'], $row['parish']);
         $this->Parish->Address = $row['parish_address'];
         $this->Parish->Website = $row['parish_website'];
         $this->Committees = array_values(array_filter(array_map('trim', explode(',', $row['committee_list'] ?? ''))));
         $this->ShirtSize = $row['shirt_size'] === null ? null : ShirtSize::from($row['shirt_size']);
-        return true;
     }
 
     /** Checks whether the user has the named committee in the current edition. */
@@ -620,34 +626,38 @@ implements DbEntity
         return $user;
     }
 
-    /** Lists user accounts with their linked person profiles and last activity. */
-    public static function All(\mysqli $connection) : array
+    /** Lists current participants first, then orders each group by most recent login. */
+    public static function All(\mysqli $connection): array
     {
-        if (!$connection)
+        $result = $connection->query(
+            <<<'SQL'
+            SELECT
+                p.*,
+                u.`email` AS "account_email",
+                u.`is_admin`,
+                u.`is_blocked`,
+                u.`last_login_time`
+            FROM `users_extended` u
+                INNER JOIN `current_user_profile` p ON p.`user_id` = u.`id`
+            ORDER BY (p.`shirt_size` IS NOT NULL) DESC, u.`last_login_time` DESC, u.`id`
+            SQL,
+        );
+        if (!$result) {
             return [];
-
-        $query = "SELECT * FROM `users_extended`";
-        $result = $connection->query(query: $query);
-        if (!$result)
-            return [];
-
-        $arr = [];
-        while ($row = $result->fetch_assoc())
-        {
-            $user = new self(
-                id:         $row["id"],
-                name:       $row["email"],
-                login_time: $row["last_seen_time"],
-                admin:      $row["is_admin"],
-                is_blocked: $row["is_blocked"],
-            );
-
-            $user->LoadProfileData($connection);
-
-            $arr[] = $user;
         }
-
-        return $arr;
+        $users = [];
+        while ($row = $result->fetch_assoc()) {
+            $user = new self(
+                id: $row['user_id'],
+                name: $row['account_email'],
+                login_time: $row['last_login_time'],
+                admin: $row['is_admin'] == 1,
+                is_blocked: $row['is_blocked'] == 1,
+            );
+            $user->applyProfile($row);
+            $users[] = $user;
+        }
+        return $users;
     }
 
     /** Returns the 500 latest login sessions for the administrator activity page. */

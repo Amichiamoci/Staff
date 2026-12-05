@@ -6,6 +6,7 @@ SELECT
     u.`is_blocked`,
     u.`person_id`,
     u.`parish`,
+    MAX(s.`time_start`)                  AS "last_login_time",
     MAX(s.`time_log`)                    AS "last_seen_time",
     `PrintOnlineTime`(MAX(s.`time_log`)) AS "last_seen",
     CONCAT(a.`name`, ' ', a.`surname`)  AS "full_name"

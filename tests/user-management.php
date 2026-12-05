@@ -7,12 +7,35 @@ use Amichiamoci\Models\User;
 require __DIR__ . '/fixture.php';
 
 $db = fixtureDatabase((int)$argv[1]);
-foreach (['admin', 'member'] as $role) {
+foreach (['admin', 'member', 'recent', 'unused'] as $role) {
     $email = "$role@example.invalid";
     $accounts[$role] = User::Create($db, $email, bin2hex(random_bytes(16)), $role === 'admin', fixturePerson($db, $email), 1);
 }
 $admin = $accounts['admin'];
 $member = $accounts['member'];
+$db->execute_query(
+    'INSERT INTO `user_participation` (`user_id`, `edition_year`, `shirt_size`)
+     VALUES (?, YEAR(CURRENT_DATE), ?)',
+    [$member->Id, 'M'],
+);
+foreach ([
+    [$member->Id, '2025-01-01', '2025-01-01'],
+    [$admin->Id, '2025-01-02', '2025-01-05'],
+    [$accounts['recent']->Id, '2025-01-03', '2025-01-03'],
+] as [$id, $start, $lastHit]) {
+    $db->execute_query(
+        'INSERT INTO `login_session` (`user_id`, `time_start`, `time_log`, `user_flag`)
+         VALUES (?, ?, ?, ?)',
+        [$id, $start, $lastHit, 'fixture'],
+    );
+}
+$directory = request($db, '/user/all', StatusCode::Ok, user: $admin);
+preg_match_all('/<tr id="user-(\d+)">/', $directory, $rows);
+check(array_map('intval', $rows[1]) === [$member->Id, $accounts['recent']->Id, $admin->Id, $accounts['unused']->Id], 'Unexpected account order.');
+check(str_contains($directory, 'data-sheet="Utenti"'), 'Missing user export.');
+$activity = request($db, '/user/activity', StatusCode::Ok, user: $admin);
+check(str_contains($activity, 'data-sheet="Accessi"'), 'Missing activity export.');
+request($db, '/user/new', StatusCode::Ok, user: $admin);
 request($db, "/user/view?id=$admin->Id", StatusCode::NotAuthorized, user: $member);
 request($db, "/user/view?id=$member->Id", StatusCode::Ok, user: $admin);
 $form = [

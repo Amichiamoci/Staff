@@ -5,31 +5,52 @@ assert(isset($users) && is_array($users), 'var $users not valid');
 
 ?>
 
-<h1>Utenti (<?= count($users) ?>)</h1>
-<p class="d-flex flex-wrap gap-3">
-    <a  href="<?= $P ?>/user/new"
-        title="Crea un nuovo utente"
-    >
-        Nuovo utente
-    </a>
-    <a  href="<?= $P ?>/user/activity"
-        title="Apri gli ultimi accessi di tutti gli utenti"
-    >
-        Ultimi accessi
-    </a>
-</p>
+<header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <h1 class="mb-0">
+        Utenti
+        <span class="badge text-bg-secondary"><?= count($users) ?></span>
+    </h1>
+    <div class="d-flex flex-wrap gap-2">
+        <a  href="<?= $P ?>/user/new"
+            class="btn btn-primary"
+            title="Crea un nuovo utente"
+        >
+            <i  class="bi bi-person-plus me-1"
+                aria-hidden="true"
+            ></i>
+            Nuovo utente
+        </a>
+        <a  href="<?= $P ?>/user/activity"
+            class="btn btn-secondary"
+            title="Apri gli ultimi accessi di tutti gli utenti"
+        >
+            <i  class="bi bi-clock-history me-1"
+                aria-hidden="true"
+            ></i>
+            Ultimi accessi
+        </a>
+        <?php if ($users !== []) {
+            $tableId = 'users';
+            $sheetName = 'Utenti';
+            require __DIR__ . '/ExportTable.php';
+        } ?>
+    </div>
+</header>
 
 <?php if ($users === []) { ?>
     <p>Nessun utente disponibile.</p>
 <?php } else { ?>
     <div
-        class="table-responsive"
+        class="table-responsive border rounded-3"
         tabindex="0"
         role="region"
         aria-label="Tabella degli utenti"
     >
-        <table class="table table-striped align-middle">
-            <thead>
+        <table
+            id="users"
+            class="table table-hover align-middle mb-0"
+        >
+            <thead class="table-dark">
                 <tr>
                     <th scope="col">Utente</th>
                     <th scope="col">Parrocchia</th>
@@ -38,16 +59,11 @@ assert(isset($users) && is_array($users), 'var $users not valid');
                     <th scope="col">Maglietta</th>
                     <th scope="col">Ruolo</th>
                     <th scope="col">Stato</th>
-                    <th scope="col">Ultima attività</th>
+                    <th scope="col">Ultimo accesso</th>
                 </tr>
             </thead>
             <tbody>
-                <?php foreach ($users as $user_info) { 
-                    $link_class = 
-                    'link-underline' . 
-                        ($user_info->Admin ? '' : ' link-underline-opacity-0') . 
-                        ($user_info->IsBanned ? ' text-danger' : '');    
-                ?>
+                <?php foreach ($users as $user_info) { ?>
                     <tr id="user-<?= $user_info->Id ?>">
                         <th scope="row">
                             <span class="text-body-secondary fw-normal user-select-none">
@@ -55,7 +71,7 @@ assert(isset($users) && is_array($users), 'var $users not valid');
                             </span>
                             <a  href="<?= $P ?>/user/view?id=<?= $user_info->Id ?>"
                                 title="<?= htmlspecialchars($user_info->Name) ?>"
-                                class="<?= $link_class ?>"
+                                class="<?= $user_info->IsBanned ? 'link-danger' : 'link-primary' ?><?= $user_info->Admin ? '' : ' text-decoration-none' ?>"
                             >
                                 <?= htmlspecialchars($user_info->Person->Name . ' ' . $user_info->Person->Surname) ?>
                             </a>
@@ -65,9 +81,9 @@ assert(isset($users) && is_array($users), 'var $users not valid');
                         </td>
                         <td>
                             <?php if ($user_info->IsEnrolled()) { ?>
-                                <span class="text-success">Partecipante</span>
+                                <span class="badge text-bg-success">Partecipante</span>
                             <?php } else { ?>
-                                <span class="text-warning fw-semibold">Non partecipante</span>
+                                <span class="badge text-bg-secondary">Non partecipante</span>
                             <?php } ?>
                         </td>
                         <td><?= htmlspecialchars(implode(', ', $user_info->Committees) ?: '—') ?></td>
@@ -97,7 +113,7 @@ assert(isset($users) && is_array($users), 'var $users not valid');
                             <?php } ?>
                         </td>
                         <td class="text-nowrap">
-                            <?= empty($user_info->LoginTime) ? 'Mai collegato' : htmlspecialchars($user_info->TimeLoggedMessage()) ?>
+                            <?= empty($user_info->LoginTime) ? 'Mai collegato' : date('d/m/Y H:i', $user_info->LoginTime) ?>
                         </td>
                     </tr>
                 <?php } ?>

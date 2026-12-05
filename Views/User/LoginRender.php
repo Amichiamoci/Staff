@@ -12,13 +12,16 @@ assert(isset($show_accounts) && is_bool($show_accounts), 'var $show_accounts not
     <p>Nessun accesso registrato.</p>
 <?php } else { ?>
     <div
-        class="table-responsive"
+        class="table-responsive border rounded-3"
         tabindex="0"
         role="region"
         aria-label="Tabella degli accessi"
     >
-        <table class="table table-striped align-middle">
-            <thead>
+        <table
+            id="activity"
+            class="table table-hover align-middle mb-0"
+        >
+            <thead class="table-dark">
                 <tr>
                     <?php if ($show_accounts) { ?>
                         <th scope="col">Utente</th>

@@ -20,7 +20,7 @@ $charts = [
         'filter' => 'shirts',
         'parish' => $user->Admin ? null : $user->Parish,
         'category' => 'Taglia',
-        'series' => ['Partecipanti', 'Personale'],
+        'series' => ['Partecipanti', 'Staffisti'],
         'colors' => ['#0d6efd', '#9333ea'],
         'type' => 'bar',
     ],
