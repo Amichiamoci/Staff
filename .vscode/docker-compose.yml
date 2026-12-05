@@ -9,7 +9,7 @@ services:
         DEBUG_APP: ${DEBUG_APP:-0}
     restart: always
     ports:
-      - 8000:8080
+      - 8000:80
     environment:
       - MYSQL_USER=${MYSQL_USER:-root}
       - MYSQL_PASSWORD=${MYSQL_PASSWORD:-root}

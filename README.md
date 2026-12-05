@@ -95,7 +95,7 @@ Password: amichiamoci
 ```sh
 docker pull amichiamoci/staff:latest
 docker run -d --name amichiamoci-staff --network amichiamoci \
-  --env-file .env --publish 127.0.0.1:8080:8080 \
+  --env-file .env --publish 127.0.0.1:8080:80 \
   --volume amichiamoci-data:/amichiamoci/data amichiamoci/staff:latest
 ```
 

@@ -90,6 +90,7 @@ RUN chmod -R a+rX ./Public
 RUN chmod +x ./script/build-database.php
 RUN chmod +x ./script/cron.php
 
-EXPOSE 8080
+EXPOSE 80
+HEALTHCHECK --timeout=5s CMD curl -fsS http://127.0.0.1/ping || exit 1
 
 CMD [ "./entrypoint.sh" ]
