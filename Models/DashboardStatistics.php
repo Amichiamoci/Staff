@@ -6,7 +6,7 @@ use mysqli;
 
 final class DashboardStatistics
 {
-    /** Counts each enrollment once using the existing issue list for each parish in scope. */
+    /** Groups enrollments by their most severe readiness issue and totals individual issues separately. */
     public static function RegistrationReadiness(mysqli $connection, int $year, ?int $parish): array
     {
         $parishes = $connection->execute_query(
@@ -18,23 +18,40 @@ final class DashboardStatistics
         )->fetch_all(MYSQLI_ASSOC);
 
         $rows = [];
-        $counts = ['Certificati mancanti' => 0, 'Tutori mancanti' => 0, 'Problemi con i documenti' => 0];
+        $counts = [
+            'Certificati mancanti' => 0,
+            'Tutori mancanti' => 0,
+            'Documenti scaduti' => 0,
+        ];
         foreach ($parishes as $row) {
             $id = (int)$row['id'];
             $issues = ParticipationIssue::ByParish($connection, $year, $id);
+            $missingCertificate = 0;
+            $missingGuardian = 0;
+            $expiredDocument = 0;
             foreach ($issues as $issue) {
                 $counts['Certificati mancanti'] += (int)($issue->Certificate !== null);
                 $counts['Tutori mancanti'] += (int)($issue->Guardian !== null);
-                $counts['Problemi con i documenti'] += (int)($issue->Document !== null || $issue->DocumentExpiry !== null);
+                $counts['Documenti scaduti'] += (int)($issue->DocumentExpiry !== null);
+                if ($issue->Certificate !== null) {
+                    ++$missingCertificate;
+                } elseif ($issue->Guardian !== null) {
+                    ++$missingGuardian;
+                } elseif ($issue->DocumentExpiry !== null) {
+                    ++$expiredDocument;
+                }
             }
-            $count = count($issues);
+            $safe = (int)$row['enrolled'] - $missingCertificate - $missingGuardian - $expiredDocument;
             $rows[] = [
                 'label' => $row['name'],
                 'url' => "/staff?church=$id&year=$year",
-                'values' => [(int)$row['enrolled'] - $count, $count],
+                'values' => [$safe, $missingCertificate, $missingGuardian, $expiredDocument],
             ];
         }
-        return ['rows' => $rows, 'issues' => $counts];
+        return [
+            'rows' => $rows,
+            'issues' => $counts,
+        ];
     }
 
     /** Counts distinct people through the current year, separating first-time and returning participants. */

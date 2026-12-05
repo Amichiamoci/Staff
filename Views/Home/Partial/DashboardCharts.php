@@ -14,8 +14,8 @@ if ($user->Admin || $parish !== null) {
         'filter' => 'readiness',
         'parish' => $parish,
         'category' => 'Parrocchia',
-        'series' => ['Senza problemi', 'Con problemi'],
-        'colors' => ['#198754', '#c2410c'],
+        'series' => ['Senza problemi', 'Certificato mancante', 'Tutore mancante o non valido', 'Documento scaduto'],
+        'colors' => ['#198754', '#dc3545', '#fd7e14', '#ffc107'],
         'type' => 'horizontal',
     ];
 }

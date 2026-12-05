@@ -11,7 +11,8 @@ BEGIN
         `SexFromTaxCode`(a.`tax_code`)                             AS "sex",
 
         IF (TRIM(a.`document`) <> '', NULL, 'Mancante')             AS "document",
-        `ExpiryWarning`(a.`document_expiry`, 62)                   AS "document_expiry",
+        IF(a.`document_expiry` < DATE(CONCAT(i.`edition_year`, '-09-01')),
+            'Documento scaduto!', NULL)                            AS "document_expiry",
 
         IF (i.`medical_certificate` IS NOT NULL, NULL, 'Mancante') AS "certificate",
         `GuardianIssue` (a.`birth_date`, i.`guardian`)             AS "guardian",
