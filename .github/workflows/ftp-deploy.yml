@@ -3,6 +3,7 @@ name: FTP deploy to production
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -29,67 +30,27 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
-          extensions: fileinfo, gd, mbstring, mysqli, sodium
+          php-version: '8.5'
+          extensions: fileinfo, gd, intl, mbstring, mysqli, sodium, zip
           tools: composer:v2
           coverage: none
         env:
           update: true
 
-      - name: Cache php libraries
-        uses: actions/cache@v6
-        id: cache
-        with:
-          path: ./vendor/
-          key: ${{ runner.os }}-php84-vendor-${{ hashFiles('./composer.lock') }}
-
-      - name: Install php Dependencies
-        if: steps.cache.outputs.cache-hit != 'true'
-        uses: nick-invision/retry@v4
-        with:
-          timeout_minutes: 5
-          max_attempts: 5
-          command: composer install --no-interaction --no-progress --optimize-autoloader --no-dev
-
-      - name: Prepare deployment configuration
-        env:
-          MYSQL_HOST: ${{ secrets.DB_ADDRESS }}
-          MYSQL_USER: ${{ secrets.DB_USER }}
-          MYSQL_PASSWORD: ${{ secrets.DB_PASSWORD }}
-          MYSQL_DATABASE: ${{ secrets.DB_MASTER_DATABASE }}
-          RECAPTCHA_PUBLIC_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
-          RECAPTCHA_SECRET_KEY: ${{ secrets.RECAPTCHA_SECRET }}
-          MAIL_OUTPUT_ADDRESS: ${{ secrets.SMTP_USER }}
-          SMTP_HOST: ${{ vars.SMTP_HOST }}
-          SMTP_PORT: ${{ vars.SMTP_PORT }}
-          SMTP_USER: ${{ secrets.SMTP_USER }}
-          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-          CODICE_COMITATO_CSI: ${{ secrets.CODICE_COMITATO_CSI }}
-          CODICE_SOCIETA_CSI: ${{ secrets.CODICE_SOCIETA_CSI }}
+      - name: Prepare application files
         run: |
-          umask 077
-          python3 - <<'PYTHON'
-          import json
-          import os
+          mkdir deploy
+          cp -R Api Controllers Models Public Utils Views script deploy/
+          cp composer.json composer.lock config.php index.php deploy/
+          cp docker/apache.htaccess deploy/.htaccess
 
-          keys = (
-              "MYSQL_HOST", "MYSQL_USER", "MYSQL_PASSWORD", "MYSQL_DATABASE",
-              "RECAPTCHA_PUBLIC_KEY", "RECAPTCHA_SECRET_KEY", "MAIL_OUTPUT_ADDRESS",
-              "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD",
-              "CODICE_COMITATO_CSI", "CODICE_SOCIETA_CSI",
-          )
-          values = {key: os.environ[key] for key in keys}
-          values["DOMAIN"] = "amichiamoci.it"
-          values["SESSION_COOKIE_SECURE"] = "1"
+      - name: Install production dependencies
+        working-directory: deploy
+        run: composer install --no-interaction --no-progress --optimize-autoloader --no-dev
 
-          with open(".env", "w", encoding="utf-8") as env_file:
-              for key, value in values.items():
-                  encoded = json.dumps(value, ensure_ascii=False).replace("$", r"\$")
-                  env_file.write(f"{key}={encoded}\n")
-          PYTHON
-
-      - name: Copy .htaccess
-        run: cp ./docker/apache.htaccess ./.htaccess
+      - name: Compile the portal stylesheet
+        working-directory: deploy/Public/css
+        run: npx --yes sass staff.scss staff.css
 
       - name: 📂 Sync files
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
@@ -97,19 +58,18 @@ jobs:
           server: ${{ secrets.FTP_ENDPOINT }}
           username: ${{ secrets.FTP_USER }}
           password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: deploy/
           server-dir: ${{ secrets.FTP_FOLDER_BASE }}admin/
           log-level: minimal
           exclude: |
             **/.git*
             **/.git*/**
             **/node_modules/**
+            **/.env
+            **/.env.*
             **/data/**
-            **/tests/**
+            Database/**
             *.md
-            *.sql
             Dockerfile
-            docker-compose.yml
             .dockerignore
-            *.sh
-            **/Database/**
-            **/.vscode/**
+            docker/**
