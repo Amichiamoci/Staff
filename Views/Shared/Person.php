@@ -243,7 +243,7 @@ assert(isset($P) && is_string($P), 'var $P not valid');
             </a>
 
             <?php if (isset($person->Participant->Certificate)) { ?>
-                <?php if (Authorization::CanAccessCertificate($user, $person->Participant->Parish)) { ?>
+                <?php if (Authorization::CanAccessPerson($user, $person)) { ?>
                     <a  href="<?= $P ?>/file/certificate?year=<?= $person->Participant->Year ?>&person_id=<?= $person->Participant->PersonId ?>"
                         title="Scarica il certificato medico"
                         class="btn btn-sm btn-success"
@@ -261,17 +261,9 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                         Certificato
                     </a>
                 <?php } ?>
-            <?php } elseif (Authorization::CanAccessCertificate($user, $person->Participant->Parish)) { ?>
+            <?php } else { ?>
                 <a  href="<?= $P ?>/file/modifica_iscrizione?year=<?= $person->Participant->Year ?>&person_id=<?= $person->Participant->PersonId ?>"
                     title="Certificato mancante, carica il certificato medico"
-                    class="btn btn-sm btn-warning"
-                >
-                    <i class="bi bi-exclamation-triangle"></i>
-                    Certificato
-                </a>
-            <?php } else { ?>
-                <a  href="#"
-                    title="Certificato mancante!"
                     class="btn btn-sm btn-warning"
                 >
                     <i class="bi bi-exclamation-triangle"></i>
@@ -299,7 +291,7 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                 <?php } ?>
             <?php } ?>
 
-            <?php if ($user->Admin) { ?>
+            <?php if (Authorization::CanAccessPerson($user, $person)) { ?>
                 <form
                     action="<?= $P ?>/staff/delete_iscrizione"
                     method="post"
