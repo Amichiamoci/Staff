@@ -7,7 +7,7 @@ if (isset($ip) && is_string($ip)) {
             type="button"
             class="btn btn-link font-monospace p-0 text-reset link-underline link-underline-opacity-0"
             title="Copia l’indirizzo IP"
-            data-copy-ip
+            data-copy-feedback="IP copiato"
         >
             <?= htmlspecialchars($ip) ?>
         </button>

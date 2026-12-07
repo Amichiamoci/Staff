@@ -1,14 +1,14 @@
 $(function () {
     const feedbackTimers = new WeakMap();
 
-    $(document).on('click', '[data-copy-ip]', async function () {
+    $(document).on('click', '[data-copy-feedback]', async function () {
         const $feedback = $(this).siblings('[role="status"]');
         clearTimeout(feedbackTimers.get($feedback[0]));
         $feedback.empty();
 
         try {
             await navigator.clipboard.writeText($(this).text().trim());
-            $feedback.text('IP copiato');
+            $feedback.text($(this).attr('data-copy-feedback'));
         } catch {
             $feedback.text('Copia non riuscita');
         }

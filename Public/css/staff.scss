@@ -175,3 +175,11 @@
 .event-parish-chart {
     max-inline-size: 19rem;
 }
+
+.card-header[data-person-sex="M"] {
+    border-bottom: 3px solid var(--bs-blue);
+}
+
+.card-header[data-person-sex="F"] {
+    border-bottom: 3px solid var(--bs-pink);
+}

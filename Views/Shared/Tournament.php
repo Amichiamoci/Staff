@@ -291,7 +291,7 @@ $details_label = $can_manage_tournaments ? 'Modifica il torneo' : 'Vedi il torne
             <?php if ($show_details && $tournament->MatchIds !== []) { ?>
                 <a  href="<?= $P ?>/sport/tournament?id=<?= $tournament->Id ?>"
                     title="<?= $user->Admin ? 'Aggiungi un risultato a una partita' : 'Vedi le partite del torneo' ?>"
-                    class="btn btn-sm <?= $user->Admin ? 'btn-primary' : 'btn-outline-primary' ?>"
+                    class="btn btn-sm btn-primary"
                 >
                     <i  class="bi <?= $user->Admin ? 'bi-pencil-square' : 'bi-calendar-week' ?>"
                         aria-hidden="true"

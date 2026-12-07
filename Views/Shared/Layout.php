@@ -139,7 +139,7 @@ assert(isset($title) && is_string($title), 'var $title not valid');
 
         <script src="<?= $P ?>/js/scoreboard.js"     defer></script>
         <script src="<?= $P ?>/js/match-handling.js" defer></script>
-        <script src="<?= $P ?>/js/copy-ip.js"        defer></script>
+        <script src="<?= $P ?>/js/copy-text.js"      defer></script>
         
         <?php ExternalAssets::swup(); ?>
         <script src="<?= $P ?>/js/navigation.js"     defer></script>
