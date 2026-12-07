@@ -43,7 +43,11 @@
             "Amichiamoci\\": "./"
         }
     },
+    "scripts": {
+        "pre-autoload-dump": "Google\\Task\\Composer::cleanup"
+    },
     "extra": {
+        "google/apiclient-services": ["Drive"],
         "credits": {
             "PHP 8.4+ e relative estensioni": "PHP-3.01 (con licenze specifiche per alcuni componenti)",
             "Composer": "MIT",
