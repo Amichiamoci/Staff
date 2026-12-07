@@ -7,6 +7,7 @@ assert(isset($csrfToken) && is_string($csrfToken), 'var $csrfToken not valid');
 assert(!isset($to) || is_string($to), 'var $to not valid');
 assert(!isset($subject) || is_string($subject), 'var $subject not valid');
 assert(!isset($body) || is_string($body), 'var $body not valid');
+assert(isset($people) && is_array($people), 'var $people not valid');
 
 ?>
 
@@ -47,8 +48,21 @@ assert(!isset($body) || is_string($body), 'var $body not valid');
             autocapitalize="none"
             spellcheck="false"
             value="<?= htmlspecialchars($to ?? '') ?>"
+            list="email-suggestions"
         >
         <label for="to">Destinatario</label>
+        <div class="invalid-feedback">
+            Per favore, immetti un'email
+        </div>
+        <datalist id="email-suggestions">
+            <?php foreach ($people as $person) { ?>
+                <?php if (!empty($person->Email)) { ?>
+                    <option value="<?= htmlspecialchars($person->Email) ?>">
+                        <?= htmlspecialchars($person->Name . ' ' . $person->Surname) ?>
+                    </option>
+                <?php } ?>
+            <?php } ?>
+        </datalist>
     </div>
     <div class="form-floating mb-3">
         <input

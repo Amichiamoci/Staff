@@ -5,7 +5,7 @@ namespace Amichiamoci\Controllers;
 use Richie314\SimpleMvc\Controllers\Attributes\RequireLogin;
 use Richie314\SimpleMvc\Http\StatusCode;
 
-use Amichiamoci\Models\{Email, Message};
+use Amichiamoci\Models\{Email, Message, Person};
 use Amichiamoci\Utils\Email as EmailSender;
 
 class EmailController
@@ -109,10 +109,11 @@ extends Controller
             view: 'Email/send',
             title: 'Invia email',
             data: [
-                'to' => $to,
-                'subject' => $subject,
-                'body' => $body,
+                'to'        => $to,
+                'subject'   => $subject,
+                'body'      => $body,
                 'csrfToken' => $token,
+                'people'    => Person::AccountCandidates($this->DB, $to ?? ''),
             ],
         );
     }
