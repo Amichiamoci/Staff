@@ -293,44 +293,52 @@ class Person extends PersonBase
         return $result->fetch_all(mode: MYSQLI_ASSOC);
     }
 
-    /** Returns shared email addresses with their associated people and skips inconsistent aggregate rows. */
-    public static function DulicateEmails(\mysqli $connection): array
+    /** Lists every person sharing a nonblank address, grouped by the canonical address from the duplicate-email view. */
+    public static function DuplicateEmails(\mysqli $connection): array
     {
-        if (!$connection)
-            return [];
-
-        $query = "SELECT * FROM `email_duplicate`";
-        $result = $connection->query(query: $query);
-        if (!$result)
-            return [];
-
-        $arr = [];
-        while ($row = $result->fetch_assoc())
-        {
-            $ids = explode(separator: ', ', string: $row['person_ids']);
-            $names = explode(separator: ', ', string: $row['person_names']);
-
-            if (count(value: $ids) !== count(value: $names) ||
-                (int)$row['total'] !== count(value: $ids)
-            ) {
-                continue;
-            }
-
-            $anagrafiche = [];
-            for ($i = 0; $i < count(value: $ids); $i++) {
-                $anagrafiche[] = [
-                    'id' => (int)$ids[$i],
-                    'name' => $names[$i],
-                ];
-            }
-
-            $arr[] = [
-                'email' => $row['email'],
-                'total' => (int)$row['total'],
-                'who' => $anagrafiche,
-            ];
+        $rows = $connection->query("SELECT
+                d.`email`,
+                p.`id`,
+                p.`name`,
+                p.`surname`,
+                p.`birth_date`
+            FROM `email_duplicate` d
+                INNER JOIN `person` p ON LOWER(TRIM(p.`email`)) = d.`email`
+            WHERE d.`email` <> ''
+            ORDER BY d.`total` DESC, d.`email`, p.`surname`, p.`name`, p.`id`");
+        $groups = [];
+        foreach ($rows as $row) {
+            $groups[$row['email']][] = $row;
         }
-        return $arr;
+        return $groups;
+    }
+
+    /** Clears the address from the reviewed group, returning false if its membership has changed. */
+    public static function ResolveDuplicateEmail(\mysqli $connection, string $email, int $keeper, string $members): bool
+    {
+        $connection->begin_transaction();
+        try {
+            $rows = $connection->execute_query('SELECT `id`
+                FROM `person`
+                WHERE LOWER(TRIM(`email`)) = ?
+                ORDER BY `surname`, `name`, `id`
+                FOR UPDATE', [$email]);
+            $ids = array_map('intval', array_column($rows->fetch_all(MYSQLI_ASSOC), 'id'));
+            if (count($ids) < 2 || implode(',', $ids) !== $members || !in_array($keeper, $ids, true)) {
+                $connection->rollback();
+                return false;
+            }
+            $others = array_values(array_diff($ids, [$keeper]));
+            $placeholders = implode(', ', array_fill(0, count($others), '?'));
+            $connection->execute_query("UPDATE `person`
+                SET `email` = NULL
+                WHERE `id` IN ($placeholders)", $others);
+            $connection->commit();
+            return true;
+        } catch (\Throwable $error) {
+            $connection->rollback();
+            throw $error;
+        }
     }
 
     /** Lists people without a recorded email address. */

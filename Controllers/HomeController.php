@@ -127,10 +127,30 @@ extends Controller
     }
 
     #[RequireLogin(requireAdmin: true)]
-    public function duplicate_emails(): StatusCode
+    public function duplicate_emails(
+        ?string $email = null,
+        ?int $keeper = null,
+        ?string $members = null,
+        ?string $csrf_token = null,
+    ): StatusCode
     {
-        return $this->Json(
-            object: Person::DulicateEmails(connection: $this->DB)
+        if ($this->IsPost()) {
+            if (!$this->ValidAccountToken($csrf_token) || $email === null || trim($email) === '' || ($keeper ?? 0) <= 0 || $members === null) {
+                return $this->BadRequest();
+            }
+            $resolved = Person::ResolveDuplicateEmail($this->DB, $email, $keeper, $members);
+            $this->Message($resolved
+                ? Message::Success('Indirizzo conservato per la persona selezionata.')
+                : Message::Warn('Il gruppo è cambiato. Controlla l’elenco aggiornato.'));
+            return $this->RedirectWithStatus($this->PathPrefix . '/duplicate_emails', StatusCode::SeeOther);
+        }
+        return $this->Render(
+            view: 'Home/duplicate_emails',
+            title: 'Email condivise',
+            data: [
+                'groups' => Person::DuplicateEmails($this->DB),
+                'csrf_token' => $this->AccountToken(),
+            ],
         );
     }
 

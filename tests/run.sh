@@ -30,5 +30,6 @@ php tests/api.php "$1"
 php tests/directories.php "$1"
 php tests/directories.php "$1" --non-admin parrocchie
 php tests/directories.php "$1" --non-admin commissioni
+php tests/directories.php "$1" --non-admin duplicate_emails
 
 php -d zend.assertions=1 tests/schema.php "$1"

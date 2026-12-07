@@ -180,6 +180,7 @@ assert(isset($php_info) && is_string($php_info));
             <h2 class="card-header h5 bg-body-tertiary px-4 py-3">Strumenti di amministrazione</h2>
             <ul class="list-group list-group-flush">
                 <?php foreach ([
+                    ['/duplicate_emails', 'Email condivise', 'Gestisci gli indirizzi email condivisi', 'bi-envelope'],
                     ['/parrocchie', 'Parrocchie', 'Gestisci le parrocchie', 'bi-buildings'],
                     ['/commissioni', 'Commissioni', 'Gestisci le commissioni', 'bi-people'],
                     ['/file/list', 'Sorgenti file', 'Sfoglia le sorgenti file', 'bi-folder2-open'],
@@ -225,9 +226,6 @@ assert(isset($php_info) && is_string($php_info));
 <div class="row g-4 mt-1">
     <div class="col-12 col-lg-6">
         <?php require __DIR__ . '/Partial/CronCard.php'; ?>
-    </div>
-    <div class="col-12 col-lg-6">
-        <?php require __DIR__ . '/Partial/EmailDuplicatesCard.php'; ?>
     </div>
 </div>
 

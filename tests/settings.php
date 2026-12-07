@@ -26,4 +26,53 @@ $form['csrf_token'] = $_SESSION['account_csrf_token'];
 request($db, '/settings', StatusCode::Ok, $form, $admin);
 $before['cron_enable_http'] = true;
 check(Settings::Read($db) === $before, 'Saving one setting changed other values.');
-echo "Settings checks passed.\n";
+
+$path = '/duplicate_emails';
+check(str_contains($html, $path), 'Admin settings must link to shared email management.');
+$shared = 'shared@example.invalid';
+$keeper = fixturePerson($db, $shared);
+$other = fixturePerson($db, $shared);
+$db->execute_query('UPDATE `person` SET `email` = ? WHERE `id` = ?', [' SHARED@example.invalid ', $other]);
+$page = request($db, $path, StatusCode::Ok, user: $admin);
+foreach ([$keeper, $other] as $id) {
+    check(str_contains($page, "id=\"keeper-$id\""), 'Each person sharing the address must be selectable.');
+}
+$choice = [
+    'email' => $shared,
+    'keeper' => (string)$keeper,
+    'members' => "$keeper,$other",
+];
+request($db, $path, StatusCode::BadRequest, $choice, $admin);
+$choice['csrf_token'] = $_SESSION['account_csrf_token'];
+request($db, $path, StatusCode::SeeOther, array_replace($choice, [
+    'keeper' => (string)$admin->Person->Id,
+]), $admin);
+$third = fixturePerson($db, $shared);
+request($db, $path, StatusCode::SeeOther, $choice, $admin);
+check((int)$db->execute_query('SELECT COUNT(*) FROM `person` WHERE LOWER(TRIM(`email`)) = ?', [$shared])->fetch_column() === 3,
+    'A stale group or unrelated keeper must leave all addresses intact.');
+$choice['members'] .= ",$third";
+request($db, $path, StatusCode::SeeOther, $choice, $admin);
+check($db->execute_query('SELECT `email` FROM `person` WHERE `id` = ?', [$keeper])->fetch_column() === $shared
+    && (int)$db->execute_query('SELECT COUNT(*) FROM `person` WHERE `id` IN (?, ?) AND `email` IS NULL', [$other, $third])->fetch_column() === 2,
+    'Only the chosen person may keep the shared email.');
+check(str_contains(request($db, $path, StatusCode::Ok, user: $admin), 'Nessun indirizzo email condiviso.'), 'Resolved groups must disappear.');
+foreach ([2, 4, 3, 5, 6] as $count) {
+    for ($i = 0; $i < $count; $i++) {
+        fixturePerson($db, "group-$count@example.invalid");
+    }
+}
+$page = request($db, $path, StatusCode::Ok, user: $admin);
+$document = new DOMDocument();
+@$document->loadHTML($page);
+$cards = (new DOMXPath($document))->query('//form[.//input[@name="keeper"]]');
+check($cards->length === 5, 'Expected one card per shared address.');
+foreach ([6, 5, 4, 3, 2] as $index => $count) {
+    $card = $cards->item($index);
+    check(str_contains($card->textContent, "group-$count@example.invalid"), 'Largest email groups must appear first.');
+    $classes = explode(' ', $card->getAttribute('class'));
+    check(in_array('border-danger', $classes, true) === ($count >= 5)
+        && in_array('border-warning', $classes, true) === ($count === 3 || $count === 4),
+        'Shared email card border does not match the group size.');
+}
+echo "Settings and shared email checks passed.\n";
