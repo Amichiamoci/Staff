@@ -3,7 +3,7 @@
 use Richie314\SimpleMvc\Http\StatusCode;
 
 use Amichiamoci\Models\Api\Token;
-use Amichiamoci\Models\{Event, EventParticipant, ShirtSize, User};
+use Amichiamoci\Models\{Event, Participant, ShirtSize, User};
 
 require __DIR__ . '/fixture.php';
 
@@ -15,7 +15,7 @@ $edition = json_decode(request($db, '/api/edition', StatusCode::Ok), true, flags
 check(isset($edition['edition']['year']), 'Current edition details are missing.');
 request($db, '/api/event', StatusCode::NotFound);
 $person = fixturePerson($db, 'person@example.invalid');
-EventParticipant::Create($db, $person, null, null, 1, ShirtSize::M, (int)date('Y'));
+Participant::Create($db, $person, null, null, 1, ShirtSize::M, (int)date('Y'));
 $session = json_decode(request($db, '/api/login', StatusCode::Ok, [
     'email' => 'person@example.invalid',
 ]), true, flags: JSON_THROW_ON_ERROR)['session'];

@@ -11,7 +11,7 @@ ALTER TABLE `edition`
     ADD COLUMN `image_path` VARCHAR(256),
     ADD COLUMN `logo_author` VARCHAR(256);
 
-ALTER TABLE `event_participant`
+ALTER TABLE `participant`
     ADD COLUMN `legacy_id` INT UNIQUE;
 
 ALTER TABLE `sport`

@@ -6,7 +6,7 @@ use Richie314\SimpleMvc\Http\StatusCode;
 use Richie314\SimpleMvc\Routers\Router;
 
 use Amichiamoci\Controllers\{HomeController, SportController, StaffController, TeamsController, UserController};
-use Amichiamoci\Models\{Committee, CsiMembership, DocumentType, Edition, EventParticipant, Field, MatchGame, Parish, ParishScore, ParticipationIssue, Person, PersonWithParticipation, Score, ShirtSize, Sport, Team, TeamRoster, Tournament, TournamentType, User};
+use Amichiamoci\Models\{Committee, CsiMembership, DocumentType, Edition, Participant, Field, MatchGame, Parish, ParishScore, ParticipationIssue, Person, PersonWithParticipation, Score, ShirtSize, Sport, Team, TeamRoster, Tournament, TournamentType, User};
 
 require __DIR__ . '/fixture.php';
 $db = fixtureDatabase((int)$argv[1]);
@@ -18,7 +18,7 @@ $person = Person::CreateOrUpdate($db, 'Synthetic', 'Participant', '2000-01-01', 
 $guardian = Person::CreateOrUpdate($db, 'Synthetic', 'Guardian', '1970-01-01', 'Fixture', null,
     'guardian@example.invalid', 'SYNTHETIC_GUARDIAN', 1, '2099-01-01', 'staff:///guardian.pdf');
 check($person > 0 && $guardian > 0, 'Person creation failed.');
-check(EventParticipant::Create($db, $person, $guardian, 'staff:///certificate.pdf', $parish->Id, ShirtSize::M, $edition->Year), 'Participant creation failed.');
+check(Participant::Create($db, $person, $guardian, 'staff:///certificate.pdf', $parish->Id, ShirtSize::M, $edition->Year), 'Participant creation failed.');
 $db->execute_query('INSERT INTO `sport` (`name`, `area`) VALUES (?, ?)', ['Fixture sport', 'Calcio']);
 $sport = (int)$db->insert_id;
 Field::Save($db, null, 'Fixture field', 'Fixture address', 43.5, 10.5);
@@ -61,13 +61,13 @@ try {
     check($error->getCode() === 1062, 'A user can only have one enrollment row per edition.');
 }
 
-foreach ([Committee::class, CsiMembership::class, DocumentType::class, Edition::class, EventParticipant::class,
+foreach ([Committee::class, CsiMembership::class, DocumentType::class, Edition::class, Participant::class,
     Field::class, MatchGame::class, Parish::class, Person::class, PersonWithParticipation::class,
     Score::class, Sport::class, Team::class, Tournament::class, TournamentType::class, User::class] as $model) {
     $model::All($db);
 }
 check(Person::ById($db, $person)->TaxCode === 'SYNTHETIC_PARTICIPANT', 'Person row mapping failed.');
-check(EventParticipant::ByKey($db, $edition->Year, $person)->GuardianId === $guardian, 'Guardian mapping failed.');
+check(Participant::ByKey($db, $edition->Year, $person)->GuardianId === $guardian, 'Guardian mapping failed.');
 check(count(TeamRoster::ById($db, $teams[0])->RosterMembers) === 1, 'Team roster mapping failed.');
 check(MatchGame::ById($db, $match)->Field->Name === 'Fixture field', 'Field mapping failed.');
 check(Score::ById($db, $score)->Away === '1', 'Score mapping failed.');
@@ -75,7 +75,7 @@ check(User::ById($db, $user->Id)->Committees === ['Fixture committee'], 'User co
 check(count(ParishScore::All($db, (int)date('Y'))) === 1, 'Parish score mapping failed.');
 foreach ([ShirtSize::XL, ShirtSize::XL, ShirtSize::XXS] as $i => $size) {
     $id = fixturePerson($db, "shirt-$i@example.invalid");
-    check(EventParticipant::Create($db, $id, $guardian, 'staff:///fixture.pdf', $parish->Id, $size, $edition->Year), 'Shirt fixture enrollment failed.');
+    check(Participant::Create($db, $id, $guardian, 'staff:///fixture.pdf', $parish->Id, $size, $edition->Year), 'Shirt fixture enrollment failed.');
 }
 $shirts = $parish->Shirts($db, (int)date('Y'));
 check(array_column($shirts, 'size') === ['XXS', 'M', 'XL']

@@ -2,7 +2,7 @@
 
 use Richie314\SimpleMvc\Http\StatusCode;
 
-use Amichiamoci\Models\{DashboardStatistics, EventParticipant, ShirtSize, User};
+use Amichiamoci\Models\{DashboardStatistics, Participant, ShirtSize, User};
 
 require __DIR__ . '/fixture.php';
 
@@ -16,7 +16,7 @@ $year = (int)date('Y') - 2;
 $db->execute_query('INSERT INTO `edition` (`year`) VALUES (?), (?)', [$year, $year + 1]);
 $person = fixturePerson($db, 'participant@example.invalid');
 foreach ([$year, $year + 1] as $edition) {
-    check(EventParticipant::Create($db, $person, null, 'staff:///fixture.pdf', 1, ShirtSize::M, $edition), 'Fixture enrollment failed.');
+    check(Participant::Create($db, $person, null, 'staff:///fixture.pdf', 1, ShirtSize::M, $edition), 'Fixture enrollment failed.');
 }
 foreach ([
     ["$year-08-31", $year, 1],
@@ -39,7 +39,7 @@ foreach (['certificate', 'guardian', 'document'] as $problem) {
         [$problem === 'document' ? '2000-01-01' : (date('Y') - 12) . '-01-01', "$year-08-31", $id],
     );
     $certificate = $problem === 'certificate' ? null : 'staff:///fixture.pdf';
-    check(EventParticipant::Create($db, $id, null, $certificate, 1, ShirtSize::M, $year), 'Overlap fixture enrollment failed.');
+    check(Participant::Create($db, $id, null, $certificate, 1, ShirtSize::M, $year), 'Overlap fixture enrollment failed.');
 }
 $readiness = DashboardStatistics::RegistrationReadiness($db, $year, 1);
 check($readiness['rows'][0]['values'] === [1, 1, 1, 1], 'Each enrollment must appear once with its worst issue.');

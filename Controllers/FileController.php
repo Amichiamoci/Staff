@@ -9,7 +9,7 @@ use RuntimeException;
 use Richie314\SimpleMvc\Controllers\Attributes\RequireLogin;
 use Richie314\SimpleMvc\Http\StatusCode;
 
-use Amichiamoci\Models\{Person, EventParticipant};
+use Amichiamoci\Models\{Person, Participant};
 use Amichiamoci\Utils\Authorization;
 
 class FileController extends Controller
@@ -37,7 +37,7 @@ class FileController extends Controller
             return $this->NotFound();
         }
 
-        $iscrizione = EventParticipant::ByKey($this->DB, $year, $person_id);
+        $iscrizione = Participant::ByKey($this->DB, $year, $person_id);
         if ($iscrizione === null) {
             return $this->NotFound();
         }

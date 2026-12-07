@@ -131,7 +131,7 @@ CREATE TABLE `team_participant` (
 
   PRIMARY KEY (`team`, `person_id`),
   FOREIGN KEY (`team`, `edition_year`)      REFERENCES `team` (`id`, `edition_year`)                     ON DELETE CASCADE ON UPDATE CASCADE,
-  FOREIGN KEY (`edition_year`, `person_id`) REFERENCES `event_participant` (`edition_year`, `person_id`) ON DELETE CASCADE ON UPDATE CASCADE
+  FOREIGN KEY (`edition_year`, `person_id`) REFERENCES `participant` (`edition_year`, `person_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 
@@ -326,8 +326,8 @@ CREATE TABLE `parish_score` (
   FOREIGN KEY (`parish`)       REFERENCES `parish` (`id`)    ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
-DROP TABLE IF EXISTS `event_participant`;
-CREATE TABLE `event_participant` (
+DROP TABLE IF EXISTS `participant`;
+CREATE TABLE `participant` (
   `person_id`           INT NOT NULL,
   `edition_year`        YEAR(4) NOT NULL,
   `guardian`            INT DEFAULT NULL,

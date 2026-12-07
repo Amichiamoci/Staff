@@ -4,7 +4,7 @@ SELECT
     p.`id`,
     p.`name`,
     COUNT(*) AS "enrolled"
-FROM `event_participant` i
+FROM `participant` i
 	INNER JOIN `edition` e   ON e.`year` = i.`edition_year`
 	INNER JOIN `parish` p    ON p.`id` = i.`parish`
 GROUP BY e.`year`, p.`id`, p.`name`;
@@ -13,7 +13,7 @@ CREATE OR REPLACE VIEW `dashboard_first_enrollment` AS
 SELECT
     i.`person_id`,
     MIN(e.`year`) AS "first_year"
-FROM `event_participant` i
+FROM `participant` i
 	INNER JOIN `edition` e ON e.`year` = i.`edition_year`
 GROUP BY i.`person_id`;
 
@@ -23,7 +23,7 @@ SELECT
     COUNT(DISTINCT i.`person_id`)                                              AS "total",
     COUNT(DISTINCT CASE WHEN f.`first_year` = e.`year` THEN i.`person_id` END) AS "first_time"
 FROM `edition` e
-	LEFT OUTER JOIN `event_participant` i                   ON i.`edition_year` = e.`year`
+	LEFT OUTER JOIN `participant` i                         ON i.`edition_year` = e.`year`
 	LEFT OUTER JOIN `dashboard_first_enrollment` f          ON f.`person_id` = i.`person_id`
 GROUP BY e.`year`;
 
@@ -34,7 +34,7 @@ SELECT
     i.`shirt_size` AS "size",
     COUNT(*)       AS "quantity",
     0              AS "staff"
-FROM `event_participant` i
+FROM `participant` i
 GROUP BY i.`edition_year`, i.`parish`, i.`shirt_size`
 UNION ALL
 SELECT

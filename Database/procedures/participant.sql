@@ -30,7 +30,7 @@ BEGIN
         i.`shirt_size`                                                  AS "shirt_size",
         CONCAT (a2.`surname`, ' ', a2.`name`)                           AS "guardian",
         i.`guardian`                                                    AS "guardian_id"
-    FROM `event_participant` i
+    FROM `participant` i
 	    INNER JOIN `edition` e            ON e.`year` = i.`edition_year`
 	    INNER JOIN `person_extended` a    ON a.`id` = i.`person_id`
 	    INNER JOIN `parish` p             ON p.`id` = i.`parish`
@@ -68,7 +68,7 @@ BEGIN
         i.`guardian`                                                    AS "guardian_id"
     FROM `person_extended` AS a
 	    INNER JOIN `document_type` t              ON a.`document_type` = t.`id`
-	    INNER JOIN `event_participant` i          ON a.`id` = i.`person_id`
+	    INNER JOIN `participant` i                ON a.`id` = i.`person_id`
 	    INNER JOIN `edition` e                    ON i.`edition_year` = e.`year`
 	    INNER JOIN `parish` p                     ON i.`parish` = p.`id`
 	    LEFT OUTER JOIN `person` a2               ON i.`guardian` = a2.`id`
@@ -101,7 +101,7 @@ BEGIN
                 i.`edition_year`,
                 `parish`.`name`
             FROM `parish`
-	            INNER JOIN `event_participant` i ON `parish`.`id` = i.`parish`
+	            INNER JOIN `participant` i       ON `parish`.`id` = i.`parish`
             UNION ALL
             SELECT
                 pse.`shirt_size`                         AS "shirt_size",
@@ -143,7 +143,7 @@ lista_body:BEGIN
                 i.`shirt_size`,
                 i.`person_id`,
                 i.`edition_year`
-            FROM `event_participant` i
+            FROM `participant` i
 	            INNER JOIN `parish` p ON i.`parish` = p.`id`
             UNION ALL
             SELECT CONCAT("Staffisti ", YEAR(CURRENT_DATE)) AS "name",

@@ -7,7 +7,7 @@ use Richie314\SimpleMvc\Routers\Router;
 use Richie314\SimpleVirtualFS\VirtualFilesystem;
 
 use Amichiamoci\Controllers\FileController;
-use Amichiamoci\Models\{EventParticipant, Parish, Person, ShirtSize, User};
+use Amichiamoci\Models\{Participant, Parish, Person, ShirtSize, User};
 
 require __DIR__ . '/fixture.php';
 
@@ -16,7 +16,7 @@ $db = fixtureDatabase((int)$argv[1]);
 $year = (int)date('Y');
 $id = Person::CreateOrUpdate($db, 'Fixture', 'Person', '2000-01-01', 'Fixture', null,
     'person@example.invalid', 'FIXTURE', 1, '2099-01-01', 'drive:///document.pdf');
-EventParticipant::Create($db, $id, null, 'drive:///certificate.pdf', 1, ShirtSize::M, $year);
+Participant::Create($db, $id, null, 'drive:///certificate.pdf', 1, ShirtSize::M, $year);
 
 $directory = sys_get_temp_dir() . '/staff-access-' . bin2hex(random_bytes(12));
 mkdir($directory, 0700);

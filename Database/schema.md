@@ -176,7 +176,7 @@ erDiagram
         year(4) edition_year PK, FK
         varchar(8) score
     }
-    event_participant {
+    participant {
         int person_id PK, FK
         year(4) edition_year PK, FK
         int guardian FK
@@ -231,7 +231,7 @@ erDiagram
     tournament_type ||--o{ tournament : "tournament_type"
     edition ||--o{ tournament : "edition_year"
     team ||--o{ team_participant : "team,edition_year"
-    event_participant ||--o{ team_participant : "edition_year,person_id"
+    participant ||--o{ team_participant : "edition_year,person_id"
     field |o--o{ match : "field"
     team ||--o{ match : "home_team"
     team ||--o{ match : "away_team"
@@ -244,13 +244,13 @@ erDiagram
     user ||--o{ token : "user_id"
     edition ||--o{ parish_score : "edition_year"
     parish ||--o{ parish_score : "parish"
-    person ||--o{ event_participant : "person_id"
-    person |o--o{ event_participant : "guardian"
-    parish ||--o{ event_participant : "parish"
-    edition ||--o{ event_participant : "edition_year"
+    person ||--o{ participant : "person_id"
+    person |o--o{ participant : "guardian"
+    parish ||--o{ participant : "parish"
+    edition ||--o{ participant : "edition_year"
     user ||--o{ user_participation : "user_id"
     edition ||--o{ user_participation : "edition_year"
-    shirt_size ||--o{ event_participant : "shirt_size"
+    shirt_size ||--o{ participant : "shirt_size"
     shirt_size o|--o{ user_participation : "shirt_size"
     api_token ||--o{ api_usage : "token_id"
 ```

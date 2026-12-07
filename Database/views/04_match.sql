@@ -166,7 +166,7 @@ SELECT
     -- Se ha il certificato medico
     IF (i.`medical_certificate` IS NULL, 1, 0) AS "needs_certificate"
 FROM `person` a
-	INNER JOIN `event_participant` i                ON i.`person_id` = a.`id` -- Iscrizione
+	INNER JOIN `participant` i                      ON i.`person_id` = a.`id` -- Iscrizione
 	INNER JOIN `team_participant` si                ON si.`person_id` = i.`person_id` AND si.`edition_year` = i.`edition_year` -- Partecipazione in squadra
 	INNER JOIN `team` s                             ON s.`id` = si.`team` -- Squadra dove si partecipa
 	INNER JOIN `today_pending_match` p              ON p.`home_id` = s.`id` OR p.`away_id` = s.`id` -- Partita da fare

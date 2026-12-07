@@ -8,7 +8,7 @@ use Richie314\SimpleMvc\Http\StatusCode;
 use Amichiamoci\Models\{
     TeamRoster,
     Edition,
-    EventParticipant,
+    Participant,
     Parish,
     Settings,
     Sport,
@@ -127,7 +127,7 @@ extends Controller
                 'editions' => Edition::All(connection: $this->DB),
 
                 'sport' => Sport::All(connection: $this->DB),
-                'participants' => EventParticipant::All(connection: $this->DB, edition_year: $edition),
+                'participants' => Participant::All(connection: $this->DB, edition_year: $edition),
 
                 'members' => [],
                 'coaches' => $coaches,
@@ -167,7 +167,7 @@ extends Controller
                 'editions' => Edition::All(connection: $this->DB),
 
                 'sport' => Sport::All(connection: $this->DB),
-                'participants' => EventParticipant::All(connection: $this->DB, edition_year: $team->Year),
+                'participants' => Participant::All(connection: $this->DB, edition_year: $team->Year),
 
                 'members' => array_keys(array: $team->FullMembers()),
                 'coaches' => $team->Coaches,

@@ -11,7 +11,7 @@ use mysqli_sql_exception;
 use RuntimeException;
 use Throwable;
 
-use Amichiamoci\Models\{Person, Edition, EventParticipant, ShirtSize};
+use Amichiamoci\Models\{Person, Edition, Participant, ShirtSize};
 
 final class Participants
 {
@@ -206,15 +206,15 @@ final class Participants
 
             // Locking the person serializes Web App submissions even for older editions with duplicate rows.
             $existing = $this->db->execute_query('SELECT 1
-                FROM `event_participant`
+                FROM `participant`
                 WHERE `edition_year` = ? AND `person_id` = ?
                 FOR UPDATE', [$editionYear, $personId])->fetch_row();
             if ($existing === null) {
-                if (!EventParticipant::Create($this->db, $personId, $guardianId, $certificateUri, $parishId, $shirt, $editionYear)) {
+                if (!Participant::Create($this->db, $personId, $guardianId, $certificateUri, $parishId, $shirt, $editionYear)) {
                     throw new RuntimeException('Impossibile creare la scheda di partecipazione.');
                 }
             } else {
-                $this->db->execute_query('UPDATE `event_participant`
+                $this->db->execute_query('UPDATE `participant`
                     SET `parish` = ?, `shirt_size` = ?, `guardian` = COALESCE(?, `guardian`),
                         `medical_certificate` = COALESCE(?, `medical_certificate`)
                     WHERE `edition_year` = ? AND `person_id` = ?',

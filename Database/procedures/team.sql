@@ -119,7 +119,7 @@ BEGIN
         COUNT(DISTINCT a.`id`)                                          AS "total_members"
     FROM `team` AS s
 	    LEFT OUTER JOIN `team_participant` si          ON si.`team` = s.`id`
-	    LEFT OUTER JOIN `event_participant` i          ON si.`person_id` = i.`person_id` AND si.`edition_year` = i.`edition_year`
+	    LEFT OUTER JOIN `participant` i                ON si.`person_id` = i.`person_id` AND si.`edition_year` = i.`edition_year`
 	    LEFT OUTER JOIN `person` a                     ON i.`person_id` = a.`id`
 	    LEFT OUTER JOIN `parish`                       ON s.`parish` = `parish`.`id`
 	    LEFT OUTER JOIN `sport` sp                     ON s.`sport` = sp.`id`
@@ -148,7 +148,7 @@ BEGIN
 	    INNER JOIN `parish` p                          ON s.`parish` = p.`id`
 	    INNER JOIN `sport` sp                          ON s.`sport` = sp.`id`
 	    LEFT OUTER JOIN `team_participant` si          ON si.`team` = s.`id`
-	    LEFT OUTER JOIN `event_participant` i          ON si.`person_id` = i.`person_id` AND si.`edition_year` = i.`edition_year`
+	    LEFT OUTER JOIN `participant` i                ON si.`person_id` = i.`person_id` AND si.`edition_year` = i.`edition_year`
 	    LEFT OUTER JOIN `person` a                     ON i.`person_id` = a.`id`
     WHERE s.`id` = id
     GROUP BY s.`id`;

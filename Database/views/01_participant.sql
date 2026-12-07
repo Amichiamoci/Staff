@@ -9,7 +9,7 @@ SELECT
     IFNULL (a.`phone`, '') AS "phone",
     a.`tax_code`,
     IFNULL (a.`email`, '') AS "email"
-FROM `event_participant` i
+FROM `participant` i
 	INNER JOIN `person_extended` a    ON a.`id` = i.`person_id`
 	INNER JOIN `edition` e            ON e.`year` = i.`edition_year`
 WHERE e.`year` = YEAR(CURRENT_DATE)
@@ -21,7 +21,7 @@ FROM `person_extended` a
 	CROSS JOIN `edition` e
 WHERE NOT EXISTS (
     SELECT *
-    FROM `event_participant` i
+    FROM `participant` i
     WHERE i.`person_id` = a.`id` AND i.`edition_year` = e.`year`)
 ORDER BY e.`year` ASC, a.`age` DESC, a.`surname` ASC;
 
@@ -40,7 +40,7 @@ SELECT
     `ExpiryWarning`(a.`document_expiry`, 1)                                       AS "expiry_problem",
     IF (i.`medical_certificate` IS NOT NULL, NULL, 'Certificato medico mancante') AS "certificate_problem",
     `GuardianIssue` (a.`birth_date`, i.`guardian`)                                AS "guardian_problem"
-FROM `event_participant` i
+FROM `participant` i
 	INNER JOIN `person` a           ON i.`person_id` = a.`id`
 	INNER JOIN `edition` e          ON i.`edition_year` = e.`year`
 	INNER JOIN `team_participant` s ON s.`person_id` = i.`person_id` AND s.`edition_year` = i.`edition_year`
@@ -76,7 +76,7 @@ SELECT
 FROM `person_extended` AS a
 	INNER JOIN `document_type` t              ON a.`document_type` = t.`id`
 	CROSS JOIN `edition` e                    ON e.`year` = YEAR(CURRENT_DATE)
-	LEFT OUTER JOIN `event_participant` i     ON i.`edition_year` = e.`year` AND i.`person_id` = a.`id`
+	LEFT OUTER JOIN `participant` i           ON i.`edition_year` = e.`year` AND i.`person_id` = a.`id`
 	LEFT OUTER JOIN `parish` p                ON i.`parish` = p.`id`
 	LEFT OUTER JOIN `person` a2               ON i.`guardian` = a2.`id`
 GROUP BY a.`id`, i.`person_id`, e.`year`
@@ -84,7 +84,7 @@ ORDER BY YEAR(a.`birth_date`) ASC, a.`surname` ASC, a.`name` ASC;
 
 CREATE OR REPLACE VIEW `parish_shirt_year` AS
 SELECT e.`year`, i.`shirt_size` AS "size", i.`parish`, COUNT(DISTINCT i.`person_id`) AS "number"
-FROM `event_participant` i
+FROM `participant` i
 	INNER JOIN `edition` e ON e.`year` = i.`edition_year`
 GROUP BY e.`year`, i.`parish`, i.`shirt_size`
 ORDER BY e.`year` DESC, COUNT(DISTINCT i.`person_id`) DESC;
@@ -94,7 +94,7 @@ SELECT
 	e.`year`,
 	a.`age` + CAST(e.`year` AS SIGNED INT) - YEAR(CURRENT_DATE) AS "age",
     COUNT(DISTINCT a.`id`)                                      AS "participants"
-FROM `event_participant` i
+FROM `participant` i
 	INNER JOIN `person_extended` a    ON a.`id` = i.`person_id`
 	INNER JOIN `edition` e            ON e.`year` = i.`edition_year`
 GROUP BY e.`year`, a.`age` + CAST(e.`year` AS SIGNED INT) - YEAR(CURRENT_DATE)

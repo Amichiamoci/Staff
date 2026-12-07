@@ -1,6 +1,6 @@
 <?php
 
-use Amichiamoci\Models\{EventParticipant, User};
+use Amichiamoci\Models\{Participant, User};
 
 assert(isset($parishes) && is_array($parishes), 'var $parishes not valid');
 assert(isset($sport) && is_array($sport), 'var $sport not valid');
@@ -13,7 +13,7 @@ assert(isset($participants) && is_array($participants), 'var $participants not v
 
 $participants_by_parish = array_reduce(
     array: $participants,
-    callback: function (array $carry, EventParticipant $i): array {
+    callback: function (array $carry, Participant $i): array {
       $carry[$i->Parish->Id][] = $i;
       return $carry;
     },

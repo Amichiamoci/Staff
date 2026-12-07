@@ -175,12 +175,12 @@ for ($id = 1; $id <= $peopleCount; $id++) {
     ];
     // Include current-only, returning, past-only and never-enrolled profiles.
     if ($onTeam || $id % 4 < 2) {
-        $statements[] = insert('event_participant', $enrollment + [
+        $statements[] = insert('participant', $enrollment + [
             'edition_year' => $year,
         ]);
     }
     if ($id % 4 === 1 || $id % 4 === 2) {
-        $statements[] = insert('event_participant', $enrollment + [
+        $statements[] = insert('participant', $enrollment + [
             'edition_year' => $year - 1,
         ]);
     }

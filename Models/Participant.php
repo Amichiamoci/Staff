@@ -2,7 +2,7 @@
 
 namespace Amichiamoci\Models;
 
-class EventParticipant
+class Participant
 {
     public Parish $Parish;
     public ShirtSize $ShirtSize;
@@ -60,7 +60,7 @@ class EventParticipant
     public static function Exists(\mysqli $connection, int $person_id, int $edition_year): bool
     {
         return $connection->execute_query('SELECT 1
-            FROM `event_participant`
+            FROM `participant`
             WHERE `edition_year` = ? AND `person_id` = ?', [$edition_year, $person_id])->fetch_row() !== null;
     }
 
@@ -74,7 +74,7 @@ class EventParticipant
         ShirtSize $shirt_size,
         int $edition_year,
     ): bool {
-        return (bool)$connection->execute_query('INSERT INTO `event_participant`
+        return (bool)$connection->execute_query('INSERT INTO `participant`
             (`person_id`, `edition_year`, `guardian`, `medical_certificate`, `parish`, `shirt_size`)
             VALUES (?, ?, ?, ?, ?, ?)', [$person_id, $edition_year, $guardian_id, $medical_certificate, $parish_id, $shirt_size->value]);
     }
@@ -82,7 +82,7 @@ class EventParticipant
     /** Replaces or clears the certificate reference for exactly one year/person pair. */
     public static function UpdateCertificate(\mysqli $connection, int $edition_year, int $person_id, string $medical_certificate): bool
     {
-        return (bool)$connection->execute_query('UPDATE `event_participant`
+        return (bool)$connection->execute_query('UPDATE `participant`
             SET `medical_certificate` = ?
             WHERE `edition_year` = ? AND `person_id` = ?', [trim($medical_certificate) === '' ? null : $medical_certificate, $edition_year, $person_id]);
     }
@@ -90,7 +90,7 @@ class EventParticipant
     /** Updates the participant's shirt size, guardian, and parish without changing its key. */
     public function Update(\mysqli $connection): bool
     {
-        return (bool)$connection->execute_query('UPDATE `event_participant`
+        return (bool)$connection->execute_query('UPDATE `participant`
             SET `shirt_size` = ?, `guardian` = ?, `parish` = ?
             WHERE `edition_year` = ? AND `person_id` = ?', [$this->ShirtSize->value, $this->GuardianId, $this->Parish->Id, $this->Year, $this->PersonId]);
     }
@@ -99,7 +99,7 @@ class EventParticipant
     public static function Delete(\mysqli $connection, int $edition_year, int $person_id): bool
     {
         $connection->execute_query('DELETE
-            FROM `event_participant`
+            FROM `participant`
             WHERE `edition_year` = ? AND `person_id` = ?', [$edition_year, $person_id]);
         return $connection->affected_rows === 1;
     }

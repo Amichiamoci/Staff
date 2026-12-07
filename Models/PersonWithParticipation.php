@@ -4,7 +4,7 @@ namespace Amichiamoci\Models;
 
 class PersonWithParticipation extends Person
 {
-    public EventParticipant $Participant;
+    public Participant $Participant;
 
     /** Lists personal records with their current enrollment when one exists, then applies the optional filter. */
     public static function All(\mysqli $connection, ?callable $filter = null): array
@@ -117,7 +117,7 @@ class PersonWithParticipation extends Person
             }
         }
 
-        $ai->Participant = new EventParticipant(
+        $ai->Participant = new Participant(
             PersonId:    (int)$row["participant_person_id"],
             Name:        $row["name"] . " " . $row["surname"],
             parish:      $row["parish"],

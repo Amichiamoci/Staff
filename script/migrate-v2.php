@@ -119,7 +119,7 @@ function migrateFiles(mysqli $db, VirtualFilesystem $files): int
     $missing = 0;
     foreach ([
         'person' => 'document',
-        'event_participant' => 'medical_certificate',
+        'participant' => 'medical_certificate',
     ] as $table => $column) {
         $keys = $table === 'person' ? ['id'] : ['person_id', 'edition_year'];
         $fields = '`' . implode('`, `', $keys) . '`';

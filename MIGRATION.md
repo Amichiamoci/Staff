@@ -47,7 +47,7 @@ Dopo il commit inizia la fase file.
 | `tipi_documento`, `anagrafiche` | `document_type`, `person`, con ID originali, scadenze, riferimenti ai file e timestamp |
 | `commissioni`, `parrocchie` | `committee`, `parish`, con ID originali |
 | `edizioni`, `punteggio_parrocchia` | `edition`, `parish_score`, con l’anno al posto dell’ID edizione |
-| `iscritti`, `squadre_iscritti` | `event_participant`, `team_participant`, con chiave anno/persona, tutore, certificato, maglia e appartenenza alla squadra |
+| `iscritti`, `squadre_iscritti` | `participant`, `team_participant`, con chiave anno/persona, tutore, certificato, maglia e appartenenza alla squadra |
 | `sport`, `squadre`, `campi` | `sport`, `team`, `field`, con categorie sportive normalizzate e coordinate originali |
 | `tipi_torneo`, `tornei`, `partecipaz_squad_torneo` | `tournament_type`, `tournament`, `tournament_team` |
 | `partite`, `punteggi` | `match`, `score`, inclusi gli esiti a tavolino |
@@ -57,7 +57,7 @@ Dopo il commit inizia la fase file.
 | `email` | `email`, con destinatario, contenuto, date e stato del tracciamento |
 | `api_token`, `api_usage`, `cron` | Tabelle omonime con chiavi, contatori e pianificazioni originali |
 
-La migrazione conserva gli attributi storici in colonne delle righe importate: `document_type.regex`, `person.document_code`, `person.self_generated`, `edition.legacy_id`, `edition.image_path`, `edition.logo_author`, `event_participant.legacy_id`, `sport.original_area` e `user_participation.is_referente`.
+La migrazione conserva gli attributi storici in colonne delle righe importate: `document_type.regex`, `person.document_code`, `person.self_generated`, `edition.legacy_id`, `edition.image_path`, `edition.logo_author`, `participant.legacy_id`, `sport.original_area` e `user_participation.is_referente`.
 La chiave esterna `tournament.successor` conserva la relazione tra tornei, anche quando il successore ha un ID maggiore.
 La copia applica i vincoli di chiave esterna anche durante la conversione degli ID edizione e iscrizione.
 Le tabelle introdotte da v3 ricevono i valori iniziali dello schema v3.
@@ -74,7 +74,7 @@ Lo script segnala e salta gli utenti senza un collegamento univoco o con email m
 L’anagrafica e le iscrizioni della persona vengono comunque trasferite.
 Per ruoli o partecipazioni staff duplicati conserva il record con ID minore e segnala gli altri.
 
-Ogni riferimento che inizia con `staff:///` in `person.document` e `event_participant.medical_certificate` viene cercato sotto `data/`.
+Ogni riferimento che inizia con `staff:///` in `person.document` e `participant.medical_certificate` viene cercato sotto `data/`.
 Per esempio, `staff:///documenti/esempio.pdf` corrisponde a `data/documenti/esempio.pdf`.
 Lo script scrive tramite VirtualFS cifrato, rilegge i byte decifrati e aggiorna il record a `drive:///documenti/esempio.pdf` solo se i contenuti coincidono.
 Un file locale mancante lascia il riferimento originale e la copia prosegue.
@@ -98,3 +98,10 @@ Per un conflitto su Drive verifica cartella, chiave e contenuti con l’operator
 Se un vincolo SQL rifiuta dati storici, individua la tabella dall’ultima riga `Copying` e risolvi l’incompatibilità su una copia di lavoro verificata di v2.
 Se la destinazione preesiste senza un marcatore valido, lo script si ferma.
 Conserva quel database e verifica la sua provenienza prima di riprovare.
+
+## Rinominare la tabella degli iscritti in un database v3 esistente
+
+Durante la manutenzione, ferma il portale e il cron e avvia il client MariaDB o MySQL dalla radice di questa revisione, selezionando il database v3 indicato da `MYSQL_DATABASE`.
+Esegui `SOURCE Database/migration/rename-participant.sql` con l’account che gestisce viste e routine.
+La migrazione rinomina `event_participant` in `participant` conservando righe e chiavi esterne, quindi aggiorna le viste e le routine che usano la tabella.
+Se la rinomina è riuscita ma una definizione successiva fallisce, correggi l’errore e riprendi dalle istruzioni successive a `RENAME TABLE` prima di riattivare il portale aggiornato.

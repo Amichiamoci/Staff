@@ -137,7 +137,7 @@ SELECT
 FROM {source}.`punteggio_parrocchia` s
 	LEFT OUTER JOIN {source}.`edizioni` e ON e.`id` = s.`edizione`;
 
-INSERT INTO `event_participant` (`person_id`, `edition_year`, `guardian`, `medical_certificate`, `parish`, `shirt_size`, `legacy_id`)
+INSERT INTO `participant` (`person_id`, `edition_year`, `guardian`, `medical_certificate`, `parish`, `shirt_size`, `legacy_id`)
 SELECT
     s.`dati_anagrafici`,
     e.`anno`,

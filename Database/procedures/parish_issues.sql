@@ -22,7 +22,7 @@ BEGIN
         `EmailIssue` (a.`email`)                                   AS "email",
         -- `EmailVerified` (a.`email`)                             AS "email_verify",
         `PhoneIssue` (a.`phone`)                                   AS "phone"
-    FROM `event_participant` i
+    FROM `participant` i
 	    INNER JOIN `person` a     ON i.`person_id` = a.`id`
 	    INNER JOIN `edition` e    ON i.`edition_year` = e.`year`
     WHERE i.`parish` = parrocchia_id AND e.`year` = `year`

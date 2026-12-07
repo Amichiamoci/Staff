@@ -2,7 +2,7 @@ CREATE OR REPLACE VIEW `api_guardian_access` AS
 SELECT
     i.`person_id`                          AS "personId",
     CAST(LOWER(TRIM(g.`email`)) AS BINARY) AS "email"
-FROM `event_participant` i
+FROM `participant` i
 	INNER JOIN `edition` e    ON e.`year` = i.`edition_year`
 	INNER JOIN `person` g     ON g.`id` = i.`guardian`
 WHERE e.`year` = YEAR(CURRENT_DATE);
@@ -33,7 +33,7 @@ SELECT
     NULLIF(TRIM(i.`medical_certificate`), '') IS NOT NULL AS "hasCertificate",
     a.`email`,
     e.`year`
-FROM `event_participant` i
+FROM `participant` i
 	INNER JOIN `edition` e    ON e.`year` = i.`edition_year`
 	INNER JOIN `person` a     ON a.`id` = i.`person_id`;
 
@@ -127,7 +127,7 @@ SELECT
 FROM `team` s
 	INNER JOIN `edition` e                        ON e.`year` = s.`edition_year`
 	LEFT OUTER JOIN `team_participant` m          ON m.`team` = s.`id`
-	LEFT OUTER JOIN `event_participant` i         ON i.`person_id` = m.`person_id` AND i.`edition_year` = m.`edition_year` AND i.`edition_year` = e.`year`
+	LEFT OUTER JOIN `participant` i               ON i.`person_id` = m.`person_id` AND i.`edition_year` = m.`edition_year` AND i.`edition_year` = e.`year`
 	LEFT OUTER JOIN `person` a                    ON a.`id` = i.`person_id`
 WHERE e.`year` = YEAR(CURRENT_DATE);
 

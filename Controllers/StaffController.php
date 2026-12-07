@@ -11,7 +11,7 @@ use Amichiamoci\Models\{
     PersonWithParticipation,
     Committee,
     Edition,
-    EventParticipant,
+    Participant,
     Message,
     Parish,
     ParticipationIssue,
@@ -421,7 +421,7 @@ extends Controller
                 if (!$admin && !$certificateOnly)
                     return $this->NotAuthorized();
 
-                $iscrizione = EventParticipant::ByKey($this->DB, $participant_year, $id);
+                $iscrizione = Participant::ByKey($this->DB, $participant_year, $id);
                 if ($iscrizione === null)
                     return $this->NotFound();
 
@@ -441,7 +441,7 @@ extends Controller
             $edizione ??= Edition::Current(connection: $this->DB)?->Year;
             if (!$edizione || Edition::FromYear($this->DB, $edizione) === null)
                 return $this->NotFound();
-            if ($iscrizione === null && EventParticipant::Exists($this->DB, $id, $edizione)) {
+            if ($iscrizione === null && Participant::Exists($this->DB, $id, $edizione)) {
                 return $this->BadRequest('La persona partecipa già a questa edizione.');
             }
 
@@ -479,7 +479,7 @@ extends Controller
             //
             if ($certificateOnly) {
                 try {
-                    if (!EventParticipant::UpdateCertificate($this->DB, $iscrizione->Year, $iscrizione->PersonId, $uploaded_file_path)) {
+                    if (!Participant::UpdateCertificate($this->DB, $iscrizione->Year, $iscrizione->PersonId, $uploaded_file_path)) {
                         return $this->InternalError();
                     }
                 } catch (\Throwable $exception) {
@@ -501,7 +501,7 @@ extends Controller
 
                 if ($res && !empty($uploaded_file_path))
                 {
-                    if (!EventParticipant::UpdateCertificate(
+                    if (!Participant::UpdateCertificate(
                         connection: $this->DB,
                         edition_year: $iscrizione->Year,
                         person_id: $iscrizione->PersonId,
@@ -512,7 +512,7 @@ extends Controller
                 }
             } else {
                 // We are creating a participant
-                $res = EventParticipant::Create(
+                $res = Participant::Create(
                     connection: $this->DB,
                     person_id: $id,
                     guardian_id: empty($tutore) ? null : $tutore,
@@ -569,11 +569,11 @@ extends Controller
             if (!$year || !$person_id)
                 return $this->BadRequest();
 
-            $target = EventParticipant::ByKey($this->DB, $year, $person_id);
+            $target = Participant::ByKey($this->DB, $year, $person_id);
             if ($target === null)
                 return $this->NotFound();
 
-            if (EventParticipant::Delete($this->DB, $year, $person_id)) {
+            if (Participant::Delete($this->DB, $year, $person_id)) {
                 $this->Message(message: Message::Success(content: 'Iscrizione cancellata'));
             } else {
                 $this->Message(message: Message::Error(content: 'Non è stato possibile cancellare l\'iscrizione'));
@@ -589,7 +589,7 @@ extends Controller
         if (empty($year) || empty($person_id))
             return $this->BadRequest();
 
-        $iscrizione = EventParticipant::ByKey($this->DB, $year, $person_id);
+        $iscrizione = Participant::ByKey($this->DB, $year, $person_id);
         if ($iscrizione === null)
             return $this->NotFound();
 

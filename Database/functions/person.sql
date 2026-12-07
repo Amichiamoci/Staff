@@ -217,7 +217,7 @@ BEGIN
     SELECT MAX(a2.`id`)
     INTO suggestion
     FROM `person_extended` a
-	    INNER JOIN `event_participant` i             ON a.`id` = i.`person_id`
+	    INNER JOIN `participant` i                   ON a.`id` = i.`person_id`
 	    INNER JOIN `person_extended` a2              ON i.`guardian` = a2.`id`
     WHERE a.`id` = `person_id`
     GROUP BY a.`id`;

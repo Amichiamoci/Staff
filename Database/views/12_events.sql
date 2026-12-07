@@ -23,5 +23,5 @@ SELECT
     a.`name`    AS "parish_name"
 FROM `event_registration` r
 	INNER JOIN `person` p                 ON p.`id` = r.`person_id`
-	LEFT OUTER JOIN `event_participant` t ON t.`person_id` = r.`person_id` AND t.`edition_year` = r.`edition_year`
+	LEFT OUTER JOIN `participant` t       ON t.`person_id` = r.`person_id` AND t.`edition_year` = r.`edition_year`
 	LEFT OUTER JOIN `parish` a            ON a.`id` = t.`parish`;

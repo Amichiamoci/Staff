@@ -22,7 +22,7 @@ SELECT
     e.`year`,
     e.`year`                                        AS "edition_year"
 FROM `parish` p
-	INNER JOIN `event_participant` i     ON i.`parish` = p.`id`
+	INNER JOIN `participant` i           ON i.`parish` = p.`id`
 	INNER JOIN `edition` e               ON e.`year` = i.`edition_year`
 	LEFT OUTER JOIN `team` s             ON s.`parish` = p.`id` AND s.`edition_year` = e.`year`
 	LEFT OUTER JOIN `sport` sp           ON s.`sport` = sp.`id`
