@@ -54,12 +54,14 @@ jobs:
   release:
     name: Publish versioned release
     needs: [validate, test]
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
         with:
-          persist-credentials: false
+          persist-credentials: true
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
