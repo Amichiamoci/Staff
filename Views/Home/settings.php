@@ -28,7 +28,8 @@ assert(isset($php_info) && is_string($php_info));
 </header>
 
 <div class="row g-4 align-items-start">
-    <div class="col-12 col-lg-7">
+
+    <section class="col-12 col-lg-7">
         <form
             aria-label="Configurazione funzionalità"
             id="settings-form"
@@ -41,7 +42,7 @@ assert(isset($php_info) && is_string($php_info));
                 name="csrf_token"
                 value="<?= htmlspecialchars($csrf_token) ?>"
             >
-            <fieldset class="card-body p-4">
+            <fieldset class="card-body p-4 mt-2">
                 <legend class="h5 float-none mb-2">Funzionalità</legend>
                 <p class="text-body-secondary mb-3">
                     Con i relativi interruttori spenti, la gestione di iscrizioni, squadre e tornei è riservata agli amministratori.
@@ -117,65 +118,9 @@ assert(isset($php_info) && is_string($php_info));
                 aria-live="polite"
             >Le modifiche vengono salvate automaticamente.</p>
         </form>
-    </div>
+    </section>
 
-    <div class="col-12 col-lg-5 d-grid gap-4">
-        <section class="card shadow-sm">
-            <h2 class="card-header h5 bg-body-tertiary px-4 py-3">Stato del sistema</h2>
-            <dl class="list-group list-group-flush mb-0">
-                <div class="list-group-item px-4 py-3">
-                    <dt>Indirizzo di prova per le email di compleanno</dt>
-                    <dd class="mb-0 mt-1 text-break">
-                        <?php if ($capture_address !== '') { ?>
-                            <?= htmlspecialchars($capture_address) ?>
-                        <?php } else { ?>
-                            <span class="badge rounded-pill text-bg-secondary">Non configurato</span>
-                        <?php } ?>
-                    </dd>
-                </div>
-                <div class="list-group-item px-4 py-3 d-flex align-items-center justify-content-between gap-2">
-                    <dt>reCAPTCHA</dt>
-                    <dd class="mb-0">
-                        <span class="badge rounded-pill <?= $recaptcha_enabled ? 'text-bg-success' : 'text-bg-secondary' ?>">
-                            <?= $recaptcha_enabled ? 'Attivo' : 'Disattivato' ?>
-                        </span>
-                    </dd>
-                </div>
-                <div class="list-group-item px-4 py-3">
-                    <dt>Reverse proxy HTTPS</dt>
-                    <dd class="mb-0 mt-1">
-                        <span class="badge rounded-pill <?= $session_cookie_secure ? 'text-bg-success' : 'text-bg-secondary' ?>">
-                            <?= $session_cookie_secure ? 'Cookie sicuri forzati' : 'Cookie sicuri non forzati' ?>
-                        </span>
-                    </dd>
-                </div>
-            </dl>
-        </section>
-
-        <section class="card shadow-sm">
-            <h2 class="card-header h5 bg-body-tertiary px-4 py-3">Provider di accesso abilitati</h2>
-            <?php if ($login_providers === []) { ?>
-                <p class="card-body mb-0">Nessun provider abilitato.</p>
-            <?php } else { ?>
-                <dl class="list-group list-group-flush mb-0">
-                    <?php foreach ($login_providers as $name => $id) { ?>
-                        <div class="list-group-item px-4 py-3">
-                            <dt class="d-flex align-items-center gap-2">
-                                <img
-                                    src="<?= $P ?>/images/oidc/<?= rawurlencode(strtolower($name)) ?>.svg"
-                                    width="16"
-                                    height="16"
-                                    alt=""
-                                >
-                                <?= htmlspecialchars($name) ?>
-                            </dt>
-                            <dd class="mb-0 text-break">Client ID: <?= htmlspecialchars($id) ?></dd>
-                        </div>
-                    <?php } ?>
-                </dl>
-            <?php } ?>
-        </section>
-
+    <div class="col-12 col-lg-5">
         <section class="card shadow-sm">
             <h2 class="card-header h5 bg-body-tertiary px-4 py-3">Strumenti di amministrazione</h2>
             <ul class="list-group list-group-flush">
@@ -221,6 +166,78 @@ assert(isset($php_info) && is_string($php_info));
             </ul>
         </section>
     </div>
+
+    <div class="col-12 col-lg-7">
+
+        <section class="card shadow-sm">
+            <h2 class="card-header h5 bg-body-tertiary px-4 py-3">Stato del sistema</h2>
+            <dl class="list-group list-group-flush mb-0">
+                <div class="list-group-item px-4 py-3">
+                    <dt>Indirizzo di prova per le email di compleanno</dt>
+                    <dd class="mb-0 mt-1 text-break">
+                        <?php if ($capture_address !== '') { ?>
+                            <?= htmlspecialchars($capture_address) ?>
+                        <?php } else { ?>
+                            <span class="badge rounded-pill text-bg-secondary">Non configurato</span>
+                        <?php } ?>
+                    </dd>
+                </div>
+                <div class="list-group-item px-4 py-3 d-flex align-items-center justify-content-between gap-2">
+                    <dt>reCAPTCHA</dt>
+                    <dd class="mb-0">
+                        <span class="badge rounded-pill <?= $recaptcha_enabled ? 'text-bg-success' : 'text-bg-secondary' ?>">
+                            <?= $recaptcha_enabled ? 'Attivo' : 'Disattivato' ?>
+                        </span>
+                    </dd>
+                </div>
+                <div class="list-group-item px-4 py-3">
+                    <dt>Reverse proxy HTTPS</dt>
+                    <dd class="mb-0 mt-1">
+                        <span class="badge rounded-pill <?= $session_cookie_secure ? 'text-bg-success' : 'text-bg-secondary' ?>">
+                            <?= $session_cookie_secure ? 'Cookie sicuri forzati' : 'Cookie sicuri non forzati' ?>
+                        </span>
+                    </dd>
+                </div>
+            </dl>
+        </section>
+    </div>
+
+    <div class="col-12 col-lg-5">
+        <section class="card shadow-sm">
+            <h2 class="card-header h5 bg-body-tertiary px-4 py-3">
+                Provider di accesso abilitati
+            </h2>
+            <?php if ($login_providers === []) { ?>
+                <p class="card-body mb-0 text-warning">
+                    Nessun provider abilitato.
+                </p>
+            <?php } else { ?>
+                <dl class="list-group list-group-flush mb-0">
+                    <?php foreach ($login_providers as $name => $id) { ?>
+                        <div class="list-group-item px-4 py-3">
+                            <dt class="d-flex align-items-center gap-2"
+                                title="Login con <?= htmlspecialchars($name) ?> abilitato"
+                            >
+                                <img
+                                    src="<?= $P ?>/images/oidc/<?= rawurlencode(strtolower($name)) ?>.svg"
+                                    width="16"
+                                    height="16"
+                                    alt="Logo <?= htmlspecialchars($name) ?>"
+                                >
+                                <?= htmlspecialchars($name) ?>
+                            </dt>
+                            <dd class="mb-0 text-break">
+                                <code title="Client ID per <?= htmlspecialchars($name) ?>">
+                                    <?= htmlspecialchars($id) ?>
+                                </code>
+                            </dd>
+                        </div>
+                    <?php } ?>
+                </dl>
+            <?php } ?>
+        </section>
+    </div>
+
 </div>
 
 <div class="row g-4 mt-1">
