@@ -1,5 +1,4 @@
 <?php
-use DateTime;
 
 use Amichiamoci\Utils\{Link, Authorization};
 use Amichiamoci\Models\{Person, PersonWithParticipation, User};
@@ -18,7 +17,16 @@ assert(isset($P) && is_string($P), 'var $P not valid');
         class="card-header d-flex align-items-center gap-2"
         data-person-sex="<?= htmlspecialchars($person->Sex) ?>"
     >
-        <span class="text-break">
+        <a  href="#anagrafica-<?= $person->Id ?>"
+            class="text-break text-reset link-underline link-underline-opacity-0"
+            download="<?= htmlspecialchars($person->Name . ' ' . $person->Surname) ?>.vcf"
+            title="Salva <?= htmlspecialchars($person->Name . ' ' . $person->Surname) ?> nei contatti"
+            data-contact-name="<?= htmlspecialchars($person->Name) ?>"
+            data-contact-surname="<?= htmlspecialchars($person->Surname) ?>"
+            data-contact-birthday="<?= htmlspecialchars($person->AmericanBirthDay()) ?>"
+            data-contact-email="<?= htmlspecialchars($person->Email ?? '') ?>"
+            data-contact-phone="<?= htmlspecialchars($person->Phone ?? '') ?>"
+        >
             <strong>
                 <?= htmlspecialchars($person->Name) ?>
             </strong>
@@ -26,7 +34,7 @@ assert(isset($P) && is_string($P), 'var $P not valid');
             <strong>
                 <?= htmlspecialchars($person->Surname) ?>
             </strong>
-        </span>
+        </a>
 
         <?php if (in_array($person->Sex, ['M', 'F'], true)) { ?>
             <span class="visually-hidden">

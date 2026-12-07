@@ -12,6 +12,7 @@ composer check-platform-reqs
 find Api Controllers Models Utils Views script tests -name '*.php' -exec php -l {} +
 php -l config.php
 php -l index.php
+php tests/contact-card.php
 php tests/file-paths.php
 php tests/routing.php
 php tests/oauth.php
