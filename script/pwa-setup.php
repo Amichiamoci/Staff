@@ -26,10 +26,10 @@ define(
 // ====================================================================
 
 $P = $argv[1] ?? Link::InstallationPath();
-$manifest = Pwa::manifest();
+$manifest = Pwa::manifest($P);
 file_put_contents(
     filename: dirname(path: __DIR__) . '/Public/manifest.json',
-    data:     json_encode($manifest, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)
+    data:     json_encode($manifest, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT)
 );
 
 // ====================================================================
