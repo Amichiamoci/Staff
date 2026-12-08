@@ -72,7 +72,10 @@
             "Dati OpenStreetMap": "ODbL-1.0",
             "Servizio tile OpenStreetMap": "Politica di utilizzo dei tile di OpenStreetMap Foundation",
             "API Google Drive": "Termini di servizio delle API di Google e condizioni specifiche di Google Drive",
-            "Google reCAPTCHA": "Termini di servizio di Google Cloud"
+            "Google reCAPTCHA": "Termini di servizio di Google Cloud",
+            "mixmark-io/turndown": "MIT",
+            "khmyznikov/pwa-install": "MIT",
+            "exceljs/exceljs": "MIT"
         }
     },
     "version": "v3.2.1"
