@@ -1,14 +1,25 @@
 <?php
 
 declare(strict_types=1);
+setlocale(LC_ALL, 'ita', 'it_IT.utf8');
 
-use Amichiamoci\Utils\{Link, Pwa};
+use Dotenv\Dotenv;
+
+use Amichiamoci\Utils\{Link, Pwa, Security};
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-require_once dirname(__DIR__) . '/config.php';
+require_once dirname(__DIR__) . '/vendor/autoload.php';
+
+$_ENV += getenv();
+$dotenv = Dotenv::createImmutable(paths: dirname(__DIR__));
+$dotenv->safeLoad();
+
+define(
+    constant_name: "SITE_NAME", 
+    value: Security::LoadEnvironmentOrFromFile(var: "SITE_NAME", default: 'Amichiamoci'));
 
 // ====================================================================
 // Generate MANIFEST
