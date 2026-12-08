@@ -18,14 +18,14 @@ assert(isset($P) && is_string($P), 'var $P not valid');
         >
             Portale Staff Amichiamoci
         </a>
-        - 
-        <a  href="<?= $P ?>/credits"
-            title="Vai alla pagina dei crediti"
-            class="text-decoration-none text-reset"
-        >
-            Crediti
-        </a>
     <?php } ?>
+    - 
+    <a  href="<?= $P ?>/credits"
+        title="Vai alla pagina dei crediti"
+        class="text-decoration-none text-reset"
+    >
+        Crediti
+    </a>
     <span class="browser-only">
         -
         <a  href="#install-app"

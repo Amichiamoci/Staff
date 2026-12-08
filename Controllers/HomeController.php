@@ -346,7 +346,6 @@ extends Controller
         );
     }
 
-    #[RequireLogin]
     public function credits(): StatusCode
     {
         $root = dirname(__DIR__);
