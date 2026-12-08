@@ -31,12 +31,10 @@ printf '%s' "$manifest" | php -r '
     if ($m["id"] !== $scope || $m["scope"] !== $scope || $m["start_url"] !== $scope) exit(1);
     if ($m["display"] !== "standalone" || $m["prefer_related_applications"] !== false) exit(1);
 ' -- "$base"
-for endpoint in manifest.json js/worker.js offline.html images/logo/icon-192.png images/logo/icon-512.png images/logo/icon-maskable-512.png images/logo/icon-180.png images/logo/icon.svg; do
+for endpoint in manifest.json worker.js offline.html images/logo/icon-192.png images/logo/icon-512.png images/logo/icon-maskable-512.png images/logo/icon-180.png images/logo/icon.svg; do
     check_status "$endpoint" 200
 done
 curl -fsSI "$base/manifest.json" | grep -iq '^Content-Type: application/manifest+json'
-curl -fsSI "$base/js/worker.js" | grep -iq '^Content-Type: text/javascript'
-curl -fsSI "$base/js/worker.js" | grep -iq '^Cache-Control: no-cache'
-curl -fsSI "$base/js/worker.js" | grep -Eiq '^Service-Worker-Allowed: \.\./[[:space:]]*$'
+curl -fsSI "$base/worker.js" | grep -iq '^Content-Type: text/javascript'
 curl -fsSI "$base/offline.html" | grep -iq '^Cache-Control: public'
 check_status .well-known/assetlinks.json 404

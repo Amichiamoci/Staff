@@ -25,7 +25,7 @@ $manifest = Pwa::manifest($P);
 <?php ExternalAssets::pwaInstall(); ?>
 <script
     src="<?= $P ?>/js/pwa.js?v=<?= Link::AssetVersion() ?>"
-    data-worker="<?= $P ?>/js/worker.js?v=<?= Link::AssetVersion() ?>"
+    data-worker="<?= $P ?>/worker.js?v=<?= Link::AssetVersion() ?>"
     data-scope="<?= htmlspecialchars($manifest['scope']) ?>"
     defer
 ></script>

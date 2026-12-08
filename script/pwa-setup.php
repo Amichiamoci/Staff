@@ -42,7 +42,7 @@ $worker = ob_get_contents();
 ob_end_clean();
 
 file_put_contents(
-    filename: dirname(path: __DIR__) . '/Public/js/worker.js',
+    filename: dirname(path: __DIR__) . '/Public/worker.js',
     data:     $worker
 );
 

@@ -40,7 +40,7 @@ $RenderBody = static fn() => print('Pagina di prova');
 ob_start();
 require dirname(__DIR__) . '/Views/Shared/Layout.php';
 $html = ob_get_clean();
-assert(str_contains($html, 'data-worker="/staff/js/worker.js?v='));
+assert(str_contains($html, 'data-worker="/staff/worker.js?v='));
 assert(str_contains($html, 'data-scope="/staff/"'));
 assert(str_contains($html, 'Pagina di prova') && str_contains($html, '/js/pwa.js?v='));
 assert(str_contains($html, 'href="/staff/manifest.json"') && substr_count($html, '<pwa-install') === 1);

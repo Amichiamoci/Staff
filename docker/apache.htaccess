@@ -6,7 +6,7 @@ RewriteRule "^/?composer\.(json|lock)$" - [E=staff_rejected:1,R=404,END,NC]
 RewriteRule "(^|/)\.|\.(php[0-9]*|phtml|phar|env|tmp|temp|bak|sql|sw[op])([./]|$)|(~|(^|/)#[^/]*#)(/|$)" - [E=staff_rejected:1,R=404,END,NC]
 RewriteRule "(^|/)(wp-[^/]*|wordpress|xmlrpc\.php|phpmyadmin|pma|cpanel|webmail|whm|plesk|panel|adminer|phpinfo)([./]|$)" - [E=staff_rejected:1,R=404,END,NC]
 
-RewriteRule ^((?:css|js|images|quill)/.*|(?:robots|llms)\.txt|offline\.html|manifest\.json)$ Public/$1 [END]
+RewriteRule ^((?:css|js|images|quill)/.*|(?:robots|llms)\.txt|offline\.html|manifest\.json|worker\.js)$ Public/$1 [END]
 RewriteRule ^Public/ - [END]
 
 RewriteRule ^ index.php [END]
