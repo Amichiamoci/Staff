@@ -8,7 +8,7 @@ assert(isset($P) && is_string($P), 'var $P not valid');
     <div class="card-body">
         <div class="card-title text-center">
             <strong>
-                Fornitori di posta
+                Fornitori di posta elettronica
             </strong>
         </div>
         <canvas
