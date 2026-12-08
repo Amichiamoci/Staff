@@ -108,6 +108,8 @@ Prima di aggiornare un’installazione esistente, salva un backup del database e
 Installa PHP-FPM 8.4 o successivo con `mysqli`, `gd`, `mbstring`, `fileinfo` e `sodium`, Composer 2 e il client `mariadb`.
 Installa le dipendenze con `composer install --no-interaction --prefer-dist --optimize-autoloader` e verifica l’ambiente con `composer check-platform-reqs`.
 
+Esegui `php script/pwa-setup.php` a ogni rilascio per generare il service worker e la pagina offline.
+
 Prepara un database vuoto su MariaDB 12 o successivo oppure MySQL 8 o successivo, in codifica `utf8mb4`, e configura il file `.env`, includendo le credenziali del primo amministratore.
 Crea le directory `data/documenti`, `data/certificati`, `data/tmp/cron` e `data/log` e rendile scrivibili dall’utente PHP.
 Esegui `php script/build-database.php` e pianifica `php /srv/amichiamoci/script/cron.php` nel cron di sistema con l’utente PHP.
@@ -121,7 +123,7 @@ Per un’installazione pubblica configura HTTPS sul server o sul reverse proxy e
     Apache
 </h3>
 
-Installa Apache HTTP Server e abilita i moduli rewrite, proxy e proxy_fcgi.
+Installa Apache HTTP Server e abilita i moduli rewrite, headers, proxy e proxy_fcgi.
 
 Copia `docker/apache.htaccess` come `.htaccess` nella radice del progetto e abilita il virtual host.
 Verifica la configurazione con `apachectl configtest`, quindi ricarica Apache.
@@ -184,7 +186,7 @@ server {
         return 404;
     }
 
-    location ~ ^/(?:(?:css|js|images|quill)/|(?:robots|llms)\.txt$) {
+    location ~ ^/(?:(?:css|js|images|quill)/|(?:robots|llms)\.txt|manifest\.json|offline\.html$) {
         rewrite ^ /Public$uri last;
     }
 
@@ -237,6 +239,8 @@ Conserva credenziali e chiavi in un gestore di segreti o in un file protetto.
 | Variabile | Uso |
 | --- | --- |
 | `SITE_NAME` | Nome visualizzato nel portale e nelle email, predefinito `Amichiamoci`. |
+| `ANDROID_PACKAGE` | Identificatore del pacchetto Android pubblicato su Google Play. |
+| `PLAY_URL` | URL della scheda Google Play, incluso nel manifest quando è configurato anche `ANDROID_PACKAGE`. |
 | `MAIN_SITE_URL` | Indirizzo del sito pubblico, predefinito `https://www.amichiamoci.it`. |
 | `DOMAIN` | Host pubblico del portale, usato nei link di recupero e di tracciamento, con ripiego sull’host della richiesta o su `localhost` da CLI. |
 | `SESSION_COOKIE_SECURE` | Imposta `1` per contrassegnare i cookie di sessione come sicuri anche quando HTTPS termina sul reverse proxy. |
@@ -327,6 +331,20 @@ L'applicazione è disponibile come `amichiamoci/staff` su Docker Hub e come `ghc
 | `:v1.2.3` | Immagine di una specifica release, identificata dal suo numero di versione. |
 | `:nighly` | Immagine di sviluppo con le modifiche più recenti, adatta alle prove. |
 
+## 📱 Applicazione installabile (PWA)
+
+Il portale si può aprire dal browser o installare come applicazione autonoma su smartphone, tablet e desktop.
+L’accesso, i permessi e la scadenza della sessione seguono le stesse regole del sito.
+Dopo l’accesso, il portale propone l’installazione nella pagina iniziale sui browser compatibili.
+Se chiudi la proposta, puoi riaprirla dal piè di pagina con **Installa app**.
+
+- **Android, Chrome e Samsung Internet.** Tocca **Installa app** e segui la richiesta del browser o le istruzioni per aggiungere il portale alla schermata Home.
+- **iPhone e iPad.** Apri il portale in Safari, tocca **Condividi**, scegli **Aggiungi alla schermata Home** e conferma.
+  Se disponibile, attiva **Apri come app web**.
+- **Chrome ed Edge su desktop.** Usa **Installa app** o il comando di installazione nella barra degli indirizzi.
+- **Safari su macOS.** Nelle versioni compatibili usa **File → Aggiungi al Dock**.
+  La disponibilità dipende dalla versione di Safari e del sistema.
+
 ## 📜 Licenza
 
 Il codice originale del _Portale Staff Amichiamoci_ è distribuito con la [PolyForm Noncommercial License 1.0.0](LICENSE.md).
@@ -334,3 +352,4 @@ La licenza consente di usare, modificare e ridistribuire il codice per finalità
 I componenti di terze parti e i servizi esterni restano soggetti alle rispettive licenze e condizioni d’uso.
 
 Per la lista delle licenze di componenti e pacchetti di terze parti inclusi in questo progetto si veda la sezione `extra` del file `composer.json` o la pagina `/credits` del Portale stesso.
+

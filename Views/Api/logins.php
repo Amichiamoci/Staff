@@ -63,7 +63,7 @@ assert(isset($page) && is_int($page), 'var $page not valid');
                         </td>
                         <td>
                             <?php $ip = $login['ip_address']; ?>
-                            <?php require __DIR__ . '/../Shared/Ip-Address.php'; ?>
+                            <?php require dirname(__DIR__) . '/Shared/Ip-Address.php'; ?>
                         </td>
                     </tr>
                 <?php } ?>

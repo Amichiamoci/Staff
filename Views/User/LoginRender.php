@@ -54,7 +54,7 @@ assert(isset($show_accounts) && is_bool($show_accounts), 'var $show_accounts not
                         <td class="text-nowrap"><?= $minutes === null ? '—' : $minutes . ' min' ?></td>
                         <td class="text-nowrap">
                             <?php $ip = $login->Ip; ?>
-                            <?php require __DIR__ . '/../Shared/Ip-Address.php'; ?>
+                            <?php require dirname(__DIR__) . '/Shared/Ip-Address.php'; ?>
                         </td>
                     </tr>
                 <?php } ?>

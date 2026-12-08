@@ -1,11 +1,15 @@
 <?php
 use Amichiamoci\Models\{Edition, User};
+use Amichiamoci\Utils\Pwa;
 
 assert(isset($P) && is_string($P));
 assert(isset($user) && ($user instanceof User), 'var $user not valid');
 ?>
 
-<header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+<header
+    class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3"
+    <?php Pwa::renderInstallOffer() ?>
+>
     <h1 class="h3 mb-0 user-select-none">
         <?php if (isset($current_edition)) {
             assert($current_edition instanceof Edition);

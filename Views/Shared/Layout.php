@@ -13,38 +13,29 @@ assert(isset($title) && is_string($title), 'var $title not valid');
 <html lang="it">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+        >
         <meta name="color-scheme" content="light dark">
         <meta name="robots" content="noindex, nofollow">
         <title>
             <?= htmlspecialchars(SITE_NAME) ?> - <?= htmlspecialchars(string: $title) ?>
         </title>
         
-        <?php ExternalAssets::preconnect(); ?>
+        <?php 
+            ExternalAssets::preconnect(); 
+            require dirname(__DIR__) . '/Pwa/head.php';
+            ExternalAssets::bootstrapCSS();
+        ?>
     
-        <link
-            rel="icon"
-            href="<?= $P ?>/images/logo/icon-512.png"
-            type="image/png"
-            sizes="512x512"
-        >
-        <link
-            rel="icon"
-            href="<?= $P ?>/images/logo/icon.svg"
-            type="image/svg+xml"
-            sizes="any"
-        >
+        <script>const BasePath = <?= json_encode($P, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>;</script>
+        <script src="<?= $P ?>/js/darkmode.js"></script>
+
         <link
             rel="stylesheet"
             href="<?= $P ?>/css/staff.css?v=<?= Link::AssetVersion() ?>"
         >
-        <link rel="manifest"   href="<?= $P ?>/web_manifest">
-
-        <?php ExternalAssets::bootstrapCSS(); ?>
-        <script>const BasePath = <?= json_encode($P, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>;</script>
-        <script
-            src="<?= $P ?>/js/darkmode.js"
-        ></script>
     </head>
     <body class="d-flex flex-column min-vh-100">
         <header
@@ -98,13 +89,11 @@ assert(isset($title) && is_string($title), 'var $title not valid');
         </footer>
 
         <?php 
-        ExternalAssets::jQueryValidation(); 
-        ExternalAssets::bootstrapJS(); 
+            ExternalAssets::jQueryValidation(); 
+            ExternalAssets::bootstrapJS(); 
         ?>
 
-        <script
-            src="<?= $P ?>/js/jQuery.bsConfirm.js"
-        ></script>
+        <script src="<?= $P ?>/js/jQuery.bsConfirm.js"></script>
         <script>
             //
             // Form validation
@@ -167,5 +156,6 @@ assert(isset($title) && is_string($title), 'var $title not valid');
             src="<?= $P ?>/js/navigation.js?v=<?= Link::AssetVersion() ?>"
             defer
         ></script>
+        <?php require dirname(__DIR__) . '/Pwa/controls.php'; ?>
     </body>
 </html>

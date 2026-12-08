@@ -15,7 +15,7 @@ assert(isset($title) && is_string($title));
 >
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <?php require dirname(__DIR__) . '/Pwa/head.php'; ?>
         <meta name="robots" content="noindex, nofollow">
         <title>
             <?= htmlspecialchars($title) ?>
@@ -56,5 +56,6 @@ assert(isset($title) && is_string($title));
         >
             <?php $RenderBody(); ?>
         </main>
+        <?php require dirname(__DIR__) . '/Pwa/controls.php'; ?>
     </body>
 </html>

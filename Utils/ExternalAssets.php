@@ -72,6 +72,15 @@ final class ExternalAssets
         )->render();    
     }
 
+    public static function pwaInstall(): void
+    {
+        self::script(
+            url: 'https://cdn.jsdelivr.net/npm/@khmyznikov/pwa-install@0.7.0/dist/pwa-install.bundle.js',
+            integrity: 'sha384-tvuS5qQPVL6Nyw9WED3Dsy33F1Ie4lk8PxPhrW8XA+rlwFn45/PlAPgbCP7a0eVC',
+            async: true,
+        );
+    }
+
     public static function jQuery()
     {
         self::script(

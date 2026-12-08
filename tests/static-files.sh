@@ -19,3 +19,20 @@ check_status composer.json 404
 check_status composer.lock 404
 check_status robots.txt 200
 check_status llms.txt 200
+
+# Exercise the deployed rewrite rules with anonymous requests.
+manifest=$(curl -fsS "$base/manifest.json")
+printf '%s' "$manifest" | php -r '
+    $m = json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR);
+    foreach (["id","name","short_name","description","lang","dir","start_url","scope","display","orientation","background_color","theme_color","icons","categories","prefer_related_applications"] as $field) {
+        if (!array_key_exists($field, $m)) exit(1);
+    }
+    if ($m["display"] !== "standalone" || $m["prefer_related_applications"] !== false) exit(1);
+'
+for endpoint in manifest.json service-worker.js offline.html images/logo/icon-192.png images/logo/icon-512.png images/logo/icon-maskable-512.png images/logo/icon-180.png images/logo/icon.svg; do
+    check_status "$endpoint" 200
+done
+curl -fsSI "$base/manifest.json" | grep -iq '^Content-Type: application/manifest+json; charset=UTF-8'
+curl -fsSI "$base/service-worker.js" | grep -iq '^Content-Type: text/javascript'
+curl -fsSI "$base/service-worker.js" | grep -iq '^Cache-Control: no-cache'
+check_status .well-known/assetlinks.json 404

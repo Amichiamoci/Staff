@@ -3,7 +3,6 @@
 namespace Amichiamoci\Controllers;
 
 use Richie314\SimpleMvc\Controllers\Attributes\RequireLogin;
-
 use Richie314\SimpleMvc\Http\StatusCode;
 
 use Amichiamoci\Models\{
@@ -24,33 +23,6 @@ use Amichiamoci\Utils\{LoginProvider, Security};
 class HomeController
 extends Controller
 {
-    public function web_manifest(): StatusCode
-    {
-        $icons = [];
-        foreach ([16, 32, 48, 64, 96, 128, 180, 192, 256, 512, 1024] as $size) {
-            $icons[] = [
-                'src' => "{$this->PathPrefix}/images/logo/icon-{$size}.png",
-                'type' => 'image/png',
-                'sizes' => "{$size}x{$size}",
-            ];
-        }
-        $icons[] = [
-            'src' => $this->PathPrefix . '/images/logo/icon.svg',
-            'type' => 'image/svg+xml',
-            'sizes' => 'any',
-        ];
-
-        return $this->Json(object: [
-            'name' => 'Portale Staff ' . SITE_NAME,
-            'short_name' => 'Portale Staff',
-            'start_url' => $this->PathPrefix . '/',
-            'display' => 'standalone',
-            'background_color' => '#fff',
-            'description' => 'Portale per staffisti di ' . SITE_NAME,
-            'icons' => $icons,
-        ]);
-    }
-
     #[RequireLogin]
     public function index(): StatusCode
     {

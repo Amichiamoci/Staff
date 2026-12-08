@@ -1,6 +1,6 @@
 #scroll-top {
-    inset-block-end: 1.25rem;
-    inset-inline-end: 1.25rem;
+    inset-block-end: calc(1.25rem + env(safe-area-inset-bottom));
+    inset-inline-end: calc(1.25rem + env(safe-area-inset-right));
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -145,7 +145,7 @@
 }
 
 .match-scoreboard-view {
-    min-block-size: 100dvh;
+    min-block-size: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 
     &:fullscreen {
         overflow: auto;
@@ -183,4 +183,12 @@
 
 .card-header[data-person-sex="F"] {
     border-bottom: 3px solid var(--bs-pink);
+}
+
+body {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+html[data-environment]:not([data-environment="browser"]) .browser-only {
+    display: none !important;
 }

@@ -52,6 +52,14 @@ jobs:
         working-directory: deploy/Public/css
         run: npx --yes sass staff.scss staff.css
 
+      - name: Build PWA assets
+        working-directory: deploy
+        run: |
+          php -d zend.assertions=1 script/pwa-setup.php /admin
+          test -s Public/manifest.json
+          test -s Public/offline.html
+          test -s Public/js/worker.js
+
       - name: 📂 Sync files
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:

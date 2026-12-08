@@ -1,6 +1,6 @@
 #!/bin/sh
 
-set -e
+set -eo pipefail
 
 APP_PATH=/amichiamoci
 
@@ -18,6 +18,8 @@ mkdir -p \
     $LOG_DIR \
     $LOG_DIR/nginx
 chown -R www-data:www-data $APP_DATA
+
+php "$APP_PATH/script/pwa-setup.php"
 
 until php "$APP_PATH/script/build-database.php"; do
     echo -e "Retrying in 1 second...\n\n"

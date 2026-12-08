@@ -6,7 +6,7 @@ use Richie314\SimpleMvc\Http\{Method, StatusCode};
 use Richie314\SimpleMvc\Utils\Cookie;
 
 use Amichiamoci\Models\User;
-use Amichiamoci\Utils\{LoginProvider, Security};
+use Amichiamoci\Utils\{LoginProvider, Security, Pwa};
 
 class LoginController extends Controller
 {
@@ -21,6 +21,8 @@ class LoginController extends Controller
                 $redirect_url = $this->PathPrefix . '/';
             }
         }
+        
+        Pwa::newInstallOffer();
 
         return $this->RedirectWithStatus($redirect_url, StatusCode::SeeOther);
     }

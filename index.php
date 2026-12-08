@@ -1,6 +1,25 @@
 <?php
 
-use Amichiamoci\Utils\ErrorLog;
+use Monolog\{Level, Logger};
+use Monolog\Handler\RotatingFileHandler;
+
+use Richie314\SimpleMvc\Routers\Router;
+use Richie314\SimpleMvc\Http\StatusCode;
+
+use Amichiamoci\Models\{Event, Settings, User};
+use Amichiamoci\Utils\{ErrorLog, Link, LoginProvider, Pwa, Security};
+use Amichiamoci\Controllers\{
+    ApiController,
+    EmailController,
+    EventController,
+    HomeController,
+    LoginController,
+    UserController,
+    FileController,
+    SportController,
+    StaffController,
+    TeamsController,
+};
 
 ini_set('display_errors', '0');
 ini_set('zend.exception_ignore_args', '1');
@@ -15,6 +34,8 @@ set_exception_handler(static function (Throwable $exception): void {
     echo 'Errore interno.';
 });
 
+require_once __DIR__ . '/config.php';
+
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
@@ -22,16 +43,11 @@ header('X-Frame-Options: DENY');
 
 require_once __DIR__ . '/config.php';
 
-use Amichiamoci\Utils\Security;
-
 /******************************************************************
  *                                                                *
  *                          LOGS SETUP                            *
  *                                                                *
  ******************************************************************/
-
-use Monolog\{Level, Logger};
-use Monolog\Handler\RotatingFileHandler;
 
 $logger = new Logger(name: 'Request logger');
 $logger->pushHandler(
@@ -50,24 +66,6 @@ $logger->pushHandler(
  *                    ROUTER AND CONTROLLERS                      *
  *                                                                *
  ******************************************************************/
-
-use Richie314\SimpleMvc\Routers\Router;
-use Richie314\SimpleMvc\Http\StatusCode;
-
-use Amichiamoci\Models\{Event, Settings};
-use Amichiamoci\Utils\{Link, LoginProvider};
-use Amichiamoci\Controllers\{
-    ApiController,
-    EmailController,
-    EventController,
-    HomeController,
-    LoginController,
-    UserController,
-    FileController,
-    SportController,
-    StaffController,
-    TeamsController,
-};
 
 $router = new Router(
     pathPrefix: Link::InstallationPath(),
@@ -108,8 +106,6 @@ $router->SetDefaultVariable('api_routes_enabled', $apiEnabled);
  *                        USER HANDLING                           *
  *                                                                *
  ******************************************************************/
-
-use Amichiamoci\Models\User;
 
 // Load user data
 $user = User::LoadFromSession();

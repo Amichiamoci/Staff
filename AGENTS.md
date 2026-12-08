@@ -92,3 +92,15 @@
 - Use jQuery whenever it provides the needed functionality in project-owned frontend code.
   Use native browser APIs only for capabilities jQuery does not provide or for initialization before jQuery is available.
 - Keep bundled third-party source and license files intact.
+
+## Progressive Web App
+
+- Keep PWA endpoints same-origin and independent of sessions, the database and private storage.
+- Keep the installation controller and service worker in vanilla JavaScript with no npm-based frontend build or runtime dependencies.
+  Load the pinned standalone installation component from jsDelivr with verified Subresource Integrity.
+- Cache only the self-contained public fallback and individually approved public static assets.
+  Never cache authenticated HTML, API responses, private files, authentication traffic or form submissions.
+- Namespace caches by application, scope and release.
+  Leave updates under user control.
+- Preserve the stable manifest identifier, installation prefix, Android maskable safe area and public access to icons.
+  Keep Digital Asset Links disabled until the real package and signing certificate are available.
