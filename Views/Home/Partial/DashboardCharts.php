@@ -1,6 +1,7 @@
 <?php
 
 use Amichiamoci\Models\User;
+use Amichiamoci\Utils\Link;
 
 assert(isset($P) && is_string($P));
 assert(isset($user) && $user instanceof User);
@@ -39,6 +40,6 @@ $charts[] = [
 
 <?php require_once __DIR__ . '/chart.js.php'; ?>
 <script
-    src="<?= $P ?>/js/dashboard-charts.js"
+    src="<?= $P ?>/js/dashboard-charts.js?v=<?= Link::AssetVersion() ?>"
     defer
 ></script>

@@ -1,6 +1,7 @@
 <?php
 
 use Amichiamoci\Utils\ExternalAssets;
+use Amichiamoci\Utils\Link;
 
 assert(isset($RenderBody) && is_callable($RenderBody), 'var $RenderBody not valid');
 assert(isset($P) && is_string($P), 'var $P not valid');
@@ -33,12 +34,17 @@ assert(isset($title) && is_string($title), 'var $title not valid');
             type="image/svg+xml"
             sizes="any"
         >
-        <link rel="stylesheet" href="<?= $P ?>/css/staff.css">
+        <link
+            rel="stylesheet"
+            href="<?= $P ?>/css/staff.css?v=<?= Link::AssetVersion() ?>"
+        >
         <link rel="manifest"   href="<?= $P ?>/web_manifest">
 
         <?php ExternalAssets::bootstrapCSS(); ?>
         <script>const BasePath = <?= json_encode($P, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>;</script>
-        <script src="<?= $P ?>/js/darkmode.js"></script>
+        <script
+            src="<?= $P ?>/js/darkmode.js"
+        ></script>
     </head>
     <body class="d-flex flex-column min-vh-100">
         <header
@@ -96,7 +102,9 @@ assert(isset($title) && is_string($title), 'var $title not valid');
         ExternalAssets::bootstrapJS(); 
         ?>
 
-        <script src="<?= $P ?>/js/jQuery.bsConfirm.js"></script>
+        <script
+            src="<?= $P ?>/js/jQuery.bsConfirm.js"
+        ></script>
         <script>
             //
             // Form validation
@@ -137,12 +145,27 @@ assert(isset($title) && is_string($title), 'var $title not valid');
 
         </script>
 
-        <script src="<?= $P ?>/js/scoreboard.js"     defer></script>
-        <script src="<?= $P ?>/js/match-handling.js" defer></script>
-        <script src="<?= $P ?>/js/contact-card.js"   defer></script>
-        <script src="<?= $P ?>/js/copy-text.js"      defer></script>
+        <script
+            src="<?= $P ?>/js/scoreboard.js?v=<?= Link::AssetVersion() ?>"
+            defer
+        ></script>
+        <script
+            src="<?= $P ?>/js/match-handling.js?v=<?= Link::AssetVersion() ?>"
+            defer
+        ></script>
+        <script
+            src="<?= $P ?>/js/contact-card.js?v=<?= Link::AssetVersion() ?>"
+            defer
+        ></script>
+        <script
+            src="<?= $P ?>/js/copy-text.js?v=<?= Link::AssetVersion() ?>"
+            defer
+        ></script>
         
         <?php ExternalAssets::swup(); ?>
-        <script src="<?= $P ?>/js/navigation.js"     defer></script>
+        <script
+            src="<?= $P ?>/js/navigation.js?v=<?= Link::AssetVersion() ?>"
+            defer
+        ></script>
     </body>
 </html>

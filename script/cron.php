@@ -4,7 +4,9 @@ $_SERVER['DOCUMENT_ROOT'] = dirname(__DIR__);
 
 require_once dirname(path: __DIR__) . '/config.php';
 
-if (PHP_SAPI !== 'cli' && (!$connection || !\Amichiamoci\Models\Settings::Read($connection)['cron_enable_http'])) {
+use Amichiamoci\Models\Settings;
+
+if (PHP_SAPI !== 'cli' && !Settings::Read($connection)['cron_enable_http']) {
     http_response_code(404);
     exit;
 }

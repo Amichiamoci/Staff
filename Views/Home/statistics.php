@@ -1,6 +1,7 @@
 <?php
 
 use Amichiamoci\Models\User;
+use Amichiamoci\Utils\Link;
 
 assert(isset($P) && is_string($P));
 assert(isset($editions) && is_array($editions));
@@ -51,6 +52,6 @@ $charts = [
     <?php } ?>
 </div>
 <script
-    src="<?= $P ?>/js/dashboard-charts.js"
+    src="<?= $P ?>/js/dashboard-charts.js?v=<?= Link::AssetVersion() ?>"
     defer
 ></script>

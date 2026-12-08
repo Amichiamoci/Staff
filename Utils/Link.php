@@ -15,6 +15,16 @@ class Link
         return substr($installation, strlen($root));
     }
 
+    public static function AssetVersion(): string
+    {
+        static $version = rawurlencode(json_decode(
+            file_get_contents(dirname(__DIR__) . '/composer.json'),
+            true,
+            flags: JSON_THROW_ON_ERROR,
+        )['version']);
+        return $version;
+    }
+
     public static function Geo(string|float|null $lat, string|float|null $lon): string
     {
         if (!isset($lat) || !isset($lon))

@@ -31,6 +31,16 @@ if ($status !== StatusCode::Ok || !str_contains($html, '<form')) {
     throw new RuntimeException('Login form did not render.');
 }
 
+$project = json_decode(file_get_contents(dirname(__DIR__) . '/composer.json'), true, flags: JSON_THROW_ON_ERROR);
+$version = rawurlencode($project['version']);
+if (!str_contains($html, "href=\"/css/staff.css?v=$version\"") || !str_contains($html, "src=\"/js/scoreboard.js?v=$version\"")) {
+    throw new RuntimeException('Application assets must use the current application version.');
+}
+
+if (!str_contains($html, 'src="/js/darkmode.js"') || !str_contains($html, 'src="/js/jQuery.bsConfirm.js"')) {
+    throw new RuntimeException('Theme and confirmation library URLs must omit the application version.');
+}
+
 if (!str_contains($html, '/login/oauth?provider=github') || !str_contains($html, '/images/oidc/github.svg') || str_contains($html, 'Accedi con Google')) {
     throw new RuntimeException('Login provider visibility does not match configuration.');
 }

@@ -1,5 +1,6 @@
 <?php
 use Amichiamoci\Utils\ExternalAssets;
+use Amichiamoci\Utils\Link;
 
 assert(isset($P) && is_string($P));
 ?>
@@ -22,6 +23,6 @@ assert(isset($P) && is_string($P));
     hidden
 ></div>
 <script
-    src="<?= $P ?>/js/campi-map.js"
+    src="<?= $P ?>/js/campi-map.js?v=<?= Link::AssetVersion() ?>"
     defer
 ></script>

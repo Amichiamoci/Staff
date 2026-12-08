@@ -2,6 +2,7 @@
 
 use Amichiamoci\Models\User;
 use Amichiamoci\Utils\ExternalAssets;
+use Amichiamoci\Utils\Link;
 
 assert(isset($user) && $user instanceof User);
 
@@ -179,6 +180,6 @@ ExternalAssets::excelJS();
 ExternalAssets::quill(markdown: true);
 ?>
 <script
-    src="<?= $P ?>/js/event-editor.js"
+    src="<?= $P ?>/js/event-editor.js?v=<?= Link::AssetVersion() ?>"
     defer
 ></script>

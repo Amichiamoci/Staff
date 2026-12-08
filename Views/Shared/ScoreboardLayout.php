@@ -1,6 +1,7 @@
 <?php
 
 use Amichiamoci\Utils\ExternalAssets;
+use Amichiamoci\Utils\Link;
 
 assert(isset($RenderBody) && is_callable($RenderBody));
 assert(isset($P) && is_string($P));
@@ -36,11 +37,17 @@ assert(isset($title) && is_string($title));
         >
 
         <?php ExternalAssets::bootstrapCSS(); ?>
-        <link href="<?= $P ?>/css/staff.css" rel="stylesheet">
+        <link
+            href="<?= $P ?>/css/staff.css?v=<?= Link::AssetVersion() ?>"
+            rel="stylesheet"
+        >
 
         <script>const BasePath = <?= json_encode($P, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>;</script>
         <?php ExternalAssets::jQuery(); ?>
-        <script src="<?= $P ?>/js/scoreboard.js" defer></script>
+        <script
+            src="<?= $P ?>/js/scoreboard.js?v=<?= Link::AssetVersion() ?>"
+            defer
+        ></script>
     </head>
     <body>
         <main

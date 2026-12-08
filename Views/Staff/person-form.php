@@ -1,6 +1,7 @@
 <?php
 
 use Amichiamoci\Models\Person;
+use Amichiamoci\Utils\Link;
 
 assert(isset($P) && is_string($P), 'var $P not valid');
 assert(isset($document_types) && is_array($document_types), 'var $document_types not valid');
@@ -229,6 +230,6 @@ if ($is_editing) {
     defer
 ></script>
 <script
-    src="<?= $P ?>/js/anagrafica.js"
+    src="<?= $P ?>/js/anagrafica.js?v=<?= Link::AssetVersion() ?>"
     defer
 ></script>

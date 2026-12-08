@@ -1,5 +1,7 @@
 <?php
 
+use Amichiamoci\Utils\Link;
+
 assert(isset($P) && is_string($P), 'var $P not valid');
 
 ?>
@@ -22,6 +24,6 @@ assert(isset($P) && is_string($P), 'var $P not valid');
 
 <?php require_once __DIR__ . '/chart.js.php'; ?>
 <script
-    src="<?= $P ?>/js/stats-email.js"
+    src="<?= $P ?>/js/stats-email.js?v=<?= Link::AssetVersion() ?>"
     defer
 ></script>

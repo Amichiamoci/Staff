@@ -1,6 +1,7 @@
 <?php
 
 use Amichiamoci\Utils\ExternalAssets;
+use Amichiamoci\Utils\Link;
 
 assert(isset($P) && is_string($P), 'var $P not valid');
 assert(isset($csrfToken) && is_string($csrfToken), 'var $csrfToken not valid');
@@ -13,7 +14,7 @@ assert(isset($people) && is_array($people), 'var $people not valid');
 
 <?php ExternalAssets::quill(); ?>
 <script
-    src="<?= $P ?>/js/email-editor.js"
+    src="<?= $P ?>/js/email-editor.js?v=<?= Link::AssetVersion() ?>"
     defer
 ></script>
 
