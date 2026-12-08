@@ -46,7 +46,7 @@
         const scope = new URL(script.dataset.scope, worker).href;
         const existing = await navigator.serviceWorker.getRegistration(scope);
         if (existing?.scope === scope && [existing.active, existing.waiting, existing.installing]
-            .some(sw => sw && sw.scriptURL !== worker.href)) return;
+            .some(sw => sw && new URL(sw.scriptURL).pathname !== worker.pathname)) return;
         const registration = await navigator.serviceWorker.register(worker, {scope, updateViaCache: 'none'});
         const notice = document.querySelector('[data-pwa-update]');
         function showUpdate() {

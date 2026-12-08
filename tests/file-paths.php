@@ -42,7 +42,7 @@ try {
     $fs->mountLocal('drive', $driveStorage, key: $sourceKey);
     $fs->write('drive:///document.pdf', '%PDF-synthetic');
     $fs->write('drive:///certificate.pdf', '%PDF-another-fixture');
-    $ciphertext = file_get_contents($driveStorage . '/document.pdf');
+    $ciphertext = file_get_contents($driveStorage . '/document.pdf.enc.bin');
     $unkeyed = new VirtualFilesystem();
     $unkeyed->mountLocal('drive', $driveStorage);
     $wrongKey = new VirtualFilesystem();
@@ -51,7 +51,7 @@ try {
         'local virtual read' => $fs->read('staff:///sample & report.txt') === 'fixture',
         'both files round-trip with the source key' => $fs->read('drive:///document.pdf') === '%PDF-synthetic'
             && $fs->read('drive:///certificate.pdf') === '%PDF-another-fixture',
-        'stored bytes are encrypted' => $ciphertext !== '%PDF-synthetic',
+        'stored bytes are encrypted' => is_string($ciphertext) && $ciphertext !== '' && !str_contains($ciphertext, '%PDF-synthetic'),
         'encrypted bytes rejected without a key' => $rejects(fn() => $unkeyed->read('drive:///document.pdf')),
         'wrong source key' => $rejects(fn() => $wrongKey->read('drive:///document.pdf')),
         'absolute file' => $rejects(fn() => $fs->read($storage . '/sample & report.txt')),

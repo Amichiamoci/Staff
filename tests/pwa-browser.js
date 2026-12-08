@@ -5,8 +5,7 @@
     if (!worker || navigator.serviceWorker.controller?.scriptURL !== worker) {
         throw new Error('Open the portal again after service worker activation.');
     }
-    const root = new URL('./', worker);
-    const offline = new URL('offline.html', root).href;
+    const offline = new URL('offline.html', registration.scope).href;
     const prefix = 'amichiamoci-staff-pwa|' + encodeURIComponent(registration.scope) + '|';
     const privatePage = await fetch(location.href);
     if (!privatePage.ok || !/no-store/i.test(privatePage.headers.get('Cache-Control'))) {

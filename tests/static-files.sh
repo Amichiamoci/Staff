@@ -27,12 +27,16 @@ printf '%s' "$manifest" | php -r '
     foreach (["id","name","short_name","description","lang","dir","start_url","scope","display","orientation","background_color","theme_color","icons","categories","prefer_related_applications"] as $field) {
         if (!array_key_exists($field, $m)) exit(1);
     }
+    $scope = rtrim(parse_url($argv[1], PHP_URL_PATH) ?? "", "/") . "/";
+    if ($m["id"] !== $scope || $m["scope"] !== $scope || $m["start_url"] !== $scope) exit(1);
     if ($m["display"] !== "standalone" || $m["prefer_related_applications"] !== false) exit(1);
-'
-for endpoint in manifest.json service-worker.js offline.html images/logo/icon-192.png images/logo/icon-512.png images/logo/icon-maskable-512.png images/logo/icon-180.png images/logo/icon.svg; do
+' -- "$base"
+for endpoint in manifest.json js/worker.js offline.html images/logo/icon-192.png images/logo/icon-512.png images/logo/icon-maskable-512.png images/logo/icon-180.png images/logo/icon.svg; do
     check_status "$endpoint" 200
 done
-curl -fsSI "$base/manifest.json" | grep -iq '^Content-Type: application/manifest+json; charset=UTF-8'
-curl -fsSI "$base/service-worker.js" | grep -iq '^Content-Type: text/javascript'
-curl -fsSI "$base/service-worker.js" | grep -iq '^Cache-Control: no-cache'
+curl -fsSI "$base/manifest.json" | grep -iq '^Content-Type: application/manifest+json'
+curl -fsSI "$base/js/worker.js" | grep -iq '^Content-Type: text/javascript'
+curl -fsSI "$base/js/worker.js" | grep -iq '^Cache-Control: no-cache'
+curl -fsSI "$base/js/worker.js" | grep -Eiq '^Service-Worker-Allowed: \.\./[[:space:]]*$'
+curl -fsSI "$base/offline.html" | grep -iq '^Cache-Control: public'
 check_status .well-known/assetlinks.json 404

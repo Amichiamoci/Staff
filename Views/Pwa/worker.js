@@ -1,6 +1,5 @@
 
-// The release is supplied by the public PHP endpoint.
-const root = new URL('./', self.location.href);
+const root = new URL(self.registration.scope);
 const cachePrefix = 'amichiamoci-staff-pwa|' + encodeURIComponent(self.registration.scope) + '|';
 const cacheName = cachePrefix + version;
 const offline = new URL('offline.html', root).href;
