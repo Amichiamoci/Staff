@@ -2,9 +2,23 @@
 namespace Amichiamoci\Utils;
 class Link
 {
+    private static function getRootPath(): string
+    {
+        if (PHP_SAPI === 'cli') {
+            $root = getcwd();
+            assert($root !== false, 'getcwd() returned false');
+        } else {
+            $root = $_SERVER['DOCUMENT_ROOT'] ?? '';
+        }
+        return rtrim($root, '/');
+    }
     public static function InstallationPath(): string
     {
-        $root = rtrim($_SERVER['DOCUMENT_ROOT'] ?? '', '/');
+        static $root = null;
+        if ($root === null) {
+            $root = self::getRootPath();
+        }
+        
         $installation = dirname(__DIR__);
         if ($root === '' || $root === $installation) {
             return '';
