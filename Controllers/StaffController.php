@@ -58,22 +58,6 @@ extends Controller
     }
 
     #[RequireLogin]
-    public function problems(?int $church = null, ?int $year = null): StatusCode
-    {
-        assert($this->User instanceof User);
-        $year = $year ?: (int)date('Y');
-        $church ??= $this->User->Parish->Id;
-        return $this->Json(object: array_map(
-            static fn(ParticipationIssue $issue): array => [
-                'id' => $issue->PersonId,
-                'name' => $issue->Name,
-                'count' => $issue->ProblemCount(),
-            ],
-            ParticipationIssue::ByParish($this->DB, $year, $church),
-        ));
-    }
-
-    #[RequireLogin]
     public function anagrafiche(?int $year = null): StatusCode
     {
         $people = empty($year)

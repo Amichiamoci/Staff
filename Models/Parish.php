@@ -6,32 +6,6 @@ use Amichiamoci\Models\Templates\NamedEntity;
 class Parish extends NamedEntity
 {
     public static function Table(): string { return "parish"; }
-
-    /** Returns parish shirt counts for one year, from smallest to largest size. */
-    public function Shirts(\mysqli $connection, int $year) : array
-    {
-        if (!$connection || $this->Id === 0)
-            return [];
-
-        $query = "SELECT `size`, `number`
-            FROM `parish_shirt_year`
-            WHERE `year` = ? AND `parish` = ?";
-        $res = $connection->execute_query(
-            query: $query,
-            params: [
-                $year,
-                $this->Id,
-            ],
-        );
-        if (!$res)
-            return [];
-
-        $counts = $res->fetch_all(mode: MYSQLI_ASSOC);
-        $rank = array_flip(array_column(ShirtSize::cases(), 'value'));
-        usort($counts, static fn(array $a, array $b): int =>
-            ($rank[$a['size']] ?? PHP_INT_MAX) <=> ($rank[$b['size']] ?? PHP_INT_MAX));
-        return $counts;
-    }
     public ?string $Address = null;
     public ?string $Website = null;
 
@@ -81,5 +55,31 @@ class Parish extends NamedEntity
             }
             throw $error;
         }
+    }
+
+    /** Returns parish shirt counts for one year, from smallest to largest size. */
+    public static function Shirts(\mysqli $connection, int $parish, int $year) : array
+    {
+        if (!$connection || $parish === 0)
+            return [];
+
+        $query = "SELECT `size`, `number`
+            FROM `parish_shirt_year`
+            WHERE `year` = ? AND `parish` = ?";
+        $res = $connection->execute_query(
+            query: $query,
+            params: [
+                $year,
+                $parish,
+            ],
+        );
+        if (!$res)
+            return [];
+
+        $counts = $res->fetch_all(mode: MYSQLI_ASSOC);
+        $rank = array_flip(array_column(ShirtSize::cases(), 'value'));
+        usort($counts, static fn(array $a, array $b): int =>
+            ($rank[$a['size']] ?? PHP_INT_MAX) <=> ($rank[$b['size']] ?? PHP_INT_MAX));
+        return $counts;
     }
 }

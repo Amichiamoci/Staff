@@ -1,5 +1,4 @@
 <?php
 use Amichiamoci\Utils\ExternalAssets;
 
-ExternalAssets::chart();
-?>
+ExternalAssets::chart(defer: false);

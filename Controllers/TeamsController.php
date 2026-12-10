@@ -194,35 +194,6 @@ extends Controller
     }
 
     #[RequireLogin]
-    public function list(?int $church = null, ?int $year = null): StatusCode
-    {
-        assert($this->User instanceof User);
-        if (empty($year))
-            $year = (int)date(format: "Y");
-        
-        if (!isset($church))
-            $church = $this->User->Parish->Id;
-        if (empty($church))
-            return $this->BadRequest();
-
-        return $this->Json(
-            object: array_values(array: array_map(
-                callback: function (Team $s): array {
-                    return [
-                        'id' => $s->Id,
-                        'name' => $s->Name,
-                        'sport' => $s->Sport->Name,
-                    ];
-                }, 
-                array: Team::FromParish(
-                    connection: $this->DB, 
-                    parish_id: $church, 
-                    year: $year)
-            ))
-        );
-    }
-
-    #[RequireLogin]
     public function sport(?int $sport, ?int $year): StatusCode
     {
         if (empty($sport) || empty($year))

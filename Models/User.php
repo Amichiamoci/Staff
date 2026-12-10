@@ -313,12 +313,6 @@ implements DbEntity
         return $result;
     }
 
-    /** Returns the shirt counts assigned to a parish for one year. */
-    public static function ShirtsForParish(\mysqli $connection, int $parishId, int $year): array
-    {
-        return (new Parish($parishId, 'Dummy'))->Shirts($connection, $year);
-    }
-
     /** Refreshes only account access flags without reloading cached model data. */
     public function RefreshAccessState(\mysqli $connection): bool
     {

@@ -80,7 +80,7 @@ foreach ([ShirtSize::XL, ShirtSize::XL, ShirtSize::XXS] as $i => $size) {
 $shirts = $parish->Shirts($db, (int)date('Y'));
 check(array_column($shirts, 'size') === ['XXS', 'M', 'XL']
     && array_map('intval', array_column($shirts, 'number')) === [1, 1, 2], 'Parish shirt sizes or counts are incorrect.');
-check(User::ShirtsForParish($db, $parish->Id, (int)date('Y')) === $shirts, 'The staff shirt lookup differs from the parish lookup.');
+check(Parish::Shirts($db, $parish->Id, (int)date('Y')) === $shirts, 'The staff shirt lookup differs from the parish lookup.');
 ParticipationIssue::ByParish($db, (int)date('Y'), $parish->Id);
 ShirtSize::List($db, (int)date('Y'));
 ShirtSize::List($db, (int)date('Y'), true);

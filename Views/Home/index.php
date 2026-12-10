@@ -1,9 +1,31 @@
 <?php
 use Amichiamoci\Models\{Edition, User};
-use Amichiamoci\Utils\Pwa;
+use Amichiamoci\Utils\{Pwa, Link};
 
 assert(isset($P) && is_string($P));
 assert(isset($user) && ($user instanceof User), 'var $user not valid');
+
+$wideCharts = [
+    [
+        'title' => 'Iscrizioni da verificare',
+        'icon' => 'bi bi-person-lines-fill text-warning',
+        'filter' => 'readiness',
+        'category' => 'Parrocchia',
+        'series' => ['Senza problemi', 'Certificato mancante', 'Tutore mancante o non valido', 'Documento scaduto'],
+        'colors' => ['#198754', '#dc3545', '#fd7e14', '#ffc107'],
+        'type' => 'horizontal',
+    ],
+    [
+        'title' => 'Tornei e partite',
+        'icon' => 'bi bi-calendar-week text-info',
+        'link' => '/sport/matches',
+        'filter' => 'tournaments',
+        'category' => 'Torneo',
+        'series' => ['Da programmare', 'In attesa di risultato', 'Con risultato'],
+        'colors' => ['#c2410c', '#0d6efd', '#198754'],
+        'type' => 'horizontal',
+    ]
+];
 ?>
 
 <header
@@ -23,8 +45,8 @@ assert(isset($user) && ($user instanceof User), 'var $user not valid');
             Panoramica
         <?php } ?>
     </h1>
-    <a  href="<?= $P ?>/statistics"
-        class="btn btn-outline-info"
+    <a  href="<?= $P ?>/stats"
+        class="link-underline offset-2 link-underline-opacity-0"
         title="Vedi le statistiche su partecipazione, magliette, luoghi di nascita e fornitori di posta"
     >
         <i  class="bi bi-bar-chart me-1"
@@ -39,31 +61,31 @@ assert(isset($user) && ($user instanceof User), 'var $user not valid');
 
 <div class="container dashboard-cards">
     <div class="row">
-        <div class="col col-xs-6 col-sm-4 mb-2">
-            <?php require_once __DIR__ . '/Partial/UserCard.php'; ?>
+        <div class="col-12 col-sm-6 col-md-8 col-xl-6 mb-2">
+            <?php require __DIR__ . "/Partial/UserCard.php"; ?>
         </div>
-        <div class="col col-xs-6 col-sm-4 mb-2">
-            <?php require_once __DIR__ . '/Partial/T-Shirts.php'; ?>
-        </div>
-            <div class="col col-xs-6 col-sm-4 mb-2">
-                <?php require_once __DIR__ . '/Partial/TeamsCard.php'; ?>
+
+        <?php foreach (['ParticipantsProblems',
+                        'T-Shirts',
+                        'Teams',
+                        'Parishes',
+                        'PeopleAges',
+                        'PeopleWithoutEmail',
+                        ] as $card) { 
+        ?>
+            <div class="col-12 col-sm-6 col-md-4 col-xl-3 mb-2">
+                <?php require dirname(__DIR__) . "/Stats/Card/$card.php"; ?>
             </div>
-            <div class="col col-xs-6 col-sm-4 mb-2">
-                <?php require_once __DIR__ . '/Partial/ProblemsCard.php'; ?>
+        <?php } ?>
+
+        <?php foreach ($wideCharts as $chart) { ?>
+            <div class="col-12 col-xl-6 mb-2">
+                <?php require dirname(__DIR__) . '/Stats/Card/WideCard.php'; ?>
             </div>
-        <div class="col col-xs-6 col-sm-4 mb-2">
-            <?php require_once __DIR__ . '/Partial/ChurchStatsCard.php'; ?>
-        </div>
-        <div class="col col-xs-6 col-sm-4 mb-2">
-            <?php require_once __DIR__ . '/Partial/AgeStatsCard.php'; ?>
-        </div>
+        <?php } ?>
+
     </div>
 
-    <?php require __DIR__ . '/Partial/DashboardCharts.php'; ?>
-
-    <div class="row">
-        <div class="col col-xs-6 col-sm-4 mb-2">
-            <?php require_once __DIR__ . '/Partial/NoEmailCard.php'; ?>
-        </div>
-    </div>
 </div>
+
+<script defer src="/js/dashboard-charts.js?v=<?= Link::AssetVersion() ?>"></script>

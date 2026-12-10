@@ -13,54 +13,73 @@ $filter = $chart['filter'];
     data-dashboard-chart="<?= htmlspecialchars($filter) ?>"
     data-chart-type="<?= htmlspecialchars($chart['type']) ?>"
 >
-    <h2 class="card-header h5 bg-body-tertiary mb-0"><?= htmlspecialchars($chart['title']) ?></h2>
-    <?php if ($editions !== [] && $filter !== 'history') {
-        $currentYear = (int)date('Y');
-        $defaultEdition = array_find($editions, static fn(Edition $edition): bool => $edition->Year === $currentYear);
-        $defaultEdition ??= $editions[0];
+    <header class="card-header d-flex align-items-center gap-2 mb-0 user-select-none bg-body-tertiary">
+        <?php if (isset($chart['icon'])) { ?>
+            <i class="<?= $chart['icon'] ?>" aria-hidden="true"></i>
+        <?php } ?>
+
+        <button
+            type="button"
+            class="btn btn-link p-0 text-start link-underline link-underline-opacity-25 link-underline-opacity-100-hover fw-bold text-reset"
+            data-chart-details
+            disabled
+            aria-haspopup="dialog"
+            title="Mostra i dati di <?= htmlspecialchars($chart['title']) ?>"
+        >
+            <?= htmlspecialchars($chart['title']) ?>
+        </button>
+
+        <?php 
+        if ($editions !== [] && $filter !== 'history') {
+            $currentYear = (int)date('Y');
+            $defaultEdition = array_find($editions, static fn(Edition $edition): bool => $edition->Year === $currentYear);
+            $defaultEdition ??= $editions[0];
         ?>
-        <div class="d-flex flex-wrap align-items-center gap-2 px-3 pt-3">
-            <label
-                class="fw-semibold"
-                for="select-<?= htmlspecialchars($filter) ?>"
-            >
-                Edizione
-            </label>
-            <select
-                class="form-select form-select-sm w-auto"
-                id="select-<?= htmlspecialchars($filter) ?>"
-                data-chart-year
-            >
-                <?php foreach ($editions as $edition) { ?>
-                    <option
-                        value="<?= $edition->Year ?>"
-                        <?= $edition->Year === $defaultEdition->Year ? 'selected' : '' ?>
-                    >
-                        <?= $edition->Year ?>
-                    </option>
-                <?php } ?>
-            </select>
-            <?php if ($filter === 'tournaments') { ?>
-                <label
-                    class="fw-semibold"
-                    for="tournament-chart-area"
+            <div class="px-2 m-0">
+                <label for="select-<?= htmlspecialchars($filter) ?>" class="visually-hidden">
+                    Edizione
+                </label>
+                <select 
+                    id="select-<?= htmlspecialchars($filter) ?>" 
+                    class="form-select form-select-sm"
+                    data-chart-year
                 >
+                    <?php foreach ($editions as $edition) { ?>
+                        <option value="<?= $edition->Year ?>">
+                            <?= $edition->Year ?>
+                        </option>
+                    <?php } ?>
+                </select>
+            </div>
+        <?php } ?>
+
+        <?php if ($filter === 'tournaments') { ?>
+            <div class="px-2 m-0">
+                <label for="tournament-chart-area" class="visually-hidden">
                     Area sportiva
                 </label>
-                <select
-                    class="form-select form-select-sm w-auto"
-                    id="tournament-chart-area"
+                <select 
+                    id="tournament-chart-area" 
+                    class="form-select form-select-sm"
                     data-chart-area
                     disabled
                 >
-                    <option value="">Seleziona area</option>
+                    <option value="">Seleziona</option>
                 </select>
-            <?php } ?>
-            <?php if (isset($chart['parish'])) { ?>
-                <span class="small text-body-secondary"><?= htmlspecialchars($chart['parish']->Name) ?></span>
-            <?php } ?>
-        </div>
-    <?php } ?>
+            </div>
+        <?php } ?>
+
+        <?php if (isset($chart['link'])) { ?>
+            <a  href="<?= $P . $chart['link'] ?>"
+                class="ms-auto flex-shrink-0 link-underline link-underline-opacity-0"
+                title="Riepilogo"
+            >
+                <i class="bi bi-box-arrow-up-right"></i>
+                <span class="visually-hidden">Vai ai dettagli</span>
+            </a>
+        <?php } ?>
+    </header>
+
     <div class="card-body">
         <p  class="text-body-secondary mb-0"
             role="status"
@@ -71,7 +90,7 @@ $filter = $chart['filter'];
             data-chart-loading
             hidden
         >
-            Caricamento…
+            Caricamento...
         </p>
         <div data-chart-results></div>
         <template>
@@ -81,15 +100,6 @@ $filter = $chart['filter'];
                 >
                     Nessun dato disponibile.
                 </p>
-                <button
-                    class="btn btn-sm btn-outline-info mb-2"
-                    type="button"
-                    data-chart-details
-                    aria-haspopup="dialog"
-                    title="Mostra i dati di <?= htmlspecialchars($chart['title']) ?>"
-                >
-                    Dati e dettagli
-                </button>
                 <div
                     class="position-relative"
                     hidden
@@ -127,8 +137,7 @@ $filter = $chart['filter'];
                                 <tr>
                                     <th scope="col"><?= htmlspecialchars($chart['category']) ?></th>
                                     <?php foreach ($chart['series'] as $index => $series) { ?>
-                                        <th
-                                            scope="col"
+                                        <th scope="col"
                                             class="text-end"
                                             data-color="<?= htmlspecialchars($chart['colors'][$index]) ?>"
                                         >
@@ -145,3 +154,5 @@ $filter = $chart['filter'];
         </template>
     </div>
 </article>
+
+<?php require_once dirname(__DIR__, 2) . '/Shared/Chart.js.php'; ?>

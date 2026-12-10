@@ -46,8 +46,7 @@ assert(isset($P) && is_string($P), 'var $P not valid');
             class="ms-auto flex-shrink-0 text-reset link-underline link-underline-opacity-0"
             title="Modifica <?= htmlspecialchars($person->Name . ' ' . $person->Surname) ?>"
         >
-            <i
-                class="bi bi-pencil-square"
+            <i  class="bi bi-pencil-square"
                 aria-hidden="true"
             ></i>
             <span class="visually-hidden">Modifica <?= htmlspecialchars($person->Name . ' ' . $person->Surname) ?></span>

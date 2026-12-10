@@ -1,6 +1,7 @@
 <?php
 
 assert(isset($P) && is_string($P));
+assert(isset($crons) && is_array($crons));
 assert(isset($csrf_token) && is_string($csrf_token));
 assert(isset($participants_enabled) && is_bool($participants_enabled));
 assert(isset($teams_enabled) && is_bool($teams_enabled));
@@ -28,6 +29,36 @@ assert(isset($php_info) && is_string($php_info));
 </header>
 
 <div class="row g-4 align-items-start">
+
+    <section
+        class="col-12 rounded-3 border mb-3"
+        aria-labelledby="today-birthdays"
+    >
+        <div class="d-flex flex-wrap align-items-center gap-2 py-2">
+            <h2
+                id="today-birthdays"
+                class="fs-6 d-flex align-items-center gap-2 mb-0"
+            >
+                <i  class="bi bi-alarm text-info"
+                    aria-hidden="true"
+                ></i>
+                CRON
+            </h2>
+
+            <?php if ($crons === []) { ?>
+                <p class="small text-warning mb-0">Nessun CRON trovato.</p>
+            <?php } else { ?>
+                <ul class="list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
+                    <?php foreach ($crons as $cron) { ?>
+                        <li class="small border rounded-pill px-2 text-break">
+                            <?= htmlspecialchars($cron->Name) ?>: 
+                            <?= $cron->LastRun->format('d/m/Y H:i:s') ?>
+                        </li>
+                    <?php } ?>
+                </ul>
+            <?php } ?>
+        </div>
+    </section>
 
     <section class="col-12 col-lg-7">
         <form
@@ -238,12 +269,6 @@ assert(isset($php_info) && is_string($php_info));
         </section>
     </div>
 
-</div>
-
-<div class="row g-4 mt-1">
-    <div class="col-12 col-lg-6">
-        <?php require __DIR__ . '/Partial/CronCard.php'; ?>
-    </div>
 </div>
 
 <dialog

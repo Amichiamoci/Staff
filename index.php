@@ -13,6 +13,7 @@ use Amichiamoci\Controllers\{
     EmailController,
     EventController,
     HomeController,
+    StatsController,
     LoginController,
     UserController,
     FileController,
@@ -72,6 +73,7 @@ $router = new Router(
     applicationInstallationPath: $_SERVER['DOCUMENT_ROOT'] . Link::InstallationPath(),
 );
 $router->AddController(controller: HomeController::class,  route_base: '/');
+$router->AddController(controller: StatsController::class, route_base: '/stats');
 $router->AddController(controller: UserController::class,  route_base: '/user');
 $router->AddController(controller: FileController::class,  route_base: '/file');
 $router->AddController(controller: StaffController::class, route_base: '/staff');

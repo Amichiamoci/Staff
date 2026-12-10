@@ -7,14 +7,11 @@ use Richie314\SimpleMvc\Http\StatusCode;
 
 use Amichiamoci\Models\{
     Person,
-    PersonWithParticipation,
     Committee,
     Message,
     Cron,
-    DashboardStatistics,
     Edition,
     Settings,
-    User,
     Parish,
     MatchGame,
 };
@@ -34,7 +31,7 @@ extends Controller
             view: 'Home/index',
             title: 'Portale',
             data: [
-                'churches' => Parish::All(connection: $this->DB),
+                'parishes' => Parish::All(connection: $this->DB),
                 'editions' => $editions,
                 'current_edition' => $currentEdition,
                 'live_matches' => MatchGame::Live($this->DB),
@@ -43,60 +40,6 @@ extends Controller
         );
     }
 
-    #[RequireLogin]
-    public function dashboard_chart(?string $chart = null, ?int $year = null): StatusCode
-    {
-        assert($this->User instanceof User);
-        if ($chart === 'history') {
-            return $this->Json(object: ['rows' => DashboardStatistics::Participation($this->DB, (int)date('Y'))]);
-        }
-
-        if ($year === null || !in_array($chart, ['readiness', 'shirts', 'tournaments'], true)) {
-            return $this->BadRequest();
-        }
-
-        $admin = $this->User->Admin;
-        $parish = $admin ? null : $this->User->Parish->Id;
-        
-        $edition = Edition::FromYear($this->DB, $year);
-        if ($edition === null) {
-            return $this->NotFound();
-        }
-
-        $data = match ($chart) {
-            'readiness' => DashboardStatistics::RegistrationReadiness($this->DB, $year, $parish),
-            'shirts' => ['rows' => DashboardStatistics::ShirtDemand($this->DB, $edition->Year, $parish)],
-            'tournaments' => ['groups' => DashboardStatistics::TournamentReadiness($this->DB, $edition->Year)],
-        };
-
-        return $this->Json(object: $data);
-    }
-
-    #[RequireLogin]
-    public function statistics(): StatusCode
-    {
-        return $this->Render(
-            view: 'Home/statistics',
-            title: 'Statistiche',
-            data: ['editions' => Edition::All($this->DB)],
-        );
-    }
-
-    #[RequireLogin]
-    public function stats(): StatusCode
-    {
-        return $this->Json(
-            object: Person::GroupFrom(connection: $this->DB)
-        );
-    }
-
-    #[RequireLogin]
-    public function email_stats(): StatusCode
-    {
-        return $this->Json(
-            object: Person::EmailProviders(connection: $this->DB)
-        );
-    }
 
     #[RequireLogin(requireAdmin: true)]
     public function duplicate_emails(
@@ -124,77 +67,6 @@ extends Controller
                 'csrf_token' => $this->AccountToken(),
             ],
         );
-    }
-
-    #[RequireLogin]
-    public function no_email(): StatusCode
-    {
-        return $this->Json(
-            object: Person::WithoutEmail(connection: $this->DB)
-        );
-    }
-
-    #[RequireLogin]
-    public function church_stats(?int $year = null): StatusCode
-    {
-        if (empty($year))
-            $year = (int)date(format: 'Y');
-
-        return $this->Json(
-            object: PersonWithParticipation::GroupByParish(
-                connection: $this->DB, 
-                year: $year
-            ),
-        );
-    }
-
-    #[RequireLogin]
-    public function t_shirts(int $church, ?int $year = null): StatusCode
-    {
-        if (empty($year))
-            $year = (int)date(format: "Y");
-
-        return $this->Json(
-            object: User::ShirtsForParish(
-                connection: $this->DB, 
-                parishId: $church, 
-                year: $year,
-            )
-        );
-    }
-
-    #[RequireLogin]
-    public function ages(?int $edition = null): StatusCode
-    {
-        if (empty($edition))
-        {
-            $edition = Edition::Current(connection: $this->DB);
-            if (isset($edition))
-            {
-                $edition = $edition->Year;
-                return $this->NotFound();
-            }
-        }
-        if (empty($edition))
-            return $this->NotFound();
-
-        $ages = Edition::EtaPartecipanti(connection: $this->DB, year: $edition);
-        return $this->Json(object: $ages);
-    }
-
-    #[RequireLogin(requireAdmin: true)]
-    public function cron(): StatusCode
-    {
-        $crons = Cron::fetchAllFromDb(connection: $this->DB);
-        return $this->Json(object: array_map(
-            callback: function (Cron $cron): array {
-                return [
-                    'name' => $cron->Name,
-                    'lastRun' => $cron->LastRun->format(format: 'Y-m-d H:i:s'),
-                ];
-            },
-            array: $crons
-        ));
     }
     
     #[RequireLogin(requireAdmin: true)]
@@ -314,6 +186,7 @@ extends Controller
             title: 'Configurazione generale',
             data: Settings::Read($this->DB) + [
                 'php_info' => $phpInfo,
+                'crons' => Cron::fetchAllFromDb(connection: $this->DB),
                 'login_providers' => LoginProvider::enabled(),
                 'csrf_token' => $this->AccountToken(),
                 'capture_address' => Security::LoadEnvironmentOrFromFile('CRON_CAPTURE_OUTGOING_ADDRESS') ?? '',

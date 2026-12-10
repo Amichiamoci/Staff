@@ -1,4 +1,6 @@
 (() => {
+    const dataSourceEndpoint = `${BasePath}/stats/dashboard_chart`;
+
     function addSummary($results, issues) {
         const $summary = $('<dl>').addClass('d-flex flex-wrap gap-2 mb-3');
         for (const [label, count] of Object.entries(issues)) {
@@ -12,15 +14,12 @@
     function renderGroup($card, $results, rows, area) {
         const template = $card.find('template')[0];
         const $section = $(template.content.firstElementChild).clone().appendTo($results);
-        const $button = $section.find('[data-chart-details]');
         if (rows.length === 0) {
             $section.find('p').prop('hidden', false);
-            $button.prop('hidden', true);
             return null;
         }
 
         const $dialog = $section.find('dialog');
-        $button.on('click', () => $dialog[0].showModal());
         const $table = $dialog.find('table');
         if (area) {
             const $caption = $table.find('caption');
@@ -96,6 +95,7 @@
         }
 
         const $results = $card.find('[data-chart-results]');
+        const $title = $card.find('[data-chart-details]');
         const $status = $card.find('[role="status"]');
         const $loading = $card.find('[data-chart-loading]');
         let request;
@@ -106,6 +106,7 @@
             chart?.destroy();
             chart = null;
             $results.empty();
+            $title.prop('disabled', true);
         }
 
         function render() {
@@ -116,6 +117,7 @@
                 addSummary($results, data.issues);
             }
             chart = renderGroup($card, $results, rows, area);
+            $title.prop('disabled', rows.length === 0);
         }
 
         async function load() {
@@ -129,7 +131,7 @@
             if ($select.length) {
                 query.year = $select.val();
             }
-            const active = $.getJSON(`${BasePath}/dashboard_chart`, query);
+            const active = $.getJSON(dataSourceEndpoint, query);
             request = active;
             try {
                 const payload = await active;
@@ -160,6 +162,7 @@
             }
         }
 
+        $title.on('click', () => $results.find('dialog')[0]?.showModal());
         $select.on('change', load);
         $areaSelect.on('change', render);
         load();
