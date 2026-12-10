@@ -77,10 +77,9 @@ foreach ([ShirtSize::XL, ShirtSize::XL, ShirtSize::XXS] as $i => $size) {
     $id = fixturePerson($db, "shirt-$i@example.invalid");
     check(Participant::Create($db, $id, $guardian, 'staff:///fixture.pdf', $parish->Id, $size, $edition->Year), 'Shirt fixture enrollment failed.');
 }
-$shirts = $parish->Shirts($db, (int)date('Y'));
+$shirts = Parish::Shirts($db, $parish->Id, $edition->Year);
 check(array_column($shirts, 'size') === ['XXS', 'M', 'XL']
     && array_map('intval', array_column($shirts, 'number')) === [1, 1, 2], 'Parish shirt sizes or counts are incorrect.');
-check(Parish::Shirts($db, $parish->Id, (int)date('Y')) === $shirts, 'The staff shirt lookup differs from the parish lookup.');
 ParticipationIssue::ByParish($db, (int)date('Y'), $parish->Id);
 ShirtSize::List($db, (int)date('Y'));
 ShirtSize::List($db, (int)date('Y'), true);

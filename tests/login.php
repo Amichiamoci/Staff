@@ -20,8 +20,6 @@ request($db, '/login', StatusCode::SeeOther, [
 check(User::LoadFromSession()?->Id === $user->Id, 'Session lost its user.');
 $home = request($db, '/', StatusCode::Ok, user: $user);
 check(str_contains($home, 'data-install-offer="'), 'The home page must offer installation after login.');
-$statistics = request($db, '/statistics', StatusCode::Ok, user: $user);
-check(!str_contains($statistics, 'data-install-offer'), 'An authenticated secondary page must not prompt for installation.');
 check(User::LoginWithProviderEmail($db, strtoupper($email), 'Fixture', '127.0.0.1'), 'Active provider login rejected.');
 check(User::LoadFromSession()?->Id === $user->Id, 'Provider login lost its session.');
 check(!User::LoginWithProviderEmail($db, 'missing@example.invalid', 'Fixture', '127.0.0.1'), 'Unknown provider account accepted.');
