@@ -88,4 +88,4 @@ $wideCharts = [
 
 </div>
 
-<script defer src="/js/dashboard-charts.js?v=<?= Link::AssetVersion() ?>"></script>
+<script defer src="<?= $P ?>/js/dashboard-charts.js?v=<?= Link::AssetVersion() ?>"></script>
