@@ -7,14 +7,14 @@ use mysqli;
 final class DashboardStatistics
 {
     /** Groups enrollments by their most severe readiness issue and totals individual issues separately. */
-    public static function RegistrationReadiness(mysqli $connection, int $year, ?int $parish): array
+    public static function RegistrationReadiness(mysqli $connection, int $year): array
     {
         $parishes = $connection->execute_query(
             'SELECT `id`, `name`, `enrolled`
              FROM `dashboard_enrollment_counts`
-             WHERE `year` = ? AND (? IS NULL OR `id` = ?)
+             WHERE `year` = ?
              ORDER BY `enrolled` DESC, `name`, `id`',
-            [$year, $parish, $parish],
+            [$year],
         )->fetch_all(MYSQLI_ASSOC);
 
         $rows = [];
@@ -79,13 +79,13 @@ final class DashboardStatistics
     }
 
     /** Counts shirts for participant and staff registrations in size order, with unassigned sizes last. */
-    public static function ShirtDemand(mysqli $connection, int $edition, ?int $parish): array
+    public static function ShirtDemand(mysqli $connection, int $edition): array
     {
         $result = $connection->execute_query(
             'SELECT `size`, `quantity`, `staff`
              FROM `dashboard_shirt_counts`
-             WHERE `edition_year` = ? AND (? IS NULL OR `parish` = ?)',
-            [$edition, $parish, $parish],
+             WHERE `edition_year` = ?',
+            [$edition],
         );
 
         $counts = array_fill_keys([...ShirtSize::All($connection), 'Da assegnare'], [0, 0]);

@@ -44,7 +44,8 @@ ORDER BY COUNT(a.`id`) DESC;
 CREATE OR REPLACE VIEW `person_without_email` AS
 SELECT
     a.`id`,
-    CONCAT(a.`name`, ' ', a.`surname`) AS "full_name",
+    a.`name`,
+    a.`surname`,
     `SexFromTaxCode` (a.`tax_code`)    AS "sex",
     `Age` (a.`birth_date`)             AS "age"
 FROM `person` a

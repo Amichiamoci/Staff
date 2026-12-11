@@ -18,8 +18,21 @@ $render_async_card(
     function no_email_js_decoder(i) {
         const $link = $('<a>').attr({
             href: `${BasePath}/staff/edit_anagrafica?id=${i.id}`,
-            title: `Modifica i dati di ${i.full_name}`,
-        }).addClass('link-underline link-underline-opacity-0 link-underline-opacity-hover-75 text-reset').text(`${i.full_name} (${i.age})`);
+            title: `Correggi i dati`,
+        }).addClass('link-underline link-underline-opacity-0 link-underline-opacity-75-hover text-reset');
+
+        if (i.sex === 'F') {
+            $link.html('<i class="bi bi-gender-female me-1 text-secondary" aria-hidden="true"></i>');
+        } else if(i.sex === 'M') {
+            $link.html('<i class="bi bi-gender-male me-1 text-secondary" aria-hidden="true"></i>');
+        }
+
+        $link.append(
+            document.createTextNode(`${i.surname} `),
+            $('<em>').text(i.name),
+            document.createTextNode(` (${i.age})`)
+        );
+        
         return $('<li>').addClass('list-group-item').append($link);
     }
 </script>

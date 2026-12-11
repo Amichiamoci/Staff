@@ -41,22 +41,18 @@ extends Controller
             return $this->Json(object: ['rows' => DashboardStatistics::Participation($this->DB, (int)date('Y'))]);
         }
 
-        if ($year === null || !in_array($chart, ['readiness', 'shirts', 'tournaments'], true)) {
+        if (empty($year) || !in_array($chart, ['readiness', 'shirts', 'tournaments'], true)) {
             return $this->BadRequest();
         }
-
-        $admin = $this->User->Admin;
-        $parish = $admin ? null : $this->User->Parish->Id;
         
-        $edition = Edition::FromYear($this->DB, $year);
-        if ($edition === null) {
+        if (Edition::FromYear($this->DB, $year) === null) {
             return $this->NotFound();
         }
 
         $data = match ($chart) {
-            'readiness' => DashboardStatistics::RegistrationReadiness($this->DB, $year, $parish),
-            'shirts' => ['rows' => DashboardStatistics::ShirtDemand($this->DB, $edition->Year, $parish)],
-            'tournaments' => ['groups' => DashboardStatistics::TournamentReadiness($this->DB, $edition->Year)],
+            'readiness' => DashboardStatistics::RegistrationReadiness($this->DB, $year),
+            'shirts' => ['rows' => DashboardStatistics::ShirtDemand($this->DB, $year)],
+            'tournaments' => ['groups' => DashboardStatistics::TournamentReadiness($this->DB, $year)],
         };
 
         return $this->Json(object: $data);
