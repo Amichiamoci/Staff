@@ -15,6 +15,7 @@ php -l index.php
 php tests/contact-card.php
 php tests/file-paths.php
 php tests/routing.php
+php -d zend.assertions=1 tests/planning.php
 php -d zend.assertions=1 tests/pwa.php
 php tests/oauth.php
 php tests/reset-token.php

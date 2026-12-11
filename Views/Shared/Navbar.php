@@ -206,22 +206,42 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                                     Campi
                                 </a>
                             </li>
-                            <?php if ($user->Admin) { ?>
-                                <li>
-                                    <hr class="dropdown-divider">
-                                </li>
-                                <li>
-                                    <a  class="dropdown-item"
-                                        href="<?= $P ?>/sport/tournament_create"
-                                        title="Nuovo torneo"
-                                    >
-                                        <i  class="bi bi-calendar-plus me-2"
-                                            aria-hidden="true"
-                                        ></i>
-                                        Nuovo torneo
-                                    </a>
-                                </li>
-                            <?php } ?>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+                            <li>
+                                <a  class="dropdown-item"
+                                    href="<?= $P ?>/sport/tournament_create"
+                                    title="Nuovo torneo"
+                                >
+                                    <i  class="bi bi-calendar-plus me-2"
+                                        aria-hidden="true"
+                                    ></i>
+                                    Nuovo torneo
+                                </a>
+                            </li>
+                            <li>
+                                <a  class="dropdown-item"
+                                    href="<?= $P ?>/sport/planning"
+                                    title="Vai al tabellone di partite e tornei"
+                                >
+                                    <i  class="bi bi-bar-chart-steps me-2"
+                                        aria-hidden="true"    
+                                    ></i>
+                                    Calendario
+                                </a>
+                            </li>
+                            <li>
+                                <a  class="dropdown-item"
+                                    href="<?= $P ?>/sport/field_availability"
+                                    title="Consulta la disponibilità dei campi"
+                                >
+                                    <i  class="bi bi-map me-2"
+                                        aria-hidden="true"
+                                    ></i>
+                                    Disponibilità campi
+                                </a>
+                            </li>
                         </ul>
                     </li>
                     <li class="nav-item dropdown">

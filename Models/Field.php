@@ -12,6 +12,13 @@ class Field extends NamedEntity
     public ?float $Longitude = null;
     public ?string $Address = null;
 
+    /** Returns a compact venue label, using its ID when only generic words remain. */
+    public function normalizedName(): string
+    {
+        $label = trim(preg_replace(['/\b(?:palestra|del|dei|campino|cortile)\b/iu', '/\s+/u'], ['', ' '], $this->Name));
+        return $label !== '' ? $label : "Campo $this->Id";
+    }
+
     /** Lists fields with their addresses and optional coordinates, ordered by name. */
     public static function All(\mysqli $connection): array
     {

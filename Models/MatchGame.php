@@ -15,6 +15,27 @@ class MatchGame implements DbEntity
     public Team $Home;
     public Team $Away;
 
+    /** Lists edition fixtures in start order, or all dated and timed fixtures for field availability. */
+    public static function Planning(\mysqli $connection, ?int $year, ?int $sport): array
+    {
+        $query = 'SELECT
+                      `id`, `date`, `time`, `field_id`, `field_name`, `sport_name`, `sport_area`,
+                      `tournament_id`, `tournament_name`, `home_id`, `home`, `away_id`, `away`,
+                      MatchOutcome(`id`, `home_id`) AS "home_points",
+                      MatchOutcome(`id`, `away_id`) AS "away_points"
+                  FROM `match_extended`
+                  WHERE ';
+        $query .= $year === null ? '`date` IS NOT NULL AND `time` IS NOT NULL' : '`edition_year` = ?';
+        $params = $year === null ? [] : [$year];
+        if ($sport !== null) {
+            $query .= ' AND `sport_id` = ?';
+            $params[] = $sport;
+        }
+        $query .= '
+            ORDER BY `date` IS NULL, `date`, `time` IS NULL, `time`, `id`';
+        return $connection->execute_query($query, $params)->fetch_all(MYSQLI_ASSOC);
+    }
+
     /** Returns the sport associated with the match. */
     public function getSport(): Sport
     {

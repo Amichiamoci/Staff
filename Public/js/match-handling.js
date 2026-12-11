@@ -217,3 +217,72 @@ $(document).on('click', '.match-result-add', function() {
         }
     });
 });
+
+$(document).on('click', '[data-planning-match]', function () {
+    const dialog = document.getElementById(this.getAttribute('aria-controls'));
+    const url = this.dataset.planningMatch;
+    const frame = dialog.querySelector('iframe');
+    frame.src = url;
+    dialog.showModal();
+    $(dialog).one('close', function () {
+        frame.removeAttribute('src');
+        refreshPlanning();
+        $('#planning-schedule [data-planning-match]').filter(function () {
+            return this.dataset.planningMatch === url;
+        }).first().trigger('focus');
+    });
+}).on('click', '[data-planning-close]', function () {
+    this.closest('dialog').close();
+});
+
+let planningRefresh;
+function refreshPlanning() {
+    const schedule = $('#planning-schedule')[0];
+    if (!schedule) {
+        return;
+    }
+    planningRefresh?.abort();
+    planningRefresh = $.get(window.location.href, function (html) {
+        const updated = new DOMParser().parseFromString(html, 'text/html').getElementById('planning-schedule');
+        if (updated && schedule.isConnected) {
+            $(schedule).replaceWith(updated);
+        } else if (schedule.isConnected) {
+            showRefreshError();
+        }
+    }, 'html').fail(function (_, status) {
+        if (status !== 'abort' && schedule.isConnected) {
+            showRefreshError();
+        }
+    });
+    function showRefreshError() {
+        $(schedule).find('[data-refresh-error]').remove();
+        $('<p>', {'data-refresh-error': '', role: 'status', text: 'Calendario da aggiornare. '})
+            .append($('<a>', {href: window.location.href, title: 'Ricarica il calendario', text: 'Ricarica'}))
+            .prependTo(schedule);
+    }
+}
+
+$(document).on('ajaxSuccess', function (_, request, settings) {
+    if (window.parent !== window && settings.type === 'POST' && settings.url.startsWith(BasePath + '/sport/match_')) {
+        window.parent.postMessage('planning-match-updated', window.location.origin);
+    }
+});
+$(window).on('message', function (event) {
+    const message = event.originalEvent;
+    const frame = $('#planning-match-dialog iframe')[0];
+    if (message.origin === window.location.origin && frame && message.source === frame.contentWindow && message.data === 'planning-match-updated') {
+        refreshPlanning();
+    }
+});
+
+let fieldDateTimer;
+$(document).on('input change', '#field-date', function () {
+    clearTimeout(fieldDateTimer);
+    if (this.validity.valid && this.value !== this.defaultValue) {
+        fieldDateTimer = setTimeout(() => {
+            if (this.isConnected && this.validity.valid) {
+                this.form.requestSubmit();
+            }
+        }, 2000);
+    }
+});

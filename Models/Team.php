@@ -17,6 +17,19 @@ class Team extends NamedEntity
 
     public static function Table(): string { return 'team'; }
 
+    /** Returns the compact team label used in match schedules. */
+    public function normalizedName(): string
+    {
+        return self::planningName($this->Id, $this->Name);
+    }
+
+    /** Formats a team label from the ID and name supplied by a planning query. */
+    public static function planningName(int $id, string $name): string
+    {
+        $label = trim(preg_replace(['/\b(?:calcio|pallavolo|basket|under|over)\b/iu', '/\s+/u'], ['', ' '], $name));
+        return $label !== '' ? $label : "Squadra $id";
+    }
+
     public function __construct(
         string|int $id,
         string $name,

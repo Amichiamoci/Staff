@@ -150,6 +150,47 @@ extends Controller
     }
 
     #[RequireLogin]
+    public function planning(?int $year = null, ?int $sport = null): StatusCode
+    {
+        $year ??= (int)date('Y');
+        $sports = Sport::WithTournaments($this->DB, $year);
+        if (!in_array($sport, array_column($sports, 'Id'), true)) {
+            $sport = $sports[0]->Id ?? null;
+        }
+
+        return $this->Render(
+            view: 'Sport/planning',
+            title: 'Pianificazione tornei',
+            data: [
+                'year' => $year,
+                'editions' => Edition::All($this->DB),
+                'sports' => $sports,
+                'sport' => $sport,
+                'matches' => $sport === null ? [] : MatchGame::Planning($this->DB, $year, $sport),
+            ],
+        );
+    }
+
+    #[RequireLogin]
+    public function field_availability(?string $date = null): StatusCode
+    {
+        $date ??= (new \DateTimeImmutable('today', new \DateTimeZone('Europe/Rome')))->format('Y-m-d');
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if (!$parsed || $parsed->format('Y-m-d') !== $date) {
+            return $this->BadRequest();
+        }
+        return $this->Render(
+            view: 'Sport/field-availability',
+            title: 'Disponibilità campi',
+            data: [
+                'selectedDate' => $date,
+                'fields' => Field::All($this->DB),
+                'matches' => MatchGame::Planning($this->DB, null, null),
+            ],
+        );
+    }
+
+    #[RequireLogin]
     public function tournament(?int $id = null): StatusCode
     {
         if (empty($id))
@@ -339,6 +380,27 @@ extends Controller
         }
 
         return $this->index();
+    }
+
+    #[RequireLogin]
+    public function match_card(int $id): StatusCode
+    {
+        $match = MatchGame::ById($this->DB, $id);
+        if ($match === null) {
+            return $this->NotFound();
+        }
+
+        header('X-Frame-Options: SAMEORIGIN');
+        return $this->Render(
+            cutomLayout: dirname(__DIR__) . '/Views/Shared/MatchFrame.php',
+            view: 'Shared/Match',
+            title: 'Dettagli partita',
+            data: [
+                'match' => $match,
+                'fields' => Field::All($this->DB),
+                'match_csrf_token' => $this->AccountToken(),
+            ],
+        );
     }
 
     #[RequireLogin]

@@ -298,7 +298,7 @@ function initScoreboard($board, fullscreenTarget, reload, openedFromCalendar = f
             if (edited && results?.isConnected) {
                 $(results).find('[data-board-template]').remove();
                 const calendarUrl = window.location.href;
-                $.ajax({url: calendarUrl, dataType: 'html', timeout: 10000}).done(function (html) {
+                $.ajax({url: matchCard.dataset.cardUrl || calendarUrl, dataType: 'html', timeout: 10000}).done(function (html) {
                     if (!results.isConnected || window.location.href !== calendarUrl) {
                         return;
                     }

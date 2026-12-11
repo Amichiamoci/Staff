@@ -6,11 +6,8 @@ assert(isset($user) && ($user instanceof User), 'var $user not valid');
 assert(isset($P) && is_string($P), 'var $P not valid');
 assert(isset($match) && ($match instanceof MatchGame), 'var $match not valid');
 assert(isset($fields) && is_array($fields), 'var $fields not valid');
+assert(isset($match_csrf_token) && is_string($match_csrf_token));
 
-$can_edit = $user instanceof User;
-if ($can_edit) {
-    assert(isset($match_csrf_token) && is_string($match_csrf_token));
-}
 $sport = $match->getSport();
 $today = (new DateTimeImmutable('now', new DateTimeZone('Europe/Rome')))->format('Y-m-d');
 $winner = $match->SquadraVincitriceATavolino();
@@ -21,11 +18,9 @@ $missingPastResult = $match->Date !== null && $match->Date < $today && $match->F
 <article
     class="card<?= $missingPastResult ? ' border-warning' : '' ?>"
     id="match-<?= $match->Id ?>"
-    <?php if ($can_edit) { ?>
-        data-match-csrf="<?= htmlspecialchars($match_csrf_token) ?>"
-        data-match-date="<?= htmlspecialchars($match->Date ?? '') ?>"
-        data-match-today="<?= htmlspecialchars($today) ?>"
-    <?php } ?>
+    data-match-csrf="<?= htmlspecialchars($match_csrf_token) ?>"
+    data-match-date="<?= htmlspecialchars($match->Date ?? '') ?>"
+    data-match-today="<?= htmlspecialchars($today) ?>"
 >
     <header class="card-header d-flex align-items-start gap-2 user-select-none">
         <?php if ($user->Admin) { ?>
@@ -38,61 +33,57 @@ $missingPastResult = $match->Date !== null && $match->Date < $today && $match->F
             <strong>
                 <?= htmlspecialchars($sport->Name) ?>
             </strong>
-            <?php if ($can_edit) { ?>
-                <button
-                    type="button"
-                    class="btn btn-sm btn-link link-warning px-1 match-forfeit-trigger"
-                    title="Gestisci il risultato a tavolino"
-                    aria-label="Gestisci il risultato a tavolino"
-                    aria-haspopup="dialog"
-                    aria-controls="match-forfeit-<?= $match->Id ?>"
+            <button
+                type="button"
+                class="btn btn-sm btn-link link-warning px-1 match-forfeit-trigger"
+                title="Gestisci il risultato a tavolino"
+                aria-label="Gestisci il risultato a tavolino"
+                aria-haspopup="dialog"
+                aria-controls="match-forfeit-<?= $match->Id ?>"
+            >
+                <i  class="bi bi-flag"
+                    aria-hidden="true"
+                ></i>
+            </button>
+        </div>
+        <div class="d-flex align-items-center flex-shrink-0 gap-1">
+            <a  href="#match-date-<?= $match->Id ?>"
+                class="btn btn-sm btn-link link-primary"
+                title="Vai ai campi di modifica della partita"
+                aria-label="Vai ai campi di modifica della partita"
+            >
+                <i  class="bi bi-pencil-square"
+                    aria-hidden="true"
+                ></i>
+            </a>
+            <?php if ($user->Admin) { ?>
+                <form
+                    action="<?= $P ?>/sport/match_delete"
+                    method="post"
                 >
-                    <i  class="bi bi-flag"
-                        aria-hidden="true"
-                    ></i>
-                </button>
+                    <input
+                        type="hidden"
+                        name="match"
+                        value="<?= $match->Id ?>"
+                    >
+                    <button
+                        type="submit"
+                        class="btn btn-sm btn-link link-danger"
+                        title="Elimina la partita"
+                        aria-label="Elimina la partita"
+                        data-confirm="Sei sicuro di voler eliminare la partita? Tutti i risultati andranno persi"
+                        data-confirm-btn="Sì, elimina"
+                        data-cancel-btn="Annulla"
+                    >
+                        <i  class="bi bi-trash"
+                            aria-hidden="true"
+                        ></i>
+                    </button>
+                </form>
             <?php } ?>
         </div>
-        <?php if ($can_edit) { ?>
-            <div class="d-flex align-items-center flex-shrink-0 gap-1">
-                <a  href="#match-date-<?= $match->Id ?>"
-                    class="btn btn-sm btn-link link-primary"
-                    title="Vai ai campi di modifica della partita"
-                    aria-label="Vai ai campi di modifica della partita"
-                >
-                    <i  class="bi bi-pencil-square"
-                        aria-hidden="true"
-                    ></i>
-                </a>
-                <?php if ($user->Admin) { ?>
-                    <form
-                        action="<?= $P ?>/sport/match_delete"
-                        method="post"
-                    >
-                        <input
-                            type="hidden"
-                            name="match"
-                            value="<?= $match->Id ?>"
-                        >
-                        <button
-                            type="submit"
-                            class="btn btn-sm btn-link link-danger"
-                            title="Elimina la partita"
-                            aria-label="Elimina la partita"
-                            data-confirm="Sei sicuro di voler eliminare la partita? Tutti i risultati andranno persi"
-                            data-confirm-btn="Sì, elimina"
-                            data-cancel-btn="Annulla"
-                        >
-                            <i  class="bi bi-trash"
-                                aria-hidden="true"
-                            ></i>
-                        </button>
-                    </form>
-                <?php } ?>
-            </div>
-        <?php } ?>
     </header>
-    <?php if ($can_edit && $match->ForfeitWinnerTeamId === null) { ?>
+    <?php if ($match->ForfeitWinnerTeamId === null) { ?>
         <a  href="<?= $P ?>/sport/match_results?match_id=<?= $match->Id ?>"
             class="btn btn-primary rounded-0 w-100"
             title="Apri il segnapunti"
@@ -116,112 +107,70 @@ $missingPastResult = $match->Date !== null && $match->Date < $today && $match->F
                 <i  class="bi bi-clipboard2-pulse text-primary"
                     aria-hidden="true"
                 ></i>
-                <?= htmlspecialchars($match->Home->Name) ?>
+                <?= htmlspecialchars($match->Home->normalizedName()) ?>
             </a>
             <span class="text-secondary">–</span>
             <a  href="<?= $P ?>/teams/details?id=<?= $match->Away->Id ?>"
                 class="text-reset fw-semibold link-underline link-underline-opacity-0"
                 title="Vedi la distinta di <?= htmlspecialchars($match->Away->Name) ?>"
             >
-                <?= htmlspecialchars($match->Away->Name) ?>
+                <?= htmlspecialchars($match->Away->normalizedName()) ?>
                 <i  class="bi bi-clipboard2-pulse text-primary"
                     aria-hidden="true"
                 ></i>
             </a>
         </div>
 
+        <div class="d-grid gap-2 mb-3">
+            <div class="form-floating">
+                <input
+                    type="date"
+                    id="match-date-<?= $match->Id ?>"
+                    class="form-control match-date-selector"
+                    placeholder="Data"
+                    data-match="<?= $match->Id ?>"
+                    value="<?= $match->Date ? htmlspecialchars(string: $match->Date) : '' ?>"
+                    title="Imposta la data della partita"
+                >
+                <label for="match-date-<?= $match->Id ?>">Data</label>
+            </div>
+
+            <div class="form-floating">
+                <input
+                    type="time"
+                    class="form-control match-time-selector"
+                    id="match-time-<?= $match->Id ?>"
+                    placeholder="Ora"
+                    data-match="<?= $match->Id ?>"
+                    value="<?= $match->Time ? htmlspecialchars(string: $match->Time) : '' ?>"
+                    step="1"
+                    title="Imposta l'orario della partita"
+                >
+                <label for="match-time-<?= $match->Id ?>">Ora</label>
+            </div>
+
+            <div class="form-floating">
+                <select
+                    data-match="<?= $match->Id ?>"
+                    class="match-field-selector form-select"
+                    id="match-field-<?= $match->Id ?>"
+                    title="Imposta il campo della partita"
+                >
+                    <option value="">Nessun campo</option>
+                    <?php foreach ($fields as $field) { ?>
+                        <option
+                            value="<?= $field->Id ?>"
+                            <?= (isset($match->Field) && $match->Field->Id === $field->Id) ? 'selected' : '' ?>
+                        >
+                            <?= htmlspecialchars(string: $field->normalizedName()) ?>
+                        </option>
+                    <?php } ?>
+                </select>
+                <label for="match-field-<?= $match->Id ?>">Campo</label>
+            </div>
+        </div>
+
         <dl class="row">
-            <dt
-                class="col-sm-4"
-                id="match-date-label-<?= $match->Id ?>"
-            >
-                Data
-            </dt>
-            <dd class="col-sm-8">
-                <?php if ($can_edit) { ?>
-                    <input
-                        type="date"
-                        id="match-date-<?= $match->Id ?>"
-                        class="form-control match-date-selector"
-                        aria-labelledby="match-date-label-<?= $match->Id ?>"
-                        data-match="<?= $match->Id ?>"
-                        value="<?= $match->Date ? htmlspecialchars(string: $match->Date) : '' ?>"
-                        title="Imposta la data della partita"
-                    >
-                <?php } else { ?>
-                    <?php if (isset($match->Date)) { ?>
-                        <?= htmlspecialchars(string: $match->Date) ?>
-                    <?php } else { ?>
-                        <span class="text-warning">
-                            Da definire
-                        </span>
-                    <?php } ?>
-                <?php } ?>
-            </dd>
-
-            <dt
-                class="col-sm-4"
-                id="match-time-label-<?= $match->Id ?>"
-            >
-                Ora
-            </dt>
-            <dd class="col-sm-8">
-                <?php if ($can_edit) { ?>
-                    <input
-                        type="time"
-                        class="form-control match-time-selector"
-                        aria-labelledby="match-time-label-<?= $match->Id ?>"
-                        data-match="<?= $match->Id ?>"
-                        value="<?= $match->Time ? htmlspecialchars(string: $match->Time) : '' ?>"
-                        step="1"
-                        title="Imposta l'orario della partita"
-                    >
-                <?php } else { ?>
-                    <?php if (isset($match->Time)) { ?>
-                        <?= htmlspecialchars(string: $match->Time) ?>
-                    <?php } else { ?>
-                        <span class="text-warning">
-                            Da definire
-                        </span>
-                    <?php } ?>
-                <?php } ?>
-            </dd>
-
-            <dt
-                class="col-sm-4"
-                id="match-field-label-<?= $match->Id ?>"
-            >
-                Campo
-            </dt>
-            <dd class="col-sm-8">
-                <?php if ($can_edit) { ?>
-                    <select
-                        data-match="<?= $match->Id ?>"
-                        class="match-field-selector form-select"
-                        aria-labelledby="match-field-label-<?= $match->Id ?>"
-                        title="Imposta il campo della partita"
-                    >
-                        <option value="">Nessun campo</option>
-                        <?php foreach ($fields as $field) { ?>
-                            <option
-                                value="<?= $field->Id ?>"
-                                <?= (isset($match->Field) && $match->Field->Id === $field->Id) ? 'selected' : '' ?>
-                            >
-                                <?= htmlspecialchars(string: $field->Name) ?>
-                            </option>
-                        <?php } ?>
-                    </select>
-                <?php } else { ?>
-                    <?php if (isset($match->Field)) { ?>
-                        <?= htmlspecialchars(string: $match->Field->Name) ?>
-                    <?php } else { ?>
-                        <span class="text-warning">
-                            Non ancora specificato
-                        </span>
-                    <?php } ?>
-                <?php } ?>
-            </dd>
-
             <dt class="col-sm-4">
                 Risultato
             </dt>
@@ -245,54 +194,48 @@ $missingPastResult = $match->Date !== null && $match->Date < $today && $match->F
                                 data-result="<?= $score->Id ?>"
                                 <?= $score->Home !== '' && $score->Away !== '' ? 'data-saved-score' : '' ?>
                             >
-                                <?php if ($can_edit) { ?>
-                                    <div class="input-group mb-2">
-                                        <input
-                                            type="text"
-                                            data-result="<?= $score->Id ?>"
-                                            class="form-control match-result-edit"
-                                            pattern="[0-9]{1,8}\s{0,}-\s{0,}[0-9]{1,8}"
-                                            aria-label="Punteggio casa e ospiti"
-                                            placeholder="0 - 0"
-                                            value="<?= htmlspecialchars(string: (string)$score) ?>"
-                                        >
-                                        <button
-                                            type="button"
-                                            class="btn btn-outline-danger match-result-remove"
-                                            data-result="<?= $score->Id ?>"
-                                            title="Rimuovi punteggio"
-                                            aria-label="Rimuovi punteggio"
-                                        >
-                                            <i  class="bi bi-trash3"
-                                                aria-hidden="true"
-                                            ></i>
-                                        </button>
-                                    </div>
-                                <?php } else { ?>
-                                    <?= htmlspecialchars((string)$score) ?>
-                                <?php } ?>
+                                <div class="input-group mb-2">
+                                    <input
+                                        type="text"
+                                        data-result="<?= $score->Id ?>"
+                                        class="form-control match-result-edit"
+                                        pattern="[0-9]{1,8}\s{0,}-\s{0,}[0-9]{1,8}"
+                                        aria-label="Punteggio casa e ospiti"
+                                        placeholder="0 - 0"
+                                        value="<?= htmlspecialchars(string: (string)$score) ?>"
+                                    >
+                                    <button
+                                        type="button"
+                                        class="btn btn-outline-danger match-result-remove"
+                                        data-result="<?= $score->Id ?>"
+                                        title="Rimuovi punteggio"
+                                        aria-label="Rimuovi punteggio"
+                                    >
+                                        <i  class="bi bi-trash3"
+                                            aria-hidden="true"
+                                        ></i>
+                                    </button>
+                                </div>
                             </li>
                         <?php } ?>
-                        <?php if ($can_edit) { ?>
-                            <li class="list-group-item">
-                                <button
-                                    type="button"
-                                    class="btn btn-primary w-100 match-result-add"
-                                    title="Aggiungi risultato"
-                                    data-match="<?= $match->Id ?>"
-                                    <?= $sport->singleResult() ? 'data-single-result' : '' ?>
-                                    <?= $sport->singleResult() && $match->Scores !== [] ? 'disabled' : '' ?>
-                                >
-                                    <i  class="bi bi-plus"
-                                        aria-hidden="true"
-                                    ></i>
-                                    Aggiungi risultato
-                                </button>
-                            </li>
-                        <?php } ?>
+                        <li class="list-group-item">
+                            <button
+                                type="button"
+                                class="btn btn-primary w-100 match-result-add"
+                                title="Aggiungi risultato"
+                                data-match="<?= $match->Id ?>"
+                                <?= $sport->singleResult() ? 'data-single-result' : '' ?>
+                                <?= $sport->singleResult() && $match->Scores !== [] ? 'disabled' : '' ?>
+                            >
+                                <i  class="bi bi-plus"
+                                    aria-hidden="true"
+                                ></i>
+                                Aggiungi risultato
+                            </button>
+                        </li>
                     </ul>
                 <?php } ?>
-                <?php if ($can_edit && $match->ForfeitWinnerTeamId === null && $match->Date === $today) { ?>
+                <?php if ($match->ForfeitWinnerTeamId === null && $match->Date === $today) { ?>
                     <template data-board-template>
                         <?php require dirname(__DIR__) . '/Sport/match_results.php'; ?>
                     </template>
@@ -300,7 +243,5 @@ $missingPastResult = $match->Date !== null && $match->Date < $today && $match->F
             </dd>
         </dl>
     </div>
-    <?php if ($can_edit) { ?>
-        <?php require __DIR__ . '/ForfeitMatch.php'; ?>
-    <?php } ?>
+    <?php require __DIR__ . '/ForfeitMatch.php'; ?>
 </article>

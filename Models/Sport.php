@@ -24,6 +24,19 @@ class Sport extends NamedEntity
         return $result ? array_map(self::FromRow(...), $result->fetch_all(MYSQLI_ASSOC)) : [];
     }
 
+    /** Lists sports with a tournament in the given edition, including tournaments awaiting fixtures. */
+    public static function WithTournaments(\mysqli $connection, int $year): array
+    {
+        $result = $connection->execute_query('SELECT DISTINCT
+                `sport_id`   AS "id",
+                `sport_name` AS "name",
+                `sport_area` AS "area"
+            FROM `tournament_sport`
+            WHERE `edition_year` = ?
+            ORDER BY `name`', [$year]);
+        return array_map(self::FromRow(...), $result->fetch_all(MYSQLI_ASSOC));
+    }
+
     /** Loads the sport and its stored area, or returns null for an unknown ID. */
     public static function ById(\mysqli $connection, int $id): ?self
     {
@@ -49,6 +62,16 @@ class Sport extends NamedEntity
             str_contains($name, 'calcio') => '⚽',
             str_contains($name, 'basket') => '🏀',
             default => '',
+        };
+    }
+
+    /** Returns the assumed match duration in minutes for field planning. */
+    public function planningMinutes(): int
+    {
+        return match (strtolower($this->Area ?? '')) {
+            'calcio' => 30,
+            'pallavolo' => 45,
+            default => 15,
         };
     }
 
