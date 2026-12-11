@@ -236,12 +236,25 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                                     href="<?= $P ?>/sport/collisions"
                                     title="Cerca conflitti tra le partite dei partecipanti"
                                 >
-                                    <i  class="bi bi-chevron-bar-contract"
+                                    <i  class="bi bi-chevron-bar-contract me-2"
                                         aria-hidden="true"
                                     ></i>
                                     Conflitti partite
                                 </a>
                             </li>
+                            <?php if ($user->IsInCommittee('Tornei')) { ?>
+                                <li>
+                                    <a  class="dropdown-item"
+                                        href="<?= $P ?>/sport/rental_estimate"
+                                        title="Consulta il preventivo di affitto dei campi"
+                                    >
+                                        <i  class="bi bi-currency-euro me-2"
+                                            aria-hidden="true"
+                                        ></i>
+                                        Preventivo affitto campi
+                                    </a>
+                                </li>
+                            <?php } ?>
                             <li>
                                 <a  class="dropdown-item"
                                     href="<?= $P ?>/sport/field_availability"

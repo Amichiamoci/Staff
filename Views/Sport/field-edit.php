@@ -52,6 +52,20 @@ assert(!isset($field) || ($field instanceof Field));
         >
         <label for="campo-indirizzo">Indirizzo</label>
     </div>
+    <div class="form-floating mb-3">
+        <input
+            type="number"
+            id="campo-tariffa"
+            name="hourly_cost"
+            class="form-control"
+            placeholder="Tariffa oraria"
+            value="<?= htmlspecialchars($field->hourly_cost ?? '') ?>"
+            min="0"
+            max="9999999.99"
+            step="0.01"
+        >
+        <label for="campo-tariffa">Tariffa oraria (€)</label>
+    </div>
     <fieldset>
         <legend>Posizione</legend>
         <p id="campo-coordinate-help">

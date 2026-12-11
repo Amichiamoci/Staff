@@ -137,10 +137,11 @@ CREATE TABLE `team_participant` (
 
 DROP TABLE IF EXISTS `field`;
 CREATE TABLE `field` (
-  `id`       INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
-  `name`     VARCHAR(128) NOT NULL,
-  `address`  VARCHAR(256) NOT NULL,
-  `location` POINT DEFAULT NULL
+  `id`          INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
+  `name`        VARCHAR(128) NOT NULL,
+  `address`     VARCHAR(256) NOT NULL,
+  `location`    POINT DEFAULT NULL,
+  `hourly_cost` DECIMAL(9,2) DEFAULT NULL CHECK (`hourly_cost` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 DROP TABLE IF EXISTS `match`;

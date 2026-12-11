@@ -84,6 +84,7 @@ extends Controller
         ?string $indirizzo = null,
         ?string $latitudine = null,
         ?string $longitudine = null,
+        ?string $hourly_cost = null,
         ?string $csrf_token = null,
     ): StatusCode {
         if (($denied = $this->CheckTournamentManagement($csrf_token)) !== null) {
@@ -120,7 +121,11 @@ extends Controller
                 return $this->BadRequest();
             }
 
-            Field::Save($this->DB, $id, trim($nome), trim($indirizzo), $lat, $lon);
+            $rate = trim($hourly_cost ?? $campo?->hourly_cost ?? '');
+            if ($rate !== '' && !preg_match('/^\d{1,7}(?:\.\d{1,2})?$/D', $rate)) {
+                return $this->BadRequest();
+            }
+            Field::Save($this->DB, $id, trim($nome), trim($indirizzo), $lat, $lon, $rate === '' ? null : $rate);
             $this->Message(Message::Success(content: 'Campo salvato.'));
             return $this->RedirectWithStatus($this->PathPrefix . '/sport/campi', StatusCode::SeeOther);
         }
@@ -234,6 +239,21 @@ extends Controller
                 'sports' => $sports,
                 'sport' => $sport,
                 'matches' => $sport === null ? [] : MatchGame::Planning($this->DB, $year, $sport),
+            ],
+        );
+    }
+
+    #[RequireLogin]
+    public function rental_estimate(?int $year = null): StatusCode
+    {
+        $year ??= (int)date('Y');
+        return $this->Render(
+            view: 'Sport/rental-estimate',
+            title: 'Preventivo affitto campi',
+            data: [
+                'year' => $year,
+                'editions' => Edition::All($this->DB),
+                'estimate' => Field::RentalEstimate($this->DB, $year),
             ],
         );
     }

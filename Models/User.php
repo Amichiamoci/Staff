@@ -280,7 +280,7 @@ implements DbEntity
     /** Checks whether the user has the named committee in the current edition. */
     public function IsInCommittee(string $committee): bool
     {
-        return in_array(
+        return $this->Admin || in_array(
             strtolower(trim($committee)),
             array_map(static fn(string $name): string => strtolower(trim($name)), $this->Committees),
             true,

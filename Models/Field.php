@@ -27,6 +27,7 @@ class Field extends NamedEntity
                  `id`,
                  `name`,
                  `address`,
+                 `hourly_cost`,
                  ST_Y(`location`) AS "latitude",
                  ST_X(`location`) AS "longitude"
              FROM `field`
@@ -43,6 +44,7 @@ class Field extends NamedEntity
                  `id`,
                  `name`,
                  `address`,
+                 `hourly_cost`,
                  ST_Y(`location`) AS "latitude",
                  ST_X(`location`) AS "longitude"
              FROM `field`
@@ -60,22 +62,85 @@ class Field extends NamedEntity
         string $address,
         ?float $latitude,
         ?float $longitude,
+        ?string $hourlyCost = null,
     ): void {
-        $values = [$name, $address, $longitude, $latitude];
+        $values = [$name, $address, $longitude, $latitude, $hourlyCost];
         if ($id === null) {
             $connection->execute_query(
-                'INSERT INTO `field` (`name`, `address`, `location`)
-                 VALUES (?, ?, POINT(?, ?))',
+                'INSERT INTO `field` (`name`, `address`, `location`, `hourly_cost`)
+                 VALUES (?, ?, POINT(?, ?), ?)',
                 $values
             );
         } else {
             $connection->execute_query(
                 'UPDATE `field`
-                 SET `name` = ?, `address` = ?, `location` = POINT(?, ?)
+                 SET `name` = ?, `address` = ?, `location` = POINT(?, ?), `hourly_cost` = ?
                  WHERE `id` = ?',
                 [...$values, $id]
             );
         }
+    }
+
+    /** Counts the peak simultaneous rentals per clock hour and totals them by field for the edition. */
+    public static function RentalEstimate(\mysqli $connection, int $year): array
+    {
+        $matches = $connection->execute_query('SELECT `field_id`, `date`, `time`, `sport_area`
+            FROM `match_extended`
+            WHERE `edition_year` = ?', [$year]);
+        $events = [];
+        $unscheduled = 0;
+        foreach ($matches as $match) {
+            if (!isset($match['field_id'], $match['date'], $match['time'])) {
+                $unscheduled++;
+                continue;
+            }
+            // Use venue wall-clock hours consistently across midnight and server time zones.
+            $start = (new \DateTimeImmutable($match['date'] . ' ' . $match['time'], new \DateTimeZone('UTC')))->getTimestamp();
+            $end = $start + 60 * Sport::PLANNING_MINUTES_BY_AREA[$match['sport_area']];
+            for ($hour = intdiv($start, 3600) * 3600; $hour < $end; $hour += 3600) {
+                $changes = &$events[$match['field_id']][$hour];
+                $from = max($start, $hour);
+                $until = min($end, $hour + 3600);
+                $changes[$from] = ($changes[$from] ?? 0) + 1;
+                $changes[$until] = ($changes[$until] ?? 0) - 1;
+                unset($changes);
+            }
+        }
+
+        $rows = [];
+        $totalCents = 0;
+        $missingRates = 0;
+        foreach (self::All($connection) as $field) {
+            if (!isset($events[$field->Id])) {
+                continue;
+            }
+            $hours = 0;
+            foreach ($events[$field->Id] as $changes) {
+                ksort($changes, SORT_NUMERIC);
+                $active = 0;
+                $peak = 0;
+                foreach ($changes as $delta) {
+                    $active += $delta;
+                    $peak = max($peak, $active);
+                }
+                $hours += $peak;
+            }
+            $rate = $field->hourly_cost;
+            $cost = $rate === null ? null : $hours * (int)str_replace('.', '', $rate);
+            $totalCents += $cost ?? 0;
+            $missingRates += (int)($rate === null);
+            $rows[] = [
+                'field' => $field,
+                'hours' => $hours,
+                'cost' => $cost,
+            ];
+        }
+        return [
+            'rows' => $rows,
+            'totalCents' => $totalCents,
+            'missingRates' => $missingRates,
+            'unscheduled' => $unscheduled,
+        ];
     }
 
     public function __construct(
@@ -84,6 +149,7 @@ class Field extends NamedEntity
         string|float|null $latitude = null,
         string|float|null $longitude = null,
         string|null $address = null,
+        public ?string $hourly_cost = null,
     ) {
         parent::__construct(id: $id, name: $name);
         if (isset($latitude))

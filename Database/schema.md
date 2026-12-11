@@ -100,6 +100,7 @@ erDiagram
         varchar(128) name
         varchar(256) address
         point location
+        decimal hourly_cost 
     }
     match {
         int id PK

@@ -40,6 +40,24 @@ $db->execute_query('INSERT INTO `match` (`tournament`, `date`, `time`, `field`, 
 $match = (int)$db->insert_id;
 $db->execute_query('INSERT INTO `score` (`match`, `home`, `guest`) VALUES (?, ?, ?)', [$match, '2', '1']);
 $score = (int)$db->insert_id;
+$db->begin_transaction();
+try {
+    Field::Save($db, $field, 'Fixture field', 'Fixture address', 43.5, 10.5, '12.35');
+    $db->execute_query("UPDATE `match`
+        SET `date` = '2026-06-01', `time` = '23:30:00'
+        WHERE `id` = ?", [$match]);
+    foreach (['23:00:00', '23:45:00', '23:45:00', null] as $start) {
+        $db->execute_query("INSERT INTO `match` (`tournament`, `date`, `time`, `field`, `home_team`, `away_team`)
+            VALUES (?, '2026-06-01', ?, ?, ?, ?)", [$tournament, $start, $field, ...$teams]);
+    }
+    $estimate = Field::RentalEstimate($db, $edition->Year);
+    check($estimate['unscheduled'] === 1 && $estimate['rows'][0]['hours'] === 5, 'Rentals must count peak overlaps in each clock hour.');
+    check($estimate['totalCents'] === 6175 && $estimate['missingRates'] === 0, 'Hourly costs must use exact cents.');
+    Field::Save($db, $field, 'Fixture field', 'Fixture address', 43.5, 10.5, null);
+    check(Field::RentalEstimate($db, $edition->Year)['missingRates'] === 1, 'An unknown rate makes the total partial.');
+} finally {
+    $db->rollback();
+}
 // Use a second roster entry to exercise deduplication when both teams share a player.
 $user = User::Create($db, 'FiXtUrE_User@demo.amichiamoci.it', bin2hex(random_bytes(16)), true, $guardian, $parish->Id);
 $durations = Sport::PLANNING_MINUTES_BY_AREA;
@@ -169,6 +187,7 @@ foreach ([
     '/teams/details?id=' . $teams[0],
     '/sport/collisions',
     '/sport/campi',
+    '/sport/rental_estimate',
     '/sport/campo_edit?id=' . $field,
     '/sport/tournament_create',
     '/sport/tournament?id=' . $tournament,
