@@ -115,7 +115,7 @@ $canUseBoard = array_all($scores, static fn(array $pair): bool =>
                         <button
                             type="button"
                             class="btn btn-outline-light border-3 <?= $side === 0 ? 'border-primary' : 'border-danger' ?> bg-body-tertiary text-body rounded-3 flex-grow-1 d-flex flex-column justify-content-center align-items-center gap-2 p-2"
-                            title="<?= htmlspecialchars($incrementLabel . ' · ' . $team->Name) ?>"
+                            title="<?= htmlspecialchars($incrementLabel . ', ' . $team->Name) ?>"
                             aria-describedby="board-team-<?= $side ?>"
                             data-board-side="<?= $side ?>"
                             data-board-step="1"
@@ -146,8 +146,8 @@ $canUseBoard = array_all($scores, static fn(array $pair): bool =>
                                 <button
                                     type="button"
                                     class="btn fw-semibold <?= $step < 0 ? 'btn-outline-light' : 'btn-light' ?>"
-                                    title="<?= htmlspecialchars($label . ' · ' . $team->Name) ?>"
-                                    aria-label="<?= htmlspecialchars($label . ' · ' . $team->Name) ?>"
+                                    title="<?= htmlspecialchars($label . ', ' . $team->Name) ?>"
+                                    aria-label="<?= htmlspecialchars($label . ', ' . $team->Name) ?>"
                                     data-board-side="<?= $side ?>"
                                     data-board-step="<?= $step ?>"
                                     disabled

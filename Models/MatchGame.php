@@ -15,6 +15,47 @@ class MatchGame implements DbEntity
     public Team $Home;
     public Team $Away;
 
+    /** Finds overlaps and short transfers across a parish member’s teams using minutes keyed by sport area. */
+    public static function CollisionsForParish(\mysqli $connection, int $parish, int $year, array $minutes): array
+    {
+        $durations = json_encode((object)$minutes, JSON_THROW_ON_ERROR);
+        return $connection->execute_query(<<<'SQL'
+            WITH timed AS (
+                SELECT p.*,
+                    TIMESTAMPADD(MINUTE, CAST(JSON_EXTRACT(?, CONCAT('$."', p.`first_sport_area`, '"')) AS SIGNED), p.`first_start`)   AS "first_end",
+                    TIMESTAMPADD(MINUTE, CAST(JSON_EXTRACT(?, CONCAT('$."', p.`second_sport_area`, '"')) AS SIGNED), p.`second_start`) AS "second_end"
+                FROM `parish_match_pair` p
+                WHERE p.`parish` = ? AND p.`edition_year` = ?
+            )
+            SELECT
+                `person_id`, `first_id`, `second_id`, `first_teams`, `second_teams`,
+                `first_sport`, `second_sport`, `first_field`, `second_field`,
+                `first_start`, `first_end`, `second_start`, `second_end`,
+                TIMESTAMPDIFF(SECOND, `first_end`, `second_start`) AS "gap_seconds",
+                `meters`, `person`
+            FROM timed
+            WHERE `second_start` < TIMESTAMPADD(MINUTE, 25, `first_end`)
+                AND (`second_start` < `first_end` OR `meters` > 2000
+                    OR (`second_start` < TIMESTAMPADD(MINUTE, 18, `first_end`) AND `meters` > 1200))
+            ORDER BY `surname`, `name`, `person_id`, `first_start`, `second_start`, `first_id`, `second_id`
+            SQL, [$durations, $durations, $parish, $year])->fetch_all(MYSQLI_ASSOC);
+    }
+
+    /** Loads the team labels, sport and outcomes for each distinct match shown in a collision report. */
+    public static function CollisionMatchups(\mysqli $connection, array $ids): array
+    {
+        if (!$ids) {
+            return [];
+        }
+        $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+        return $connection->execute_query("SELECT
+                `id`, `field_id`, `field_name`, `sport_name`, `sport_area`, `home_id`, `home`, `away_id`, `away`,
+                MatchOutcome(`id`, `home_id`) AS \"home_points\",
+                MatchOutcome(`id`, `away_id`) AS \"away_points\"
+            FROM `match_extended`
+            WHERE `id` IN ($placeholders)", $ids)->fetch_all(MYSQLI_ASSOC);
+    }
+
     /** Lists edition fixtures in start order, or all dated and timed fixtures for field availability. */
     public static function Planning(\mysqli $connection, ?int $year, ?int $sport): array
     {

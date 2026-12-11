@@ -182,7 +182,7 @@ $missingPastResult = $match->Date !== null && $match->Date < $today && $match->F
                     <p class="fw-semibold mb-2">
                         A tavolino
                         <?php if ($winner !== null) { ?>
-                            · Vince <?= htmlspecialchars($winner->Name) ?>
+                            Vince <?= htmlspecialchars($winner->Name) ?>
                         <?php } ?>
                     </p>
                 <?php } else { ?>

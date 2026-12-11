@@ -40,8 +40,66 @@ $db->execute_query('INSERT INTO `match` (`tournament`, `date`, `time`, `field`, 
 $match = (int)$db->insert_id;
 $db->execute_query('INSERT INTO `score` (`match`, `home`, `guest`) VALUES (?, ?, ?)', [$match, '2', '1']);
 $score = (int)$db->insert_id;
-$db->execute_query('INSERT INTO `parish_score` (`parish`, `edition_year`, `score`) VALUES (?, ?, ?)', [$parish->Id, $edition->Year, '3']);
+// Use a second roster entry to exercise deduplication when both teams share a player.
 $user = User::Create($db, 'FiXtUrE_User@demo.amichiamoci.it', bin2hex(random_bytes(16)), true, $guardian, $parish->Id);
+$durations = Sport::PLANNING_MINUTES_BY_AREA;
+$collisionPath = '/sport/collision_results?' . http_build_query([
+    'parish' => $parish->Id,
+    'durations' => json_encode($durations, JSON_THROW_ON_ERROR),
+    'year' => $edition->Year,
+]);
+$db->begin_transaction();
+try {
+    $db->execute_query('INSERT INTO `team_participant` (`team`, `edition_year`, `person_id`)
+        VALUES (?, ?, ?)', [$teams[1], $edition->Year, $person]);
+    $db->execute_query("UPDATE `match`
+        SET `date` = '2026-06-01', `time` = '23:30:00'
+        WHERE `id` = ?", [$match]);
+    Field::Save($db, null, 'Palestra del Transfer fixture', 'Fixture', 43.514, 10.5);
+    $otherField = $db->insert_id;
+    $db->execute_query("INSERT INTO `match` (`tournament`, `date`, `time`, `field`, `home_team`, `away_team`)
+        VALUES (?, '2026-06-02', '00:17:59', ?, ?, ?)", [$tournament, $otherField, ...$teams]);
+    $second = $db->insert_id;
+    $db->execute_query("INSERT INTO `sport` (`name`, `area`) VALUES ('Second fixture sport', 'Calcio')");
+    $db->execute_query('INSERT INTO `tournament` (`edition_year`, `name`, `sport`, `tournament_type`)
+        VALUES (?, ?, ?, 1)', [$edition->Year, 'Second fixture tournament', $db->insert_id]);
+    $db->execute_query('UPDATE `match` SET `tournament` = ? WHERE `id` = ?', [$db->insert_id, $second]);
+    $search = static fn(int $minutes, ?int $year = null) => MatchGame::CollisionsForParish($db, $parish->Id, $year ?? $edition->Year, [
+        'Calcio' => $minutes,
+    ]);
+    check(!$search(30, $edition->Year - 1), 'Another edition must exclude this match pair.');
+    $report = json_decode(request($db, $collisionPath, StatusCode::Ok, user: $user), true, flags: JSON_THROW_ON_ERROR);
+    check($report[0]['second_field'] === 'Transfer fixture', 'Collision field label must be normalized.');
+    foreach (['first' => $match, 'second' => $second] as $side => $id) {
+        $button = $report[0][$side . '_button'];
+        check(str_contains($button, '⚽') && str_contains($button, '/sport/match_card?id=' . $id . '"')
+            && str_contains($button, 'aria-controls="planning-match-dialog"'), 'Collision match must open its own card and show its sport.');
+    }
+    $rows = $search(30);
+    check(count($rows) === 1 && (int)$rows[0]['gap_seconds'] === 1079, 'Short overnight transfer must appear once.');
+    check($rows[0]['second_end'] === '2026-06-02 00:47:59', 'Both sports in one area must use its selected duration.');
+    check(!$search(29), 'A medium-distance transfer with enough time should be clear.');
+    $db->execute_query("UPDATE `match` SET `time` = '00:18:00' WHERE `id` = ?", [$second]);
+    check(!$search(30), 'Exactly 18 minutes clears the shorter transfer rule.');
+    Field::Save($db, $otherField, 'Palestra del Transfer fixture', 'Fixture', 43.53, 10.5);
+    check(count($search(30)) === 1, 'A longer transfer requires 25 minutes.');
+    $db->execute_query("UPDATE `match` SET `time` = '00:25:00' WHERE `id` = ?", [$second]);
+    check(!$search(30), 'Exactly 25 minutes clears the longer transfer rule.');
+    $db->execute_query('UPDATE `match` SET `field` = NULL WHERE `id` = ?', [$second]);
+    check(!$search(31) && count($search(56)) === 1, 'Unknown distance permits an overlap finding only.');
+} finally {
+    $db->rollback();
+}
+$db->execute_query('INSERT INTO `parish_score` (`parish`, `edition_year`, `score`) VALUES (?, ?, ?)', [$parish->Id, $edition->Year, '3']);
+check(json_decode(request($db, $collisionPath, StatusCode::Ok, user: $user), true) === [], 'One match cannot collide with itself.');
+request($db, '/sport/collision_results?parish=' . $parish->Id . '&durations=%7B%7D', StatusCode::BadRequest, user: $user);
+$lockDb = new mysqli('127.0.0.1', 'root', '', getenv('MYSQL_DATABASE') ?: 'fixture', (int)$argv[1]);
+try {
+    $lockDb->execute_query('SELECT GET_LOCK(?, 0)', ['match-collisions-' . $user->Id]);
+    request($db, $collisionPath, StatusCode::TooManyRequests, user: $user);
+} finally {
+    $lockDb->close();
+}
 check($user->Email === 'fixture_user@demo.amichiamoci.it'
     && $db->execute_query('SELECT `email` FROM `user` WHERE `id` = ?', [$user->Id])->fetch_column() === 'fixture_user@demo.amichiamoci.it',
     'Account email must be normalized and stored in lowercase.');
@@ -109,6 +167,7 @@ foreach ([
     '/teams/new?church=' . $parish->Id,
     '/teams/edit?id=' . $teams[0],
     '/teams/details?id=' . $teams[0],
+    '/sport/collisions',
     '/sport/campi',
     '/sport/campo_edit?id=' . $field,
     '/sport/tournament_create',

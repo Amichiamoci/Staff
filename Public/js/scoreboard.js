@@ -47,7 +47,7 @@ function initScoreboard($board, fullscreenTarget, reload, openedFromCalendar = f
             }
             $sets.children().each(function (set) {
                 const pair = scores[set];
-                const total = pair ? ' · ' + Number(pair[0]) + '–' + Number(pair[1]) : '';
+                const total = pair ? ', ' + Number(pair[0]) + '–' + Number(pair[1]) : '';
                 $(this).text('Set ' + (set + 1) + total)
                     .toggleClass('active', set === position)
                     .attr('aria-pressed', String(set === position));

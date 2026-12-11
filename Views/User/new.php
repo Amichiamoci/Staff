@@ -78,7 +78,7 @@ assert(is_int($parish_id), 'var $parish_id not valid');
                             value="<?= $person->Id ?>"
                             <?= $person_id === $person->Id ? 'selected' : '' ?>
                         >
-                            <?= htmlspecialchars($person->Name . ' ' . $person->Surname . ($person->Email ? ' · ' . $person->Email : '')) ?>
+                            <?= htmlspecialchars($person->Name . ' ' . $person->Surname . ($person->Email ? ', ' . $person->Email : '')) ?>
                         </option>
                     <?php } ?>
                 </select>

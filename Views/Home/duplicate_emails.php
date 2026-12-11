@@ -70,7 +70,7 @@ assert(isset($csrf_token) && is_string($csrf_token));
                             >
                                 <?= htmlspecialchars($person['name'] . ' ' . $person['surname']) ?>
                                 <small class="text-body-secondary">
-                                    <?= htmlspecialchars($person['birth_date']) ?> · ID <?= $id ?>
+                                    <?= htmlspecialchars($person['birth_date']) ?>, ID <?= $id ?>
                                 </small>
                             </label>
                         </div>

@@ -23,7 +23,7 @@
         const $table = $dialog.find('table');
         if (area) {
             const $caption = $table.find('caption');
-            const title = $caption.text() + ' · ' + area;
+            const title = $caption.text() + ', ' + area;
             $dialog.find('h1').text(title);
             $caption.text(title);
         }

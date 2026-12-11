@@ -10,11 +10,13 @@ use Amichiamoci\Models\{
     Edition,
     Message,
     MatchGame,
+    Parish,
     Score,
     Settings,
     Sport,
     TournamentType,
     Tournament,
+    User,
 };
 
 class SportController
@@ -147,6 +149,71 @@ extends Controller
                 'editions' => Edition::All(connection: $this->DB),
             ],
         );
+    }
+
+    #[RequireLogin]
+    public function collisions(): StatusCode
+    {
+        assert($this->User instanceof User);
+        return $this->Render(
+            view: 'Sport/collisions',
+            title: 'Conflitti partite',
+            data: [
+                'parishes' => Parish::All($this->DB),
+                'selectedParish' => $this->User->Parish->Id,
+                'currentYear' => (int)date('Y'),
+                'editions' => Edition::All($this->DB),
+                'areaMinutes' => Sport::PLANNING_MINUTES_BY_AREA,
+            ],
+        );
+    }
+
+    #[RequireLogin]
+    public function collision_results(int $parish, string $durations, ?int $year = null): StatusCode
+    {
+        $minutes = json_decode($durations, true);
+        $areas = array_keys(Sport::PLANNING_MINUTES_BY_AREA);
+        if (!is_array($minutes) || count($minutes) !== count($areas) || !Parish::ById($this->DB, $parish)) {
+            return $this->BadRequest();
+        }
+        foreach ($areas as $area) {
+            $value = $minutes[$area] ?? null;
+            if (!is_int($value) || $value < 1 || $value > 1440) {
+                return $this->BadRequest();
+            }
+        }
+        $lock = 'match-collisions-' . $this->User->Id;
+        if (!(int)$this->DB->execute_query('SELECT GET_LOCK(?, 0)', [$lock])->fetch_column()) {
+            return $this->Json([
+                'message' => 'Ricerca già in corso.',
+            ], statusCode: StatusCode::TooManyRequests);
+        }
+        try {
+            $collisions = MatchGame::CollisionsForParish($this->DB, $parish, $year ?? (int)date('Y'), $minutes);
+            $ids = array_values(array_unique(array_merge(array_column($collisions, 'first_id'), array_column($collisions, 'second_id'))));
+            $buttons = [];
+            $fieldNames = [];
+            $P = $this->PathPrefix;
+            foreach (MatchGame::CollisionMatchups($this->DB, $ids) as $match) {
+                if ($match['field_id'] !== null) {
+                    $fieldNames[$match['id']] = (new Field($match['field_id'], $match['field_name']))->normalizedName();
+                }
+                $match['icon'] = (new Sport(null, $match['sport_name'], $match['sport_area']))->getIcon();
+                ob_start();
+                require dirname(__DIR__) . '/Views/Sport/planning-teams.php';
+                $buttons[$match['id']] = ob_get_clean();
+            }
+            foreach ($collisions as $index => $collision) {
+                foreach (['first', 'second'] as $side) {
+                    $id = $collision[$side . '_id'];
+                    $collisions[$index][$side . '_button'] = $buttons[$id] ?? null;
+                    $collisions[$index][$side . '_field'] = $fieldNames[$id] ?? null;
+                }
+            }
+            return $this->Json($collisions);
+        } finally {
+            $this->DB->execute_query('SELECT RELEASE_LOCK(?)', [$lock]);
+        }
     }
 
     #[RequireLogin]

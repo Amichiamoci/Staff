@@ -31,7 +31,7 @@ if (is_string(value: $team->Coaches)) {
                 Distinta squadra: <?= htmlspecialchars(string: $team->Name) ?>
             </h2>
             <small class="text-muted">
-                <?= htmlspecialchars(string: $team->Parish->Name) ?> ·
+                <?= htmlspecialchars(string: $team->Parish->Name) ?>,
                 <?= htmlspecialchars(string: $team->Sport->Name) ?>
             </small>
         </div>

@@ -6,7 +6,7 @@ use Richie314\SimpleMvc\Http\StatusCode;
 use Richie314\SimpleMvc\Routers\Router;
 use Richie314\SimpleVirtualFS\VirtualFilesystem;
 
-use Amichiamoci\Controllers\{ApiController, EmailController, EventController, HomeController, LoginController, StatsController, UserController};
+use Amichiamoci\Controllers\{ApiController, EmailController, EventController, HomeController, LoginController, SportController, StatsController, UserController};
 use Amichiamoci\Models\{Person, User};
 use Amichiamoci\Utils\Database;
 
@@ -59,6 +59,7 @@ function request(mysqli $db, string $path, StatusCode $expected, ?array $post = 
     foreach ([
         '/' => HomeController::class,
         '/stats' => StatsController::class,
+        '/sport' => SportController::class,
         '/login' => LoginController::class,
         '/api' => ApiController::class,
         '/email' => EmailController::class,

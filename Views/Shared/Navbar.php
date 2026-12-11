@@ -233,6 +233,17 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                             </li>
                             <li>
                                 <a  class="dropdown-item"
+                                    href="<?= $P ?>/sport/collisions"
+                                    title="Cerca conflitti tra le partite dei partecipanti"
+                                >
+                                    <i  class="bi bi-chevron-bar-contract"
+                                        aria-hidden="true"
+                                    ></i>
+                                    Conflitti partite
+                                </a>
+                            </li>
+                            <li>
+                                <a  class="dropdown-item"
                                     href="<?= $P ?>/sport/field_availability"
                                     title="Consulta la disponibilità dei campi"
                                 >

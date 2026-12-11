@@ -5,6 +5,12 @@ use Amichiamoci\Models\Templates\NamedEntity;
 
 class Sport extends NamedEntity
 {
+    public const PLANNING_MINUTES_BY_AREA = [
+        'Basket' => 15,
+        'Calcio' => 30,
+        'Pallavolo' => 45,
+    ];
+
     public static function Table(): string { return "sport"; }
 
     public ?string $Area;
@@ -68,11 +74,7 @@ class Sport extends NamedEntity
     /** Returns the assumed match duration in minutes for field planning. */
     public function planningMinutes(): int
     {
-        return match (strtolower($this->Area ?? '')) {
-            'calcio' => 30,
-            'pallavolo' => 45,
-            default => 15,
-        };
+        return self::PLANNING_MINUTES_BY_AREA[ucfirst(strtolower($this->Area ?? ''))] ?? 15;
     }
 
     public function singleResult(): bool
