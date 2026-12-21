@@ -19,6 +19,7 @@ $db->execute_query(
     [$member->Id, 'M'],
 );
 foreach ([
+    [$member->Id, '2024-12-31', '2024-12-31'],
     [$member->Id, '2025-01-01', '2025-01-01'],
     [$admin->Id, '2025-01-02', '2025-01-05'],
     [$accounts['recent']->Id, '2025-01-03', '2025-01-03'],
@@ -33,8 +34,15 @@ $directory = request($db, '/user/all', StatusCode::Ok, user: $admin);
 preg_match_all('/<tr id="user-(\d+)">/', $directory, $rows);
 check(array_map('intval', $rows[1]) === [$member->Id, $accounts['recent']->Id, $admin->Id, $accounts['unused']->Id], 'Unexpected account order.');
 check(str_contains($directory, 'data-sheet="Utenti"'), 'Missing user export.');
+$queries = (int)$db->query("SHOW SESSION STATUS LIKE 'Com_select'")->fetch_row()[1];
+$sessions = User::Activity($db);
+check((int)$db->query("SHOW SESSION STATUS LIKE 'Com_select'")->fetch_row()[1] === $queries + 1, 'Expected one session query.');
+check(count($sessions) === 4 && $sessions[2]->User === $sessions[3]->User
+    && $sessions[2]->User->Id === $member->Id && $sessions[2]->User->IsEnrolled(), 'Session profile mismatch.');
+check($member->LoginList($db)[0]->User === $member, 'Account history did not reuse its owner.');
 $activity = request($db, '/user/activity', StatusCode::Ok, user: $admin);
 check(str_contains($activity, 'data-sheet="Accessi"'), 'Missing activity export.');
+check(str_contains($activity, 'Fixture Person') && !str_contains($activity, $member->Email), 'Activity must display the profile name.');
 request($db, '/user/new', StatusCode::Ok, user: $admin);
 request($db, "/user/view?id=$admin->Id", StatusCode::NotAuthorized, user: $member);
 request($db, "/user/view?id=$member->Id", StatusCode::Ok, user: $admin);

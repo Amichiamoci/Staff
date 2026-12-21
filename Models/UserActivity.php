@@ -6,25 +6,20 @@ use DateInterval;
 
 class UserActivity
 {
-    public string $Email;
-    public readonly ?int $UserId;
-
     public ?\DateTime $Start = null;
     public ?\DateTime $LastHit = null;
 
     public string $Flag;
     public ?string $Ip;
 
+    /** Associates a recorded session with its account and normalizes local IP addresses. */
     public function __construct(
-        string $email,
+        public readonly User $User,
         string|\DateTime|null $time_start,
         string|\DateTime|null $time_log,
         string $flag,
         ?string $ip,
-        ?int $user_id = null,
     ) {
-        $this->Email = strtolower($email);
-        $this->UserId = $user_id;
         $this->Flag = $flag;
         
         $this->Ip = $ip;

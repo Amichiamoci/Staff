@@ -10,22 +10,12 @@ assert(isset($parishes) && is_array($parishes), 'var $parishes not valid');
 
 $is_owner = $user->Id === $target->Id;
 
-?>
-
-<h1><?= $is_owner ? 'Il mio profilo' : htmlspecialchars($target->Email) ?></h1>
-<?php if ($user->Admin) { ?>
-    <p class="d-flex flex-wrap gap-3">
-        <a  href="<?= $P ?>/user/all"
-            title="Apri la lista degli utenti"
-        >
-            Tutti gli utenti
-        </a>
-        <a  href="<?= $P ?>/user/activity"
-            title="Apri gli ultimi accessi di tutti gli utenti"
-        >
-            Ultimi accessi
-        </a>
-    </p>
+if ($user->Admin) {
+    $route = 'all';
+    $heading = $is_owner ? 'Il mio profilo' : $target->Email;
+    require __DIR__ . '/banner.php';
+} else { ?>
+    <h1>Il mio profilo</h1>
 <?php } ?>
 
 <div class="row g-3 mb-4">

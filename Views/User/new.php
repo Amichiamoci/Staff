@@ -11,21 +11,12 @@ assert(is_int($person_id), 'var $person_id not valid');
 $parish_id ??= 0;
 assert(is_int($parish_id), 'var $parish_id not valid');
 
+$route = 'new';
+$heading = 'Nuovo utente';
+require __DIR__ . '/banner.php';
+
 ?>
 
-<header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-    <h1 class="mb-0">Nuovo utente</h1>
-    <a  href="<?= $P ?>/user/all"
-        class="btn btn-outline-secondary"
-        title="Torna alla lista degli utenti"
-    >
-
-        <i  class="bi bi-people me-2"
-            aria-hidden="true"
-        ></i>
-        Tutti gli utenti
-    </a>
-</header>
 
 <form
     method="post"

@@ -42,11 +42,10 @@ assert(isset($show_accounts) && is_bool($show_accounts), 'var $show_accounts not
                     <tr>
                         <?php if ($show_accounts) { ?>
                             <th scope="row">
-                                <a  href="<?= $P ?>/user/view?id=<?= $login->UserId ?>"
-                                    title="Apri la scheda utente"
-                                >
-                                    <?= htmlspecialchars($login->Email) ?>
-                                </a>
+                                <?php
+                                $user_info = $login->User;
+                                require __DIR__ . '/AccountLink.php';
+                                ?>
                             </th>
                         <?php } ?>
                         <td class="text-nowrap"><?= htmlspecialchars($login->Start?->format('d/m/Y H:i') ?? '—') ?></td>

@@ -410,7 +410,7 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                                     <li>
                                         <hr class="dropdown-divider">
                                     </li>
-                                    <?php foreach (require dirname(__DIR__) . '/Api/pages.php' as $path => [, $label, $icon, $description]) { ?>
+                                    <?php foreach (require dirname(__DIR__) . '/Api/pages.php' as $path => [, $icon, $description, $label]) { ?>
                                         <li>
                                             <a  class="dropdown-item"
                                                 href="<?= $P ?>/api/<?= htmlspecialchars($path) ?>"

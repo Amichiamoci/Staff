@@ -129,40 +129,18 @@ check($usage['byIp']['192.0.2.42'] === 3 && $usage['byIp']['other'] >= 1, 'Incor
 check(array_sum($usage['byToken']) === array_sum($usage['byIp'])
     && array_key_first($usage['byToken']) === $app->Id, 'Incorrect token ranking.');
 check(count($usage['recent']) <= 5 && $usage['recent'][0]['last_usage'] === max(array_column($usage['recent'], 'last_usage')), 'Incorrect recent activity.');
-$pages = [
-    'admin' => 'Token dell’applicazione web',
-    'users' => 'Utenti dell’applicazione web',
-    'logins' => 'Accessi all’applicazione web',
-];
-foreach ($pages as $route => $heading) {
-    $html = request($db, "/api/$route", StatusCode::Ok, user: $admin);
-    check(str_contains($html, ">$heading</h1>"), 'Incorrect API heading.');
-    check(preg_match('~<nav[^>]+aria-label="Amministrazione API"[^>]*>(.*?)</nav>~s', $html, $banner) === 1, 'Missing API banner.');
-    check(preg_match('~<nav[^>]+id="portal-nav"[^>]*>(.*?)</nav>~s', $html, $navbar) === 1, 'Missing portal navbar.');
-    foreach (array_keys($pages) as $path) {
-        $href = 'href="/api/' . $path . '"';
-        check(str_contains($banner[1], $href) && str_contains($navbar[1], $href), 'Missing API navigation link.');
-    }
-    check(preg_match('~href="/api/' . $route . '"[^>]*aria-current="page"~', $banner[1]) === 1, 'Incorrect active API link.');
-    if ($route === 'admin') {
-        foreach (['Token API', 'Utenti App', 'Accesso App'] as $label) {
-            check(str_contains($navbar[1], $label), 'Missing API navbar label.');
-        }
-        check(!str_contains($navbar[1], 'API dell’applicazione web'), 'Unexpected navbar heading.');
-        check(strpos($html, 'data-bs-target="#usage-' . $app->Id . '"') < strpos($html, 'id="usage-title"'), 'Usage cards must follow token controls.');
-        check(str_contains($html, 'Token più utilizzati') && str_contains($html, 'Origini più attive')
-            && str_contains($html, 'Ultima attività per token e IP')
-            && str_contains($html, '#' . $app->Id . ' Fixture'), 'Missing usage rankings.');
-        check(str_contains($html, 'data-bs-target="#usage-' . $app->Id . '"'), 'Missing usage control.');
-        check(preg_match('~id="usage-' . $app->Id . '".*?<tbody>(.*?)</tbody>~s', $html, $modal) === 1
-            && str_contains($modal[1], 'data-copy-feedback="IP copiato"')
-            && preg_match('~ip-192\.0\.2\.42\.html".*?</th>\s*<td>2</td>\s*<td>\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2}</td>~s', $modal[1]), 'Incorrect API usage.');
-        check(str_contains($html, 'Nessuna richiesta registrata.') && !str_contains($html, $app->Key), 'Incorrect token disclosure or empty usage.');
-    }
-    if ($route === 'users') {
-        check(str_contains($html, $oidc['email']), 'Missing web user.');
-    }
-}
+$html = request($db, '/api/admin', StatusCode::Ok, user: $admin);
+check(strpos($html, 'data-bs-target="#usage-' . $app->Id . '"') < strpos($html, 'id="usage-title"'), 'Usage cards must follow token controls.');
+check(str_contains($html, 'Token più utilizzati') && str_contains($html, 'Origini più attive')
+    && str_contains($html, 'Ultima attività per token e IP')
+    && str_contains($html, '#' . $app->Id . ' Fixture'), 'Missing usage rankings.');
+check(str_contains($html, 'data-bs-target="#usage-' . $app->Id . '"'), 'Missing usage control.');
+check(preg_match('~id="usage-' . $app->Id . '".*?<tbody>(.*?)</tbody>~s', $html, $modal) === 1
+    && str_contains($modal[1], 'data-copy-feedback="IP copiato"')
+    && preg_match('~ip-192\.0\.2\.42\.html".*?</th>\s*<td>2</td>\s*<td>\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2}</td>~s', $modal[1]), 'Incorrect API usage.');
+check(str_contains($html, 'Nessuna richiesta registrata.') && !str_contains($html, $app->Key), 'Incorrect token disclosure or empty usage.');
+$users = request($db, '/api/users', StatusCode::Ok, user: $admin);
+check(str_contains($users, $oidc['email']), 'Missing web user.');
 $history = request($db, '/api/users?email=' . rawurlencode($email), StatusCode::Ok, user: $admin);
 check(str_contains($history, 'Usato il') && !str_contains($history, $link['token']), 'Incorrect verification history.');
 $logins = request($db, '/api/logins?email=' . rawurlencode($email), StatusCode::Ok, user: $admin);

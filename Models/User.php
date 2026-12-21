@@ -620,100 +620,79 @@ implements DbEntity
         return $user;
     }
 
+    /** Builds an account and its current profile from a joined directory row. */
+    private static function fromDirectoryRow(array $row): self
+    {
+        $user = new self(
+            id: $row['user_id'],
+            name: $row['account_email'],
+            login_time: $row['last_login_time'],
+            admin: $row['is_admin'] == 1,
+            is_blocked: $row['is_blocked'] == 1,
+        );
+        $user->applyProfile($row);
+        return $user;
+    }
+
     /** Lists current participants first, then orders each group by most recent login. */
     public static function All(\mysqli $connection): array
     {
         $result = $connection->query(
-            <<<'SQL'
-            SELECT
-                p.*,
-                u.`email` AS "account_email",
-                u.`is_admin`,
-                u.`is_blocked`,
-                u.`last_login_time`
-            FROM `users_extended` u
-                INNER JOIN `current_user_profile` p ON p.`user_id` = u.`id`
-            ORDER BY (p.`shirt_size` IS NOT NULL) DESC, u.`last_login_time` DESC, u.`id`
-            SQL,
+            'SELECT *
+             FROM `user_directory`
+             ORDER BY (`shirt_size` IS NOT NULL) DESC, `last_login_time` DESC, `user_id`',
         );
         if (!$result) {
             return [];
         }
+
         $users = [];
-        while ($row = $result->fetch_assoc()) {
-            $user = new self(
-                id: $row['user_id'],
-                name: $row['account_email'],
-                login_time: $row['last_login_time'],
-                admin: $row['is_admin'] == 1,
-                is_blocked: $row['is_blocked'] == 1,
-            );
-            $user->applyProfile($row);
-            $users[] = $user;
+        foreach ($result as $row) {
+            $users[] = self::fromDirectoryRow($row);
         }
         return $users;
     }
 
-    /** Returns the 500 latest login sessions for the administrator activity page. */
-    public static function Activity(\mysqli $connection) : array
+    /** Returns the latest 500 sessions, sharing one profile per account across sessions. */
+    public static function Activity(\mysqli $connection): array
     {
-        if (!$connection)
-            return [];
-
         $result = $connection->query(
-            'SELECT `user_id`, `email`, `time_start`, `time_log`, `user_flag`, `device_ip`
+            'SELECT *
              FROM `user_sessions`
-             ORDER BY `time_start` DESC, `id` DESC
-             LIMIT 500'
+             ORDER BY `time_start` DESC, `session_id` DESC
+             LIMIT 500',
         );
-        if (!$result)
+        if (!$result) {
             return [];
-
-        $arr = [];
-        while ($row = $result->fetch_assoc())
-        {
-            $arr[] = new UserActivity(
-                email:      $row["email"],
-                time_start: $row["time_start"],
-                time_log:   $row["time_log"],
-                flag:       $row["user_flag"],
-                ip:         $row["device_ip"],
-                user_id:    (int)$row["user_id"],
-            );
         }
 
-        $result->close();
-        return $arr;
+        $users = [];
+        $activity = [];
+        foreach ($result as $row) {
+            $user = $users[$row['user_id']] ??= self::fromDirectoryRow($row);
+            $activity[] = new UserActivity($user, $row['time_start'], $row['time_log'], $row['user_flag'], $row['device_ip']);
+        }
+        return $activity;
     }
-    
 
     /** Lists this account’s sessions with the most recent login first. */
-    public function LoginList(\mysqli $connection) : array 
+    public function LoginList(\mysqli $connection): array
     {
-        if (!$connection)
-            return [];
-
         $result = $connection->execute_query(
-            query: "SELECT *
-                FROM `login_session`
-                WHERE `user_id` = ?
-                ORDER BY `time_start` DESC, `id` DESC",
-            params: [$this->Id],
+            'SELECT `time_start`, `time_log`, `user_flag`, `device_ip`
+             FROM `login_session`
+             WHERE `user_id` = ?
+             ORDER BY `time_start` DESC, `id` DESC',
+            [$this->Id],
         );
-        if (!$result)
+        if (!$result) {
             return [];
-        
-        $arr = [];
-        while ($row = $result->fetch_assoc())
-        {
-            $arr[] = new UserActivity(
-                email:      $this->Email,
-                time_start: $row['time_start'],
-                time_log:   $row['time_log'],
-                flag:       $row['user_flag'],
-                ip:         $row['device_ip']
-            );
         }
-        return $arr;
+
+        $activity = [];
+        foreach ($result as $row) {
+            $activity[] = new UserActivity($this, $row['time_start'], $row['time_log'], $row['user_flag'], $row['device_ip']);
+        }
+        return $activity;
     }
 }
