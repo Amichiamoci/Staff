@@ -10,6 +10,9 @@ assert(!isset($subject) || is_string($subject), 'var $subject not valid');
 assert(!isset($body) || is_string($body), 'var $body not valid');
 assert(isset($people) && is_array($people), 'var $people not valid');
 
+$route = 'send';
+require __DIR__ . '/banner.php';
+
 ?>
 
 <?php ExternalAssets::quill(); ?>
@@ -17,14 +20,6 @@ assert(isset($people) && is_array($people), 'var $people not valid');
     src="<?= $P ?>/js/email-editor.js?v=<?= Link::AssetVersion() ?>"
     defer
 ></script>
-
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-    <h1 class="mb-0">Invia email</h1>
-    <a  class="btn btn-outline-secondary"
-        href="<?= $P ?>/email"
-        title="Ultime 500 email"
-    >Ultime 500 email</a>
-</div>
 
 <form
     method="post"

@@ -1,49 +1,26 @@
 <?php
 
 assert(isset($P) && is_string($P), 'var $P not valid');
-assert(isset($heading) && is_string($heading), 'var $heading not valid');
+assert(isset($title) && is_string($title), 'var $title not valid');
 assert(isset($emails) && is_array($emails), 'var $emails not valid');
 assert(!isset($recipients) || is_array($recipients), 'var $recipients not valid');
 assert(!isset($recipient) || is_string($recipient), 'var $recipient not valid');
 
-?>
+$route = isset($recipients) ? 'history' : '';
+require __DIR__ . '/banner.php';
 
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-    <h1 id="email-list-heading"
-        class="mb-0"
-    ><?= htmlspecialchars($heading) ?></h1>
-    <div class="d-flex flex-wrap gap-2">
-        <?php if (isset($recipients)) { ?>
-            <a  class="btn btn-outline-secondary"
-                href="<?= $P ?>/email"
-                title="Ultime 500 email"
-            >Ultime 500 email</a>
-        <?php } else { ?>
-            <a  class="btn btn-outline-secondary"
-                href="<?= $P ?>/email/history"
-                title="Storico per destinatario"
-            >Storico per destinatario</a>
-        <?php } ?>
-        <a  class="btn btn-primary"
-            href="<?= $P ?>/email/send"
-            title="Invia email"
-        >Invia email</a>
-    </div>
-</div>
+?>
 
 <?php if (isset($recipients) && $recipients !== []) { ?>
     <search class="d-block mb-4">
         <form
+            class="d-flex flex-wrap align-items-center gap-2"
             method="get"
             action="<?= $P ?>/email/history"
         >
-            <label
-                class="form-label"
-                for="email-recipient"
-            >Destinatario</label>
-            <div class="d-flex flex-wrap align-items-start gap-2">
+            <div class="form-floating flex-grow-1 mw-100">
                 <select
-                    class="form-select w-auto mw-100"
+                    class="form-select"
                     id="email-recipient"
                     name="recipient"
                     required
@@ -58,12 +35,13 @@ assert(!isset($recipient) || is_string($recipient), 'var $recipient not valid');
                         </option>
                     <?php } ?>
                 </select>
-                <button
-                    class="btn btn-outline-primary"
-                    type="submit"
-                    title="Mostra storico"
-                >Mostra storico</button>
+                <label for="email-recipient">Destinatario</label>
             </div>
+            <button
+                class="btn btn-outline-primary"
+                type="submit"
+                title="Mostra storico"
+            >Mostra storico</button>
         </form>
     </search>
 <?php } ?>
@@ -79,7 +57,7 @@ assert(!isset($recipient) || is_string($recipient), 'var $recipient not valid');
         class="table-responsive email-log-table"
         tabindex="0"
         role="region"
-        aria-labelledby="email-list-heading"
+        aria-label="<?= htmlspecialchars($title) ?>"
     >
         <table class="table table-striped table-hover align-middle mb-0">
             <thead class="table-light sticky-top">

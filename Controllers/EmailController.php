@@ -21,7 +21,9 @@ extends Controller
 
         return $this->Render(
             view: 'Email/index',
-            data: ['heading' => 'Ultime 500 email', 'emails' => Email::All($this->DB)],
+            data: [
+                'emails' => Email::All($this->DB),
+            ],
             title: 'Ultime 500 email',
         );
     }
@@ -32,7 +34,6 @@ extends Controller
         return $this->Render(
             view: 'Email/index',
             data: [
-                'heading' => 'Storico per destinatario',
                 'recipients' => Email::Recipients($this->DB),
                 'recipient' => $recipient,
                 'emails' => $recipient === null || $recipient === '' ? [] : Email::All($this->DB, $recipient),

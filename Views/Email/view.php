@@ -5,19 +5,21 @@ assert(isset($P) && is_string($P), 'var $P not valid');
 assert(isset($email) && $email instanceof Email, 'var $email not valid');
 assert(isset($email_preview) && is_string($email_preview), 'var $email_preview not valid');
 
+$route = '';
+require __DIR__ . '/banner.php';
+
 ?>
 
-<h1>
-    Email a 
-    <a  href="<?= $P ?>/email/history?recipient=<?= rawurlencode($email->Receiver) ?>"
-        class="link-underline link-underline-opacity-0 text-reset font-monospace"
-        title="Mostra lo storico del destinatario"
-    >
-        <?= htmlspecialchars(string: $email->Receiver) ?>
-    </a>
-</h1>
-
 <dl class="row">
+    <dt class="col-sm-4">Destinatario</dt>
+    <dd class="col-sm-8 text-break">
+        <a  href="<?= $P ?>/email/history?recipient=<?= rawurlencode($email->Receiver) ?>"
+            class="font-monospace"
+            title="Mostra lo storico del destinatario"
+        >
+            <?= htmlspecialchars($email->Receiver) ?>
+        </a>
+    </dd>
     <dt class="col-sm-4 text-nowrap">
         Oggetto
     </dt>

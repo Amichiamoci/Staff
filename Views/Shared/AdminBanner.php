@@ -20,7 +20,7 @@ assert(!isset($subtitle) || is_string($subtitle));
         <ul class="nav nav-underline gap-3 gap-sm-4">
             <?php foreach ($pages as $path => [$label, $icon, $description]) { ?>
                 <li class="nav-item">
-                    <a  href="<?= $P ?>/<?= htmlspecialchars($section) ?>/<?= htmlspecialchars($path) ?>"
+                    <a  href="<?= $P ?>/<?= htmlspecialchars(rtrim("$section/$path", '/')) ?>"
                         class="nav-link<?= $route === $path ? ' active' : '' ?>"
                         title="<?= htmlspecialchars($description) ?>"
                         <?= $route === $path ? 'aria-current="page"' : '' ?>
