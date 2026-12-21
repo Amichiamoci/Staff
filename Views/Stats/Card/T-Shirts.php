@@ -4,7 +4,7 @@ require_once __DIR__ . '/Card.php';
 
 $render_async_card(
     title:            'Magliette',
-    icon:             'bi bi-tag text-info',
+    icon:             'bi bi-tag text-info-emphasis',
     cardLink:         '/staff/t_shirts',
     jsonBase:         '/stats/t_shirts',
     mapperJsName:     't_shirts_js_decoder',

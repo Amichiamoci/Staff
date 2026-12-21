@@ -8,7 +8,7 @@ require_once __DIR__ . '/Card.php';
 
 $render_async_card(
     title:            'Squadre',
-    icon:             'bi bi-people text-info',
+    icon:             'bi bi-people text-info-emphasis',
     cardLink:         '/teams',
     jsonBase:         '/stats/teams_list',
     mapperJsName:     'team_js_decoder',

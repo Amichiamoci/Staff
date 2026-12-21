@@ -4,7 +4,7 @@ require_once __DIR__ . '/Card.php';
 
 $render_async_card(
     title:            'Provider di email',
-    icon:             'bi bi-envelope-at text-info',
+    icon:             'bi bi-envelope-at text-info-emphasis',
     type:             'pie-chart',
     jsonBase:         '/stats/email_providers',
     mapperJsName:     'email_providers_js_decoder',

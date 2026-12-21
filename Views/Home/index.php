@@ -17,7 +17,7 @@ $wideCharts = [
     ],
     [
         'title' => 'Tornei e partite',
-        'icon' => 'bi bi-calendar-week text-info',
+        'icon' => 'bi bi-calendar-week text-info-emphasis',
         'link' => '/sport/matches',
         'filter' => 'tournaments',
         'category' => 'Torneo',
@@ -65,8 +65,8 @@ $wideCharts = [
             <?php require __DIR__ . "/Partial/UserCard.php"; ?>
         </div>
 
-        <?php foreach (['ParticipantsProblems',
-                        'T-Shirts',
+        <?php foreach (['T-Shirts',
+                        'ParticipantsProblems',
                         'Teams',
                         'Parishes',
                         'PeopleAges',

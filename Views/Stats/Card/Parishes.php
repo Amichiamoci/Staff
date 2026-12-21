@@ -4,7 +4,7 @@ require_once __DIR__ . '/Card.php';
 
 $render_async_card(
     title:            'Parrocchie',
-    icon:             'bi bi-houses text-info',
+    icon:             'bi bi-houses text-info-emphasis',
     type:             'chart',
     jsonBase:         '/stats/parishes',
     mapperJsName:     'parishes_render',

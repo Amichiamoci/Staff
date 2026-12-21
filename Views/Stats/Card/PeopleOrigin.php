@@ -4,7 +4,7 @@ require_once __DIR__ . '/Card.php';
 
 $render_async_card(
     title:            'Provenienze',
-    icon:             'bi bi-globe-europe-africa-fill text-info',
+    icon:             'bi bi-globe-europe-africa-fill text-info-emphasis',
     type:             'pie-chart',
     jsonBase:         '/stats/origins',
     mapperJsName:     'origins_js_decoder',

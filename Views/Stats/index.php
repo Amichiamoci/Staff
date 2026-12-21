@@ -8,7 +8,7 @@ assert(isset($editions) && is_array($editions));
 $charts = [
     [
         'title' => 'Partecipazione per edizione',
-        'icon' => 'bi bi-bar-chart-line text-info',
+        'icon' => 'bi bi-bar-chart-line text-info-emphasis',
         'filter' => 'history',
         'category' => 'Edizione',
         'series' => ['Totale partecipanti', 'Alla prima edizione', 'Già partecipanti'],
@@ -17,7 +17,7 @@ $charts = [
     ],
     [
         'title' => 'Fabbisogno di magliette',
-        'icon' => 'bi bi-tag text-info',
+        'icon' => 'bi bi-tag text-info-emphasis',
         'link' => '/staff/t_shirts',
         'filter' => 'shirts',
         'category' => 'Taglia',

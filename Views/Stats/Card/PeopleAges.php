@@ -4,7 +4,7 @@ require_once __DIR__ . '/Card.php';
 
 $render_async_card(
     title:            'Età iscritti',
-    icon:             'bi bi-person-up text-info',
+    icon:             'bi bi-person-up text-info-emphasis',
     type:             'chart',
     jsonBase:         '/stats/ages',
     mapperJsName:     'people_ages_render',
