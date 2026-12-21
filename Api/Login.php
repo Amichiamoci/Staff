@@ -29,7 +29,7 @@ final class Login
                 'SELECT `email`
                  FROM `web_app_login`
                  WHERE `session_hash` = ? AND `token_id` = ?
-                     AND `logged_at` > CURRENT_TIMESTAMP(6) - INTERVAL 31 DAY',
+                     AND `revoked_at` IS NULL AND `logged_at` > CURRENT_TIMESTAMP(6) - INTERVAL 31 DAY',
                 [hash('sha256', $session, true), $tokenId],
             )->fetch_row();
             if ($row !== null) {
@@ -40,14 +40,15 @@ final class Login
     }
 
     /** Lists the newest login records starting at the given offset, with optional token and profile associations. */
-    public static function recent(mysqli $db, int $offset, int $limit): array
+    public static function recent(mysqli $db, int $offset, int $limit, ?string $email = null): array
     {
         return $db->execute_query(
             'SELECT *
              FROM `api_logins`
+             WHERE ? IS NULL OR CAST(`email` AS BINARY) = ?
              ORDER BY `logged_at` DESC, `email` DESC, `ip_address` DESC
              LIMIT ? OFFSET ?',
-            [$limit, $offset],
+            [$email, $email, $limit, $offset],
         )->fetch_all(MYSQLI_ASSOC);
     }
 }

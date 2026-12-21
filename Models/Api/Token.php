@@ -42,6 +42,35 @@ class Token extends NamedEntity
         return $arr;
     }
 
+    /** Groups lifetime usage for the token dialogs and ranks sources across active tokens. */
+    public static function Usage(\mysqli $connection): array
+    {
+        $rows = $connection->query(
+            'SELECT `token_id`, `ip_address`, `hits`, `last_usage`
+             FROM `api_usage`
+             ORDER BY `last_usage` DESC, `token_id`, `ip_address`',
+        );
+        $addresses = $byToken = $byIp = $recent = [];
+        foreach ($rows as $row) {
+            $id = $row['token_id'];
+            $ip = $row['ip_address'];
+            $addresses[$id][] = $row;
+            $byToken[$id] = ($byToken[$id] ?? 0) + $row['hits'];
+            $byIp[$ip] = ($byIp[$ip] ?? 0) + $row['hits'];
+            if (count($recent) < 5) {
+                $recent[] = $row;
+            }
+        }
+        arsort($byToken);
+        arsort($byIp);
+        return [
+            'addresses' => $addresses,
+            'byToken' => $byToken,
+            'byIp' => $byIp,
+            'recent' => $recent,
+        ];
+    }
+
     /** Returns the verified token ID and records request activity, or returns null for a rejected credential. */
     public static function Authenticate(\mysqli $connection, #[\SensitiveParameter] string $key, string $ip): ?int
     {

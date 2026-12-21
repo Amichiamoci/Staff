@@ -1,5 +1,8 @@
 <?php
 
+use PHPMailer\PHPMailer\PHPMailer;
+
+use Amichiamoci\Controllers\ApiController;
 use Amichiamoci\Controllers\UserController;
 use Amichiamoci\Models\User;
 use Amichiamoci\Utils\Email;
@@ -28,4 +31,23 @@ foreach ([null, 'invalid/path', "portal.example.invalid\n"] as $domain) {
         throw new RuntimeException('Welcome email content or portal link is incorrect.');
     }
 }
-echo "Welcome email checks passed.\n";
+$api = new ReflectionClass(ApiController::class);
+$mailer = new PHPMailer();
+$mailer->CharSet = 'UTF-8';
+foreach ([
+    'register' => 'Conferma e accedi',
+    'recover' => 'Scegli una nuova password',
+] as $purpose => $action) {
+    $url = "https://app.example.invalid/a&b/#$purpose=" . bin2hex(random_bytes(32));
+    $body = $api->getMethod('accountLinkEmail')->invoke($api->newInstanceWithoutConstructor(), $purpose, $url);
+    $html = Email::Render($action, $body, inlineBanner: true);
+    if (substr_count($html, 'href="' . htmlspecialchars($url) . '"') !== 2
+        || !str_contains($html, 'src="cid:staff-banner"')
+        || !str_contains($html, $action)
+        || !str_contains($html, '2 ore')
+        || !str_contains($html, 'una sola volta')
+        || !str_contains($mailer->html2text($body), $url)) {
+        throw new RuntimeException("Invalid $purpose email content or callback.");
+    }
+}
+echo "Welcome and account email checks passed.\n";

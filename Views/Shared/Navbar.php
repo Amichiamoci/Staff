@@ -410,28 +410,19 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                                     <li>
                                         <hr class="dropdown-divider">
                                     </li>
-                                    <li>
-                                        <a  class="dropdown-item"
-                                            href="<?= $P ?>/api/admin"
-                                            title="Gestisci i token dell’applicazione web"
-                                        >
-                                            <i  class="bi bi-key me-2"
-                                                aria-hidden="true"
-                                            ></i>
-                                            Token dell’applicazione web
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a  class="dropdown-item"
-                                            href="<?= $P ?>/api/logins"
-                                            title="Consulta il registro degli accessi all’applicazione web"
-                                        >
-                                            <i  class="bi bi-clock-history me-2"
-                                                aria-hidden="true"
-                                            ></i>
-                                            Accessi all’applicazione web
-                                        </a>
-                                    </li>
+                                    <?php foreach (require dirname(__DIR__) . '/Api/pages.php' as $path => [, $label, $icon, $description]) { ?>
+                                        <li>
+                                            <a  class="dropdown-item"
+                                                href="<?= $P ?>/api/<?= htmlspecialchars($path) ?>"
+                                                title="<?= htmlspecialchars($description) ?>"
+                                            >
+                                                <i  class="bi bi-<?= htmlspecialchars($icon) ?> me-2"
+                                                    aria-hidden="true"
+                                                ></i>
+                                                <?= htmlspecialchars($label) ?>
+                                            </a>
+                                        </li>
+                                    <?php } ?>
                                 <?php } ?>
                             </ul>
                         </li>

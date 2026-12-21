@@ -8,8 +8,9 @@ Keep any installation prefix before `/api`, such as `/staff/api`.
 
 Send the active application token in the `App-Bearer` header on every request.
 Use HTTPS and make requests from the Web App backend.
-Only `POST /api/login` accepts the signed-in user's verified email.
-Derive the email from the Web App session and prevent browsers from choosing its value.
+Every application key is trusted to assert verified OpenID identities across the shared account directory.
+Keep the OpenID branch server-side and never forward a browser-supplied `trusted_source`.
+Rate-limit login and email requests at the Web App backend.
 Email matching ignores surrounding whitespace and case.
 Keep the application token and session identifier on the Web App backend.
 Exclude session query strings from access logs and traces.
@@ -36,7 +37,7 @@ Errors return a JSON object with an `error` string.
 | --- | --- |
 | `400` | Invalid input, body, or method |
 | `401` | Missing, invalid, or revoked token |
-| `403` | Profile access or save refused, new participants disabled, or the participant requires staff assistance |
+| `403` | Invalid credentials, link or session, profile access or save refused, new participants disabled, or the participant requires staff assistance |
 | `404` | Unknown API resource |
 | `500` | Request failed on the server |
 
@@ -45,35 +46,254 @@ Use the status code for application logic.
 
 ## Web App logins
 
-### `POST /api/login`
+The API dashboard ranks active tokens and source addresses by cumulative requests and shows the latest activity for each token and address pair.
+The original counters group non-IPv4 addresses as `other` and do not provide daily counts.
+Revoking a token also deletes its usage history.
+Administrators can review users, login history and link status at `/api/users`.
 
-After a successful Web App sign-in, send the user's verified `email`.
-Supply `ipAddress` as the user's IPv4 or IPv6 address observed by the Web App backend.
-If omitted, the Portal uses its normal client IP lookup, which can use an address supplied by the Portal’s proxy.
-Each successful call returns a fresh `session` identifier bound to the application token used.
-The session expires 31 days after login, including when it has been used recently.
-An invalid, expired or wrong-application session returns HTTP `403`.
+### Request conventions
 
-```sh
-curl 'https://staff.example.invalid/api/login' \
-  -H 'App-Bearer: REPLACE_WITH_APP_TOKEN' \
-  --data-urlencode 'email=participant1@example.invalid' \
-  --data-urlencode 'ipAddress=2001:db8::123'
+Send each example from the Web App backend over HTTPS with the following headers.
+Replace the uppercase placeholders with runtime values and use a form encoder for every field, especially passwords containing `+`, `&` or `=`.
+The examples show encoded request bodies followed by HTTP `200` JSON responses unless another status is specified.
+
+```http
+App-Bearer: REPLACE_WITH_APP_TOKEN
+Content-Type: application/x-www-form-urlencoded
+```
+
+- The API trims and lowercases `email` before validating it and accepts up to 128 bytes.
+- New passwords must contain 8–72 bytes and no NUL bytes.
+- For `url_base`, supply the deployment’s HTTPS base URL, optionally including a path, without credentials, a query or a fragment.
+  The API trusts the authenticated backend to choose this URL.
+  Never let a browser choose where account secrets are delivered.
+- On `login` and `verify`, optionally send the user's IPv4 or IPv6 address as `ipAddress`.
+  If omitted, the Portal uses the client address it observes, which may belong to a proxy or the Web App backend.
+
+### Complete sign-in flows
+
+| Starting point | Steps that lead to a session |
+| --- | --- |
+| Verified account with a password | Submit the credentials to the Web App backend, call `POST /api/login` with `email` and `password`, then store the returned session. |
+| New or returning OpenID user | Complete the provider redirect, validate the identity and verified email on the backend, then call `POST /api/login` with `email` and `trusted_source=OpenID` and store the session. |
+| New password account | Call `POST /api/register`, open the emailed link, submit its registration token to `POST /api/verify` through the issuing backend and store the returned session. |
+| Forgotten password | Call `POST /api/recover_password`, open the emailed link, submit its recovery token and a new password to `POST /api/reset_password`, then sign in with the new password. |
+
+A successful `login` or `verify` records one login and returns the normalized email, a fresh session and the user's current `people` list.
+Store the session on the backend under the signed-in user's Web App session and show the returned profiles.
+An empty list is a successful login with no linked profiles.
+Use the same application key and the returned session for subsequent requests such as `GET /api/my_data`.
+The session expires 31 days after issuance even if used regularly.
+Discard an expired or revoked session and ask the user to sign in again.
+
+### `POST /api/login` with a password
+
+Collect the email and password from the sign-in form.
+Send both fields and omit `trusted_source`.
+Only verified accounts with the correct password can sign in.
+
+```text
+email=alex%40example.invalid&password=PASSWORD&ipAddress=2001%3Adb8%3A%3A123
 ```
 
 ```json
 {
-  "session": "REPLACE_WITH_SESSION",
+  "email": "alex@example.invalid",
+  "session": "SESSION_FROM_LOGIN",
   "people": []
+}
+```
+
+An unknown account, unverified email or wrong password returns HTTP `403` without creating a session.
+
+```json
+{
+  "error": "Credenziali non valide o email non verificata."
+}
+```
+
+### `POST /api/login` with `trusted_source=OpenID`
+
+The Web App backend completes OpenID Connect authentication with the provider.
+Validate the provider response, including the signature, issuer, audience, expiry and nonce, and require a verified email.
+Derive the address from the validated identity and set the exact value `OpenID` on the backend.
+The Portal accepts this assertion from the authenticated application without contacting the provider.
+Omit the password field entirely.
+
+```text
+email=bea%40example.invalid&trusted_source=OpenID
+```
+
+```json
+{
+  "email": "bea@example.invalid",
+  "session": "SESSION_FROM_OPENID",
+  "people": []
+}
+```
+
+On first sign-in, the Portal creates a verified account with a random password and sends a welcome email.
+For a pending account, it replaces the unverified password, invalidates the registration link and sends the welcome email.
+For an already verified account, it keeps the password and skips the welcome email.
+All three cases sign the user in immediately without a verification link.
+An OpenID user who wants a password can use the recovery flow.
+
+Sending both methods, neither method or an unsupported source returns HTTP `400`.
+
+```json
+{
+  "error": "Specificare una password oppure una fonte OpenID."
+}
+```
+
+### `POST /api/register`
+
+Submit the new user's email and password along with the deployment URL.
+
+```text
+email=alex%40example.invalid&password=NEW_PASSWORD&url_base=https%3A%2F%2Fapp.example.invalid%2Fsite
+```
+
+```json
+{
+  "ok": true
+}
+```
+
+Show a check-your-email message.
+The acknowledgment contains no session or token.
+For a new address, the Portal stores a pending account and emails a login link.
+Registering again before verification replaces the pending password and invalidates earlier links.
+For an already verified address the response is identical, and the password stays unchanged without sending another email.
+
+The example email links to `https://app.example.invalid/site/#register=REGISTRATION_TOKEN`.
+The browser reads `register` from the fragment, removes the fragment from browser history and posts the value to the Web App backend.
+Fragments are never sent in the initial HTTP request.
+Keep link values out of logs and analytics.
+
+### `POST /api/verify`
+
+Forward the registration token from the callback as `token` using the same application key that requested the link.
+The optional address belongs to the user opening the link.
+
+```text
+token=REGISTRATION_TOKEN&ipAddress=192.0.2.10
+```
+
+```json
+{
+  "email": "alex@example.invalid",
+  "session": "SESSION_FROM_VERIFICATION",
+  "people": []
+}
+```
+
+The Portal consumes the token, marks the email verified and signs in the user in one transaction.
+Use this session immediately without a second password login.
+
+Registration and recovery links are valid for two hours and can be used once, only by the issuing application and for their original purpose.
+An expired, replaced, already used, unknown or mismatched token returns HTTP `403` on verification or reset.
+Request a fresh link through the corresponding flow.
+
+```json
+{
+  "error": "Link non valido o scaduto."
+}
+```
+
+### `POST /api/change_password`
+
+For a verified account, send the account email, current password and desired replacement.
+A session alone cannot authorize this operation.
+A wrong current password returns the same HTTP `403` as a failed password login.
+
+```text
+email=alex%40example.invalid&old_password=CURRENT_PASSWORD&new_password=NEW_PASSWORD
+```
+
+```json
+{
+  "ok": true
+}
+```
+
+The Portal revokes existing sessions across all applications and cancels outstanding links.
+Clear the local session and sign in again using the new password.
+
+### `POST /api/recover_password`
+
+When the user cannot supply the old password, collect the account email and send it with the deployment URL.
+
+```text
+email=alex%40example.invalid&url_base=https%3A%2F%2Fapp.example.invalid%2Fsite
+```
+
+```json
+{
+  "ok": true
+}
+```
+
+For a verified address, the Portal invalidates previous links and emails `https://app.example.invalid/site/#recover=RECOVERY_TOKEN`.
+Unknown and pending addresses receive the same acknowledgment without sending mail.
+Display the same instructions in every case.
+The existing password and sessions remain valid until reset succeeds.
+
+### `POST /api/reset_password`
+
+Read and clear the `recover` fragment as in registration, then prompt for a new password.
+Send the recovery token and replacement password together through the issuing backend.
+Use this endpoint exclusively for recovery links.
+
+```text
+token=RECOVERY_TOKEN&new_password=NEW_PASSWORD
+```
+
+```json
+{
+  "ok": true
+}
+```
+
+A successful reset consumes the token, changes the password and revokes existing sessions and outstanding links across applications.
+Discard any cached session and call `POST /api/login` with the account email and new password to obtain a fresh session.
+If the new password fails validation, the token remains usable until it expires or is revoked.
+Invalid new passwords on registration, change or reset return HTTP `400`.
+
+```json
+{
+  "error": "La password deve contenere da 8 a 72 byte senza caratteri nulli."
 }
 ```
 
 ### `GET /api/my_data?session=REPLACE_WITH_SESSION`
 
-Returns the same `people` array as login without creating a session.
+Refresh linked profiles using the session returned by login or verification.
+This request has no body and does not issue or extend a session.
+
+```http
+GET /api/my_data?session=SESSION_FROM_LOGIN HTTP/1.1
+Host: staff.example.invalid
+App-Bearer: REPLACE_WITH_APP_TOKEN
+```
+
+```json
+{
+  "people": []
+}
+```
+
 Each entry in `people` contains the fields documented for `POST /api/people` plus `participation`.
 This field contains the current registration described under `POST /api/participants`, or `null` for an unenrolled person.
 The list includes profiles with the verified email and those managed through a current guardian relationship.
+
+A missing, invalid, expired, revoked or wrong-application session returns HTTP `403`.
+
+```json
+{
+  "error": "Sessione non valida o scaduta."
+}
+```
 
 ## Event and competition
 

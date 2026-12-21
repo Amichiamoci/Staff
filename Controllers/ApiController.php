@@ -14,6 +14,9 @@ use Amichiamoci\Api\{Participants, Login, Sport, System};
 use Amichiamoci\Models\Api\Token as ApiToken;
 use Amichiamoci\Models\Event;
 use Amichiamoci\Models\Message;
+use Amichiamoci\Models\WebAppUser;
+use Amichiamoci\Models\WebAppVerificationToken;
+use Amichiamoci\Utils\Email;
 
 class ApiController
 extends Controller
@@ -43,6 +46,7 @@ extends Controller
     #[RequireLogin(requireAdmin: true)]
     public function admin(?string $token_name = null): StatusCode
     {
+        header('Cache-Control: no-store');
         $generated_key = null;
 
         if ($this->IsPost() && isset($token_name))
@@ -71,16 +75,19 @@ extends Controller
             view: 'Api/all',
             title: 'Token dell’applicazione web',
             data: [
+                'route' => 'admin',
                 'tokens' => ApiToken::All(connection: $this->DB),
+                'usage' => ApiToken::Usage($this->DB),
                 'new_key' => $generated_key,
             ],
         );
     }
 
     #[RequireLogin(requireAdmin: true)]
-    public function logins(int|string|null $page = null): StatusCode
+    public function logins(int|string|null $page = null, ?string $email = null): StatusCode
     {
         try {
+            $email = $email === null ? null : $this->sanitizeEmail($email);
             $page = $page === null ? 1 : $this->checkId($page, 'page');
         } catch (InvalidArgumentException) {
             return $this->BadRequest();
@@ -88,28 +95,207 @@ extends Controller
 
         header('Cache-Control: no-store');
         $pageSize = 100;
-        $logins = Login::recent($this->DB, ($page - 1) * $pageSize, $pageSize + 1);
-        $next = count($logins) > $pageSize ? $page + 1 : null;
+        $offset = ($page - 1) * $pageSize;
+        $rows = Login::recent($this->DB, $offset, $pageSize + 1, $email);
+
         return $this->Render(
             view: 'Api/logins',
             title: 'Accessi all’applicazione web',
-            data: ['logins' => array_slice($logins, 0, $pageSize), 'next' => $next, 'page' => $page],
+            data: [
+                'logins' => array_slice($rows, 0, $pageSize),
+                'email' => $email,
+                'next' => count($rows) > $pageSize ? $page + 1 : null,
+                'page' => $page,
+                'route' => 'logins',
+            ],
         );
     }
 
-    public function login(?string $email = null, ?string $ipAddress = null): StatusCode
+    #[RequireLogin(requireAdmin: true)]
+    public function users(int|string|null $page = null, ?string $email = null): StatusCode
     {
-        return $this->respond(Method::Post, function (int $tokenId, string $clientIp) use ($email, $ipAddress): array {
-            $email = $this->verifiedEmail($email);
-            $ip = $ipAddress ?? $clientIp;
-            if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
-                throw new InvalidArgumentException('L’indirizzo IP deve essere un indirizzo IPv4 o IPv6 valido.');
-            }
+        try {
+            $email = $email === null ? null : $this->sanitizeEmail($email);
+            $page = $page === null ? 1 : $this->checkId($page, 'page');
+        } catch (InvalidArgumentException) {
+            return $this->BadRequest();
+        }
 
-            $data = (new Participants($this->DB, $email))->myData();
-            $data['session'] = Login::record($this->DB, $email, $tokenId, $ip);
+        header('Cache-Control: no-store');
+        $pageSize = 100;
+        $offset = ($page - 1) * $pageSize;
+        if ($email === null) {
+            $title = 'Utenti dell’applicazione web';
+            $rows = WebAppUser::page($this->DB, $offset, $pageSize + 1);
+        } else {
+            $title = 'Link di verifica e recupero';
+            $rows = WebAppVerificationToken::history($this->DB, $email, $offset, $pageSize + 1);
+        }
+
+        return $this->Render(
+            view: 'Api/users',
+            title: $title,
+            data: [
+                'users' => array_slice($rows, 0, $pageSize),
+                'email' => $email,
+                'next' => count($rows) > $pageSize ? $page + 1 : null,
+                'page' => $page,
+                'route' => 'users',
+            ],
+        );
+    }
+
+    public function login(
+        ?string $email = null,
+        #[\SensitiveParameter] ?string $password = null,
+        ?string $trusted_source = null,
+        ?string $ipAddress = null,
+    ): StatusCode {
+        return $this->account(function (int $app, string $ip) use ($email, $password, $trusted_source, $ipAddress) {
+            $email = $this->sanitizeEmail($email);
+            $welcome = false;
+            if ($trusted_source === 'OpenID' && $password === null) {
+                $hash = WebAppUser::hashPassword(bin2hex(random_bytes(32)));
+                $user = WebAppUser::lock($this->DB, $email, $hash);
+                if (!$user['email_verified']) {
+                    // Discard any password chosen before proof of mailbox ownership.
+                    WebAppUser::replace($this->DB, $email, $hash);
+                    $welcome = true;
+                }
+            } elseif ($trusted_source === null && $password !== null) {
+                WebAppUser::authenticate($this->DB, $email, $password);
+            } else {
+                throw new InvalidArgumentException('Specificare una password oppure una fonte OpenID.');
+            }
+            $data = $this->signedIn($email, $app, $ipAddress ?? $ip);
+            if ($welcome) {
+                $this->sendAccountMail($email, 'Benvenuto su Amichiamoci', '<p>Il tuo account è attivo tramite OpenID.</p>');
+            }
             return $data;
         });
+    }
+
+    public function register(?string $email = null, #[\SensitiveParameter] ?string $password = null, ?string $url_base = null): StatusCode
+    {
+        return $this->requestLink($email, $url_base, true, $password);
+    }
+
+    public function recover_password(?string $email = null, ?string $url_base = null): StatusCode
+    {
+        return $this->requestLink($email, $url_base);
+    }
+
+    private function requestLink(?string $email, ?string $base, bool $register = false, #[\SensitiveParameter] ?string $password = null): StatusCode
+    {
+        return $this->account(function (int $app) use ($email, $base, $register, $password) {
+            $email = $this->sanitizeEmail($email);
+            $base = rtrim($base ?? '', '/');
+            if (!filter_var($base, FILTER_VALIDATE_URL)
+                || !str_starts_with($base, 'https://') || strpbrk($base, '@?#') !== false) {
+                throw new InvalidArgumentException('URL dell’applicazione non valido.');
+            }
+            $hash = $register ? WebAppUser::hashPassword($password) : null;
+            $user = WebAppUser::lock($this->DB, $email, $hash);
+            if ($hash !== null && !$user['email_verified']) {
+                WebAppUser::replace($this->DB, $email, $hash, false);
+                $purpose = 'register';
+                $subject = 'Conferma la tua email e accedi';
+            } elseif ($hash === null && $user && $user['email_verified']) {
+                WebAppVerificationToken::revoke($this->DB, $email);
+                $purpose = 'recover';
+                $subject = 'Reimposta la password';
+            } else {
+                return [
+                    'ok' => true,
+                ];
+            }
+            $token = WebAppVerificationToken::issue($this->DB, $email, $app, $purpose);
+            $body = $this->accountLinkEmail($purpose, "$base/#$purpose=$token");
+            $this->sendAccountMail($email, $subject, $body);
+            return [
+                'ok' => true,
+            ];
+        });
+    }
+
+    public function verify(#[\SensitiveParameter] ?string $token = null, ?string $ipAddress = null): StatusCode
+    {
+        return $this->account(function (int $app, string $ip) use ($token, $ipAddress) {
+            $email = WebAppVerificationToken::consume($this->DB, $token, $app, 'register');
+            WebAppUser::verify($this->DB, $email);
+            return $this->signedIn($email, $app, $ipAddress ?? $ip);
+        });
+    }
+
+    public function change_password(
+        ?string $email = null,
+        #[\SensitiveParameter] ?string $old_password = null,
+        #[\SensitiveParameter] ?string $new_password = null,
+    ): StatusCode {
+        return $this->account(function () use ($email, $old_password, $new_password) {
+            $email = $this->sanitizeEmail($email);
+            WebAppUser::authenticate($this->DB, $email, $old_password ?? '');
+            WebAppUser::replace($this->DB, $email, WebAppUser::hashPassword($new_password));
+            return [
+                'ok' => true,
+            ];
+        });
+    }
+
+    public function reset_password(#[\SensitiveParameter] ?string $token = null, #[\SensitiveParameter] ?string $new_password = null): StatusCode
+    {
+        return $this->account(function (int $app) use ($token, $new_password) {
+            $email = WebAppVerificationToken::consume($this->DB, $token, $app, 'recover');
+            WebAppUser::replace($this->DB, $email, WebAppUser::hashPassword($new_password));
+            return [
+                'ok' => true,
+            ];
+        });
+    }
+
+    private function account(callable $action): StatusCode
+    {
+        return $this->respond(Method::Post, function (int $app, string $ip) use ($action) {
+            $this->DB->begin_transaction();
+            try {
+                $data = $action($app, $ip);
+                $this->DB->commit();
+                return $data;
+            } catch (Throwable $error) {
+                $this->DB->rollback();
+                throw $error;
+            }
+        });
+    }
+
+    private function signedIn(string $email, int $app, string $ip): array
+    {
+        if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+            throw new InvalidArgumentException('L’indirizzo IP deve essere un indirizzo IPv4 o IPv6 valido.');
+        }
+        $data = (new Participants($this->DB, $email))->myData();
+        $data['email'] = $email;
+        $data['session'] = Login::record($this->DB, $email, $app, $ip);
+        return $data;
+    }
+
+    private function accountLinkEmail(string $purpose, #[\SensitiveParameter] string $url): string
+    {
+        ob_start();
+        try {
+            require dirname(__DIR__) . "/Views/Email/$purpose.php";
+            return ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+    }
+
+    private function sendAccountMail(string $email, string $subject, string $body): void
+    {
+        // Keep links out of the staff email archive.
+        if (!Email::Send($email, $subject, $body)) {
+            throw new \RuntimeException('Invio email non riuscito.');
+        }
     }
 
     public function index(): StatusCode
@@ -297,11 +483,11 @@ extends Controller
         ));
     }
 
-    private function verifiedEmail(?string $value): string
+    private function sanitizeEmail(?string $value): string
     {
         $email = strtolower(trim($value ?? ''));
-        if (strlen($email) > 64 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-            throw new InvalidArgumentException('L’indirizzo email deve essere valido e non superare 64 byte.');
+        if (strlen($email) > 128 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new InvalidArgumentException('L’indirizzo email deve essere valido e non superare 128 byte.');
         }
         return $email;
     }

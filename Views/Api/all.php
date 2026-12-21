@@ -4,17 +4,11 @@ assert(isset($P) && is_string($P), 'var $P not valid');
 assert(isset($title) && is_string($title), 'var $title not valid');
 assert(isset($tokens) && is_array($tokens), 'var $tokens not valid');
 
-?>
+assert(isset($usage) && is_array($usage));
 
-<header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-    <h1 class="mb-0"><?= htmlspecialchars($title) ?></h1>
-    <a  href="<?= $P ?>/api/logins"
-        class="btn btn-outline-primary"
-        title="Consulta gli accessi delle applicazioni"
-    >
-        Accessi all’applicazione web
-    </a>
-</header>
+require __DIR__ . '/banner.php';
+
+?>
 
 <?php if (isset($new_key)) { ?>
     <?php assert(is_string($new_key)); ?>
@@ -34,7 +28,7 @@ assert(isset($tokens) && is_array($tokens), 'var $tokens not valid');
     </div>
 <?php } ?>
 
-<div class="row g-4">
+<div class="row g-4 mb-4">
     <section
         class="col-lg-5"
         aria-labelledby="new-token-heading"
@@ -82,23 +76,47 @@ assert(isset($tokens) && is_array($tokens), 'var $tokens not valid');
             id="active-tokens-heading"
             class="h5 mb-3"
         >
-            Token attivi (<?= count($tokens) ?>)
+            Token attivi
+            <span class="badge rounded-pill text-bg-secondary"><?= count($tokens) ?></span>
         </h2>
         <?php if ($tokens === []) { ?>
             <p class="border rounded-3 p-3 mb-0">Nessun token attivo.</p>
         <?php } else { ?>
             <ul class="list-group">
                 <?php foreach ($tokens as $token) { ?>
-                    <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-3 p-3">
-                        <div class="text-break">
-                            <span
-                                id="token-<?= $token->Id ?>"
-                                class="fw-semibold"
-                            >
-                                <?= htmlspecialchars($token->Name) ?>
-                            </span>
-                            <span class="d-block small text-body-emphasis">#<?= $token->Id ?></span>
+                    <?php $addresses = $usage['addresses'][$token->Id] ?? []; ?>
+                    <li class="list-group-item d-flex flex-wrap align-items-center gap-2 p-3">
+                        <div class="flex-grow-1 text-break">
+                            <div class="d-flex flex-wrap align-items-center gap-2 font-monospace mb-2">
+                                <span class="badge text-bg-secondary">#<?= $token->Id ?></span>
+                                <span
+                                    id="token-<?= $token->Id ?>"
+                                    class="fw-semibold"
+                                >
+                                    <?= htmlspecialchars($token->Name) ?>
+                                </span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">
+                                    <?= $usage['byToken'][$token->Id] ?? 0 ?> richieste
+                                </span>
+                                <span class="badge rounded-pill bg-body-secondary text-body-emphasis">
+                                    <?= count($addresses) ?> origini
+                                </span>
+                            </div>
                         </div>
+                        <button
+                            type="button"
+                            class="btn btn-link fs-5 ms-auto"
+                            data-bs-toggle="modal"
+                            data-bs-target="#usage-<?= $token->Id ?>"
+                            aria-label="Utilizzo di <?= htmlspecialchars($token->Name) ?>"
+                            title="Consulta le richieste API di <?= htmlspecialchars($token->Name) ?>"
+                        >
+                            <i  class="bi bi-graph-up"
+                                aria-hidden="true"
+                            ></i>
+                        </button>
                         <form
                             action="<?= $P ?>/api/delete_token"
                             method="post"
@@ -112,13 +130,16 @@ assert(isset($tokens) && is_array($tokens), 'var $tokens not valid');
                             <button
                                 id="revoke-token-<?= $token->Id ?>"
                                 type="submit"
-                                class="btn btn-outline-danger"
+                                class="btn btn-link text-danger fs-5"
+                                aria-label="Revoca il token di <?= htmlspecialchars($token->Name) ?>"
                                 title="Revoca il token di <?= htmlspecialchars($token->Name) ?>"
                                 data-confirm="Vuoi revocare questo token?"
                                 data-confirm-btn="Sì, revoca"
                                 data-cancel-btn="Annulla"
                             >
-                                Revoca
+                                <i  class="bi bi-trash"
+                                    aria-hidden="true"
+                                ></i>
                             </button>
                         </form>
                     </li>
@@ -127,3 +148,64 @@ assert(isset($tokens) && is_array($tokens), 'var $tokens not valid');
         <?php } ?>
     </section>
 </div>
+
+<?php require __DIR__ . '/usage.php'; ?>
+
+<?php foreach ($tokens as $token) { ?>
+    <div
+        class="modal fade"
+        id="usage-<?= $token->Id ?>"
+        tabindex="-1"
+        aria-labelledby="usage-heading-<?= $token->Id ?>"
+        aria-hidden="true"
+    >
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2
+                        class="modal-title fs-5 text-break"
+                        id="usage-heading-<?= $token->Id ?>"
+                    >
+                        Utilizzo di <?= htmlspecialchars($token->Name) ?>
+                    </h2>
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Chiudi"
+                        title="Chiudi il riepilogo delle richieste"
+                    ></button>
+                </div>
+                <div class="modal-body">
+                    <?php if (empty($usage['addresses'][$token->Id])) { ?>
+                        <p class="mb-0">Nessuna richiesta registrata.</p>
+                    <?php } else { ?>
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Indirizzo IP</th>
+                                        <th scope="col">Totale</th>
+                                        <th scope="col">Ultima richiesta</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($usage['addresses'][$token->Id] as $row) { ?>
+                                        <tr>
+                                            <th scope="row">
+                                                <?php $ip = $row['ip_address'] === 'other' ? 'Altri indirizzi (non IPv4)' : $row['ip_address']; ?>
+                                                <?php require dirname(__DIR__) . '/Shared/Ip-Address.php'; ?>
+                                            </th>
+                                            <td><?= (int)$row['hits'] ?></td>
+                                            <td><?= (new DateTimeImmutable($row['last_usage']))->format('d/m/Y H:i:s') ?></td>
+                                        </tr>
+                                    <?php } ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php } ?>
+                </div>
+            </div>
+        </div>
+    </div>
+<?php } ?>

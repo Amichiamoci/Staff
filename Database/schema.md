@@ -11,6 +11,8 @@ The email history index is `email_sent (sent)`, alongside `email_recipient (reci
 ```mermaid
 erDiagram
     api_token ||--o{ web_app_login : "token_id"
+    api_token ||--o{ web_app_verification_token : "token_id"
+    web_app_user ||--o{ web_app_verification_token : "email"
     event {
         int id PK
         varchar(256) name UK
@@ -48,7 +50,7 @@ erDiagram
         date birth_date
         varchar(256) birth_place
         varchar(16) phone
-        varchar(64) email
+        varchar(128) email
         varchar(64) tax_code
         int document_type FK
         date document_expiry
@@ -202,10 +204,25 @@ erDiagram
         datetime last_usage
         int hits
     }
+    web_app_user {
+        varchar(128) email PK
+        varchar(255) password
+        boolean email_verified
+    }
+    web_app_verification_token {
+        binary(32) token_hash PK
+        varchar(128) email FK
+        int token_id FK
+        enum purpose
+        timestamp(6) issued_at
+        timestamp(6) used_at
+        timestamp(6) revoked_at
+    }
     web_app_login {
+        timestamp(6) revoked_at
         binary(32) session_hash PK
         timestamp(6) logged_at
-        varchar(64) email
+        varchar(128) email
         int token_id FK
         varchar(45) ip_address
     }
@@ -270,6 +287,8 @@ erDiagram
 | `email` | `email_recipient` | `recipient` | No |
 | `email` | `email_sent` | `sent` | No |
 | `api_token` | `key` | `key` | Yes |
+| `web_app_verification_token` | `verification_email` | `email`, `issued_at` | No |
+| `web_app_verification_token` | `verification_app` | `token_id` | No |
 | `web_app_login` | `web_app_login_logged_at` | `logged_at` | No |
 | `web_app_login` | `web_app_login_email` | `email` | No |
 | `event` | `name` | `name` | Yes |

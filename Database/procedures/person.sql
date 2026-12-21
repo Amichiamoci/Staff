@@ -7,7 +7,7 @@ CREATE PROCEDURE `CreatePerson` (
     IN `birthday` DATE,
     IN provenienza VARCHAR(256),
     IN `phone` VARCHAR(16),
-    IN email VARCHAR(64),
+    IN email VARCHAR(128),
     IN `tax_code` VARCHAR(64),
     IN doc_type INT,
     IN doc_expires DATE,

@@ -69,6 +69,7 @@ function request(mysqli $db, string $path, StatusCode $expected, ?array $post = 
         $router->AddController($controller, $base);
     }
     $router->SetDbConnection($db);
+    $router->SetDefaultVariable('api_routes_enabled', true);
     $router->SetDefaultVariable('files', new VirtualFilesystem());
     if ($user !== null) {
         $router->SetUser($user);

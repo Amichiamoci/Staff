@@ -35,7 +35,7 @@ CREATE TABLE `person` (
   `birth_date`      DATE NOT NULL,
   `birth_place`     VARCHAR(256) NOT NULL,
   `phone`           VARCHAR(16) DEFAULT NULL,
-  `email`           VARCHAR(64) DEFAULT NULL,
+  `email`           VARCHAR(128) DEFAULT NULL,
   `tax_code`        VARCHAR(64) NOT NULL,
   `document_type`   INT NOT NULL,
   `document_expiry` DATE DEFAULT NULL,
@@ -376,10 +376,32 @@ CREATE TABLE `api_usage` (
   FOREIGN KEY (`token_id`) REFERENCES `api_token`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
+CREATE TABLE IF NOT EXISTS `web_app_user` (
+  `email`          VARCHAR(128) NOT NULL PRIMARY KEY,
+  `password`       VARCHAR(255) NOT NULL,
+  `email_verified` BOOLEAN NOT NULL DEFAULT FALSE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
+
+CREATE TABLE IF NOT EXISTS `web_app_verification_token` (
+  `token_hash` BINARY(32) NOT NULL PRIMARY KEY,
+  `email`      VARCHAR(128) NOT NULL,
+  `token_id`   INT NOT NULL,
+  `purpose`    ENUM('register', 'recover') NOT NULL,
+  `issued_at`  TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `used_at`    TIMESTAMP(6) NULL,
+  `revoked_at` TIMESTAMP(6) NULL,
+
+  KEY `verification_email` (`email`, `issued_at`),
+  KEY `verification_app` (`token_id`),
+  FOREIGN KEY (`email`)    REFERENCES `web_app_user` (`email`) ON DELETE CASCADE,
+  FOREIGN KEY (`token_id`) REFERENCES `api_token` (`id`)       ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
+
 CREATE TABLE IF NOT EXISTS `web_app_login` (
+  `revoked_at`   TIMESTAMP(6) NULL,
   `session_hash` BINARY(32) NOT NULL,
   `logged_at`    TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  `email`        VARCHAR(64) NOT NULL,
+  `email`        VARCHAR(128) NOT NULL,
   `token_id`     INT NOT NULL,
   `ip_address`   VARCHAR(45) NOT NULL,
 
