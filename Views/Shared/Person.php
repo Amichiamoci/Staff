@@ -235,7 +235,7 @@ assert(isset($P) && is_string($P), 'var $P not valid');
 
     <footer class="card-footer d-flex flex-wrap gap-2 <?= ($person instanceof PersonWithParticipation) ? 'justify-content-start' : 'justify-content-end' ?>">
         <?php if ($person instanceof PersonWithParticipation) { ?>
-            <a  href="<?= $P ?>/file/modifica_iscrizione?year=<?= $person->Participant->Year ?>&person_id=<?= $person->Participant->PersonId ?>"
+            <a  href="<?= $P ?>/staff/modifica_iscrizione?year=<?= $person->Participant->Year ?>&person_id=<?= $person->Participant->PersonId ?>"
                 title="Taglia: <?= htmlspecialchars(string: $person->Participant->ShirtSize->value) ?>"
                 class="btn btn-sm btn-secondary"
             >
@@ -269,7 +269,7 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                     </a>
                 <?php } ?>
             <?php } else { ?>
-                <a  href="<?= $P ?>/file/modifica_iscrizione?year=<?= $person->Participant->Year ?>&person_id=<?= $person->Participant->PersonId ?>"
+                <a  href="<?= $P ?>/staff/modifica_iscrizione?year=<?= $person->Participant->Year ?>&person_id=<?= $person->Participant->PersonId ?>"
                     title="Certificato mancante, carica il certificato medico"
                     class="btn btn-sm btn-warning"
                 >
@@ -280,7 +280,7 @@ assert(isset($P) && is_string($P), 'var $P not valid');
 
             <?php if ($person->Age < 18) { ?>
                 <?php if (!empty($person->Participant->GuardianId)) { ?>
-                    <a  href="<?= $P ?>/file/modifica_iscrizione?year=<?= $person->Participant->Year ?>&person_id=<?= $person->Participant->PersonId ?>"
+                    <a  href="<?= $P ?>/staff/modifica_iscrizione?year=<?= $person->Participant->Year ?>&person_id=<?= $person->Participant->PersonId ?>"
                         title="Tutore presente"
                         class="btn btn-sm btn-success"
                     >
@@ -288,7 +288,7 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                         Tutore
                     </a>
                 <?php } else { ?>
-                    <a  href="<?= $P ?>/file/modifica_iscrizione?year=<?= $person->Participant->Year ?>&person_id=<?= $person->Participant->PersonId ?>"
+                    <a  href="<?= $P ?>/staff/modifica_iscrizione?year=<?= $person->Participant->Year ?>&person_id=<?= $person->Participant->PersonId ?>"
                         title="Tutore mancante, indica il tutore"
                         class="btn btn-sm btn-warning"
                     >
