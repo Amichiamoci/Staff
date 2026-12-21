@@ -302,7 +302,7 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                 <form
                     action="<?= $P ?>/staff/delete_iscrizione"
                     method="post"
-                    class="d-inline"
+                    class="ms-auto"
                 >
                     <input
                         type="hidden"
@@ -316,14 +316,18 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                     >
                     <button
                         type="submit"
-                        class="btn btn-sm btn-outline-danger"
+                        class="btn btn-sm btn-secondary"
                         title="Annulla iscrizione"
+                        data-color="danger"
                         data-confirm="Vuoi annullare l'iscrizione di <?= htmlspecialchars(string: $person->Name) ?>?"
                         data-confirm-btn="Sì, annulla"
                         data-cancel-btn="No, lascia così"
                     >
                         <i class="bi bi-trash" aria-hidden="true"></i>
-                        Annulla iscrizione
+
+                        <span class="visually-hidden">
+                            Annulla iscrizione
+                        </span>
                     </button>
                 </form>
             <?php } ?>
