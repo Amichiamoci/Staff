@@ -90,13 +90,24 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                         >
                                 <li>
                                     <a  class="dropdown-item"
-                                        href="<?= $P ?>/staff/index"
+                                        href="<?= $P ?>/staff"
                                         title="La mia parrocchia"
                                     >
                                         <i  class="bi bi-house me-2"
                                             aria-hidden="true"
                                         ></i>
                                         La mia parrocchia
+                                    </a>
+                                </li>
+                                <li>
+                                    <a  class="dropdown-item"
+                                        href="<?= $P ?>/staff/problems"
+                                        title="Consulta le iscrizioni problematiche"
+                                    >
+                                        <i  class="bi bi-person-exclamation me-2"
+                                            aria-hidden="true"
+                                        ></i>
+                                        Problemi iscrizioni
                                     </a>
                                 </li>
                                 <li>

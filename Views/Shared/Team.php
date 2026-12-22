@@ -8,7 +8,7 @@ if (!isset($year) || !is_int(value: $year)) {
 
 assert(isset($user) && ($user instanceof User), 'var $user not valid');
 assert(isset($team) && ($team instanceof Team), 'var $team not valid');
-assert(isset($P) && is_string($P), 'var $P not valid');
+assert(isset($P)    && is_string($P),           'var $P not valid');
 
 $sport_icon = $team->Sport->getIcon();
 ?>
@@ -62,7 +62,7 @@ $sport_icon = $team->Sport->getIcon();
                     >
                     <input
                         type="hidden"
-                        name="church"
+                        name="parish"
                         value="<?= $team->Parish->Id ?>"
                     >
                     <button

@@ -169,7 +169,8 @@ $router->AddController(StaffController::class, '/staff');
 $router->AddController(TeamsController::class, '/teams');
 $router->AddController(SportController::class, '/sport');
 foreach ([
-    '/staff?church=' . $parish->Id,
+    '/staff?parish=' . $parish->Id,
+    '/staff/problems?parish=' . $parish->Id . '&year=' . $edition->Year,
     '/staff/anagrafiche?year=' . $edition->Year,
     '/staff/iscrivi?id=' . $person,
     '/staff/new_anagrafica',
@@ -181,8 +182,8 @@ foreach ([
     '/staff/church_leaderboard',
     '/staff/csi',
     '/staff/get_involved',
-    '/teams?church=' . $parish->Id,
-    '/teams/new?church=' . $parish->Id,
+    '/teams?parish=' . $parish->Id,
+    '/teams/new?parish=' . $parish->Id,
     '/teams/edit?id=' . $teams[0],
     '/teams/details?id=' . $teams[0],
     '/sport/collisions',

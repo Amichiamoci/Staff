@@ -44,7 +44,7 @@ final class DashboardStatistics
             $safe = (int)$row['enrolled'] - $missingCertificate - $missingGuardian - $expiredDocument;
             $rows[] = [
                 'label' => $row['name'],
-                'url' => "/staff?church=$id&year=$year",
+                'url' => "/staff/problems?parish=$id&year=$year",
                 'values' => [$safe, $missingCertificate, $missingGuardian, $expiredDocument],
             ];
         }

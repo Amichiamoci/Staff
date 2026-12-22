@@ -54,6 +54,17 @@ class ParticipationIssue
         $this->Phone = $phone;
     }
 
+    /** Counts the parish enrollments used as the denominator on the problems page. */
+    public static function EnrollmentCount(\mysqli $connection, int $year, int $parish_id): int
+    {
+        return (int)$connection->execute_query(
+            'SELECT `enrolled`
+             FROM `dashboard_enrollment_counts`
+             WHERE `year` = ? AND `id` = ?',
+            [$year, $parish_id],
+        )->fetch_column();
+    }
+
     /** Loads enrollment issues for the selected year and parish. */
     public static function ByParish(
         \mysqli $connection,

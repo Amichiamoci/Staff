@@ -17,59 +17,12 @@ $teams_by_sport = array_reduce(
     },
     initial: [],
 );
-?>
-<?php if (true) { ?>
-    <div class="input-group mb-2">
-        <select
-            id="parrocchia-selector"
-            class="form-control"
-        >
-            <?php foreach ($parishes as $parish) { ?>
-                <option
-                    value="<?= $parish->Id ?>"
-                    <?= ($parish->Id === $parish_id) ? 'selected' : '' ?>
-                >
-                    <?= htmlspecialchars(string: $parish->Name) ?>
-                </option>
-            <?php } ?>
-        </select>
-        <select
-            id="anno-selector"
-            class="form-control"
-        >
-            <?php foreach ($editions as $e) { ?>
-                <option
-                    value="<?= $e->Year ?>"
-                    <?= ($e->Year === $year) ? 'selected' : '' ?>
-                >
-                    <?= $e->Year ?>
-                </option>
-            <?php } ?>
-        </select>
-    </div>
-    <script>
-        (() => {
-            const $select_parish = $('#parrocchia-selector');
-            const $select_year = $('#anno-selector');
-            const f = () => {
-                const p = Number($select_parish.val());
-                const a = Number($select_year.val());
-                $select_parish.off('change', f);
-                $select_year.off('change', f);
-                window.location.replace(`?church=${p}&year=${a}`);
-            };
-            $select_parish.on('change', f);
-            $select_year.on('change', f);
-        })();
-    </script>
-<?php } ?>
+$route = 'teams';
+require dirname(__DIR__) . '/Staff/banner.php';
+require dirname(__DIR__) . '/Staff/filters.php';
 
-<h1>
-    Lista squadre (<?=count(value: $teams)?>)
-</h1>
-<p>
-    Le squadre sono raggruppate per lo sport per il quale sono registrate
-</p>
+?>
+<p>Squadre: <?= count($teams) ?>. Le squadre sono raggruppate per sport.</p>
 <?php foreach (array_keys(array: $teams_by_sport) as $sport_id) { ?>
     <details
         class="mt-1"

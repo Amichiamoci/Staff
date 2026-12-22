@@ -30,26 +30,54 @@ class StaffController
 extends Controller
 {
     #[RequireLogin]
-    public function index(?int $church = null, ?int $year = null): StatusCode
+    public function index(?int $parish = null, ?int $year = null): StatusCode
     {
         assert($this->User instanceof User);
         $year = $year ?: (int)date('Y');
-        $church ??= $this->User->Parish->Id;
-        $churchObject = Parish::ById($this->DB, $church);
-        if ($churchObject === null) {
+        $parish ??= $this->User->Parish->Id;
+        $parishObject = Parish::ById($this->DB, $parish);
+        if ($parishObject === null) {
             return $this->NotFound();
         }
-        $participantsEnabled = $this->User->Admin || Settings::Read($this->DB)['participants_enabled'];
+        $settings = Settings::Read($this->DB);
+        $participantsEnabled = $this->User->Admin || $settings['participants_enabled'];
         return $this->Render(
             view: 'Staff/index',
-            title: 'Portale',
+            title: 'Partecipanti',
             data: [
                 'participants_enabled' => $participantsEnabled,
                 'certificate_upload_enabled' => !$participantsEnabled,
-                'participant_issues' => ParticipationIssue::ByParish($this->DB, $year, $church),
-                'participants' => PersonWithParticipation::FromParish($this->DB, $church, $year),
-                'parish_id' => $church,
-                'parish_name' => $churchObject->Name,
+                'teams_enabled' => $this->User->Admin || $settings['teams_enabled'],
+                'participants' => PersonWithParticipation::FromParish($this->DB, $parish, $year),
+                'parish_id' => $parish,
+                'parish_name' => $parishObject->Name,
+                'year' => $year,
+                'parishes' => Parish::All($this->DB),
+                'editions' => Edition::All($this->DB),
+            ],
+        );
+    }
+
+    #[RequireLogin]
+    public function problems(?int $parish = null, ?int $year = null): StatusCode
+    {
+        assert($this->User instanceof User);
+        $year = $year ?: (int)date('Y');
+        $parish ??= $this->User->Parish->Id;
+        $parishObject = Parish::ById($this->DB, $parish);
+        if ($parishObject === null) {
+            return $this->NotFound();
+        }
+
+        return $this->Render(
+            view: 'Staff/problems',
+            title: 'Problemi iscrizioni',
+            data: [
+                'teams_enabled' => $this->User->Admin || Settings::Read($this->DB)['teams_enabled'],
+                'participant_issues' => ParticipationIssue::ByParish($this->DB, $year, $parish),
+                'participant_count' => ParticipationIssue::EnrollmentCount($this->DB, $year, $parish),
+                'parish_id' => $parish,
+                'parish_name' => $parishObject->Name,
                 'year' => $year,
                 'parishes' => Parish::All($this->DB),
                 'editions' => Edition::All($this->DB),
@@ -471,7 +499,7 @@ extends Controller
                 }
 
                 return $this->RedirectWithStatus(
-                    $this->PathPrefix . '/staff?church=' . $iscrizione->Parish->Id,
+                    $this->PathPrefix . '/staff?parish=' . $iscrizione->Parish->Id,
                     StatusCode::SeeOther,
                 );
             }

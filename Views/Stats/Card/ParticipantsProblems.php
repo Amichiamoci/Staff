@@ -9,7 +9,7 @@ require_once __DIR__ . '/Card.php';
 $render_async_card(
     title:            'Problemi',
     icon:             'bi bi-person-exclamation text-warning',
-    cardLink:         '/staff',
+    cardLink:         '/staff/problems',
     jsonBase:         '/stats/participants_problems',
     mapperJsName:     'problems_js_decoder',
     nothingFoundHTML: '<li class="list-group-item user-select-none text-success">Nessun problema con le iscrizioni!</li>',

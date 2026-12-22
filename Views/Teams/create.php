@@ -2,14 +2,19 @@
 
 use Amichiamoci\Models\{Participant, User};
 
-assert(isset($parishes) && is_array($parishes), 'var $parishes not valid');
-assert(isset($sport) && is_array($sport), 'var $sport not valid');
-assert(isset($editions) && is_array($editions), 'var $editions not valid');
-assert(isset($members) && is_array($members), 'var $members not valid');
-assert(isset($user) && ($user instanceof User), 'var $user not valid');
-assert(isset($P) && is_string($P), 'var $P not valid');
-assert(isset($title) && is_string($title), 'var $title not valid');
+assert(isset($parishes)     && is_array($parishes),     'var $parishes not valid');
+assert(isset($sport)        && is_array($sport),        'var $sport not valid');
+assert(isset($editions)     && is_array($editions),     'var $editions not valid');
+assert(isset($members)      && is_array($members),      'var $members not valid');
+assert(isset($user)         && ($user instanceof User), 'var $user not valid');
+assert(isset($P)            && is_string($P),           'var $P not valid');
+assert(isset($title)        && is_string($title),       'var $title not valid');
 assert(isset($participants) && is_array($participants), 'var $participants not valid');
+assert(isset($parish)       && is_int($parish),         'var $parish not valid');
+assert(isset($edition)      && is_int($edition),        'var $edition not valid');
+
+$name ??= '';
+$team_sport_id ??= 0;
 
 $participants_by_parish = array_reduce(
     array: $participants,
@@ -19,11 +24,17 @@ $participants_by_parish = array_reduce(
     },
     initial: [],
 );
-?>
-
-<h1>
-    <?= htmlspecialchars(string: $title) ?>
-</h1>
+if (empty($id)) {
+    $parish_id = $parish;
+    $year = $edition;
+    $route = 'teams/new';
+    $teams_enabled = true;
+    require dirname(__DIR__) . '/Staff/banner.php';
+} else { ?>
+    <h1>
+        <?= htmlspecialchars(string: $title) ?>
+    </h1>
+<?php } ?>
 
 <form
     method="post"
@@ -45,7 +56,7 @@ $participants_by_parish = array_reduce(
             class="form-control"
             id="name"
             name="name"
-            value="<?= is_string(value: $name) ? htmlspecialchars(string: $name) : '' ?>"
+            value="<?= htmlspecialchars(string: $name) ?>"
         >
         <label for="name">Nome</label>
         <div class="invalid-feedback">
@@ -60,8 +71,8 @@ $participants_by_parish = array_reduce(
         <select
             required
             class="form-control"
-            id="church"
-            name="church"
+            id="parish"
+            name="parish"
         >
             <?php foreach ($parishes as $p) { ?>
                 <option
@@ -72,7 +83,7 @@ $participants_by_parish = array_reduce(
                 </option>
             <?php } ?>
         </select>
-        <label for="church">Parrocchia</label>
+        <label for="parish">Parrocchia</label>
         <div class="invalid-feedback">
             Per favore, scegli una tra le parrocchie proposte
         </div>
@@ -158,7 +169,7 @@ $participants_by_parish = array_reduce(
     >
         <?php foreach (array_keys(array: $participants_by_parish) as $parish_id) { ?>
             <li class="list-group-item user-select-none"
-                id="church-<?= $parish_id ?>"
+                id="parish-<?= $parish_id ?>"
             >
                 <strong>
                     <?= htmlspecialchars(
@@ -209,6 +220,9 @@ $participants_by_parish = array_reduce(
 
 <script>
     (() => {
-        $('#church-<?= $parish ?>')[0].scrollIntoView();
+        const $group = $('#parish-<?= $parish ?>');
+        if ($group.length) {
+            $group.parent().scrollTop($group.position().top - $group.parent().position().top);
+        }
     })()
 </script>

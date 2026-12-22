@@ -45,4 +45,11 @@ foreach (['certificate', 'guardian', 'document'] as $problem) {
 $readiness = DashboardStatistics::RegistrationReadiness($db, $year, 1);
 check($readiness['rows'][0]['values'] === [1, 1, 1, 1], 'Each enrollment must appear once with its worst issue.');
 check(array_values($readiness['issues']) === [1, 2, 3], 'Individual issue totals must include overlapping issues.');
+$participants = request($db, "/staff?parish=1&year=$year", StatusCode::Ok, user: $user);
+check(str_contains($participants, 'Partecipanti: 4') && !str_contains($participants, 'Documento scaduto!'), 'Participant list mixed with registration issues.');
+$problems = request($db, $readiness['rows'][0]['url'], StatusCode::Ok, user: $user);
+check(str_contains($problems, 'Iscrizioni con problemi: 3/4')
+    && substr_count($problems, 'Documento scaduto!') === 3
+    && !str_contains($problems, 'data-contact-name'), 'Incorrect registration issues for the selected edition.');
+request($db, '/staff/problems?parish=999999', StatusCode::NotFound, user: $user);
 echo "Dashboard checks passed.\n";

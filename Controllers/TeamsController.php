@@ -21,28 +21,29 @@ class TeamsController
 extends Controller
 {
     #[RequireLogin]
-    public function index(?int $church = null, ?int $year = null): StatusCode
+    public function index(?int $parish = null, ?int $year = null): StatusCode
     {
         assert($this->User instanceof User);
         if (empty($year))
             $year = (int)date(format: "Y");
         
-        if (!isset($church))
-            $church = $this->User->Parish->Id;
+        if (!isset($parish))
+            $parish = $this->User->Parish->Id;
 
-        if (empty($church))
+        if (empty($parish))
             return $this->BadRequest();
 
         return $this->Render(
             view: 'Teams/index',
             title: 'Tutte le squadre',
             data: [
+                'teams_enabled' => $this->User->Admin || Settings::Read($this->DB)['teams_enabled'],
                 'teams' => Team::FromParish(
                     connection: $this->DB, 
-                    parish_id: $church, 
+                    parish_id: $parish,
                     year: $year,
                 ),
-                'parish_id' => $church,
+                'parish_id' => $parish,
                 'year' => $year,
                 'parishes' => Parish::All(connection: $this->DB),
                 'editions' => Edition::All(connection: $this->DB),
@@ -54,7 +55,7 @@ extends Controller
     public function new(
         ?int $id = null,
         ?string $name = null,
-        ?int $church = null,
+        ?int $parish = null,
         ?int $sport = null,
         ?int $edition = null,
         ?string $coaches = null,
@@ -66,9 +67,9 @@ extends Controller
             return $this->NotAuthorized('La creazione e la modifica delle squadre sono riservate agli amministratori.');
         }
 
-        if (!isset($church))
-            $church = $this->User->Parish->Id;
-        if (empty($church))
+        if (!isset($parish))
+            $parish = $this->User->Parish->Id;
+        if (empty($parish))
             return $this->BadRequest();
 
         if (!isset($edition))
@@ -86,7 +87,7 @@ extends Controller
             $res = Team::Create(
                 connection: $this->DB, 
                 name: $name, 
-                parish_id: $church, 
+                parish_id: $parish,
                 sport_id: $sport, 
                 members: implode(separator: ', ', array: $members), 
                 edition_year: $edition,
@@ -101,7 +102,7 @@ extends Controller
                 } else {   
                     $this->Message(message: Message::Success(content: 'Squadra MODIFICATA correttamente'));
                 }
-                return $this->index(church: $church);
+                return $this->index(parish: $parish);
             }
             
             if (empty($id))
@@ -120,7 +121,7 @@ extends Controller
                 'name' => $name,
                 'team_sport_id' => $sport,
 
-                'parish' => $church,
+                'parish' => $parish,
                 'parishes' => Parish::All(connection: $this->DB),
 
                 'edition' => $edition,
@@ -176,7 +177,7 @@ extends Controller
     }
 
     #[RequireLogin(requireAdmin: true)]
-    public function delete(?int $id = null, ?int $church = null, ?int $year = null): StatusCode
+    public function delete(?int $id = null, ?int $parish = null, ?int $year = null): StatusCode
     {
         if ($this->IsPost())
         {
@@ -190,7 +191,7 @@ extends Controller
             }
         }
 
-        return $this->index(church: $church, year: $year);
+        return $this->index(parish: $parish, year: $year);
     }
 
     #[RequireLogin]
