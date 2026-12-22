@@ -32,12 +32,15 @@ $wideCharts = [
     class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3"
     <?php Pwa::renderInstallOffer() ?>
 >
-    <h1 class="h3 mb-0 user-select-none">
+    <h1 class="col h3 mb-0 user-select-none text-break">
         <?php if (isset($current_edition)) {
             assert($current_edition instanceof Edition);
             $motto = trim($current_edition->Motto ?? '');
             if ($motto !== '') { ?>
-                <?= $current_edition->Year ?>: <em><?= htmlspecialchars($motto) ?></em>
+                <?= $current_edition->Year ?>: 
+                <em>
+                    <?= htmlspecialchars($motto) ?>
+                </em>
             <?php } else { ?>
                 <?= $current_edition->Year ?>
             <?php }
@@ -46,13 +49,16 @@ $wideCharts = [
         <?php } ?>
     </h1>
     <a  href="<?= $P ?>/stats"
-        class="link-underline offset-2 link-underline-opacity-0"
+        class="d-inline-flex align-items-center justify-content-center gap-1 p-2 p-md-0 text-decoration-none"
+        aria-label="Altre statistiche"
         title="Vedi le statistiche su partecipazione, magliette, luoghi di nascita e fornitori di posta"
     >
-        <i  class="bi bi-bar-chart me-1"
+        <i  class="bi bi-bar-chart fs-5"
             aria-hidden="true"
         ></i>
-        Altre statistiche
+        <span class="d-none d-md-inline">
+            Altre statistiche
+        </span>
     </a>
 </header>
 
