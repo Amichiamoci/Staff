@@ -42,7 +42,7 @@ class Token extends NamedEntity
         return $arr;
     }
 
-    /** Groups lifetime usage for the token dialogs and ranks sources across active tokens. */
+    /** Groups lifetime counters by token for the administration page and its dialogs. */
     public static function Usage(\mysqli $connection): array
     {
         $rows = $connection->query(
@@ -50,25 +50,51 @@ class Token extends NamedEntity
              FROM `api_usage`
              ORDER BY `last_usage` DESC, `token_id`, `ip_address`',
         );
-        $addresses = $byToken = $byIp = $recent = [];
+        $addresses = $byToken = [];
         foreach ($rows as $row) {
             $id = $row['token_id'];
-            $ip = $row['ip_address'];
             $addresses[$id][] = $row;
             $byToken[$id] = ($byToken[$id] ?? 0) + $row['hits'];
-            $byIp[$ip] = ($byIp[$ip] ?? 0) + $row['hits'];
-            if (count($recent) < 5) {
-                $recent[] = $row;
-            }
         }
-        arsort($byToken);
-        arsort($byIp);
         return [
             'addresses' => $addresses,
             'byToken' => $byToken,
-            'byIp' => $byIp,
-            'recent' => $recent,
         ];
+    }
+
+    /** Returns the five busiest tokens or sources and their shares of all requests. */
+    public static function Ranking(\mysqli $connection, bool $byIp): array
+    {
+        $column = $byIp ? 'ip_address' : 'token_id';
+        $rows = $connection->query("SELECT `$column`, `hits`
+            FROM `api_usage`");
+        $counts = [];
+        foreach ($rows as $row) {
+            $key = $row[$column];
+            $counts[$key] = ($counts[$key] ?? 0) + $row['hits'];
+        }
+        arsort($counts);
+        $total = array_sum($counts);
+        $ranking = [];
+        foreach (array_slice($counts, 0, 5, true) as $key => $hits) {
+            $ranking[] = [
+                $column => $key,
+                'hits' => $hits,
+                'share' => $total ? round(100 * $hits / $total, 1) : 0,
+            ];
+        }
+        return $ranking;
+    }
+
+    /** Lists the five token and address pairs with the most recent activity. */
+    public static function Recent(\mysqli $connection): array
+    {
+        return $connection->query(
+            'SELECT `token_id`, `ip_address`, `last_usage`
+             FROM `api_usage`
+             ORDER BY `last_usage` DESC, `token_id`, `ip_address`
+             LIMIT 5',
+        )->fetch_all(MYSQLI_ASSOC);
     }
 
     /** Returns the verified token ID and records request activity, or returns null for a rejected credential. */

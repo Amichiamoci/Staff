@@ -149,8 +149,6 @@ require __DIR__ . '/banner.php';
     </section>
 </div>
 
-<?php require __DIR__ . '/usage.php'; ?>
-
 <?php foreach ($tokens as $token) { ?>
     <div
         class="modal fade"
@@ -192,7 +190,9 @@ require __DIR__ . '/banner.php';
                                 <tbody>
                                     <?php foreach ($usage['addresses'][$token->Id] as $row) { ?>
                                         <tr>
-                                            <th scope="row">
+                                            <th scope="row"
+                                                data-usage-ip="<?= htmlspecialchars($row['ip_address']) ?>"
+                                            >
                                                 <?php $ip = $row['ip_address'] === 'other' ? 'Altri indirizzi (non IPv4)' : $row['ip_address']; ?>
                                                 <?php require dirname(__DIR__) . '/Shared/Ip-Address.php'; ?>
                                             </th>
@@ -209,3 +209,5 @@ require __DIR__ . '/banner.php';
         </div>
     </div>
 <?php } ?>
+
+<?php require __DIR__ . '/usage.php'; ?>

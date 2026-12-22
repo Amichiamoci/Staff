@@ -48,7 +48,9 @@ require __DIR__ . '/banner.php';
                                 <?= htmlspecialchars($login['email']) ?>
                             <?php } ?>
                         </th>
-                        <td class="text-nowrap"><?= (new DateTimeImmutable($login['logged_at']))->format('d/m/Y H:i:s') ?></td>
+                        <td class="text-nowrap">
+                            <?= (new DateTimeImmutable($login['logged_at']))->format('d/m/Y H:i:s') ?>
+                        </td>
                         <td>
                             #<?= (int)$login['token_id'] ?>
                             <?= htmlspecialchars($login['token_name'] ?? '(revocato)') ?>

@@ -1,104 +1,89 @@
 <?php
 
-assert(isset($tokens, $usage) && is_array($tokens) && is_array($usage));
-assert(is_array($usage['byToken']) && is_array($usage['byIp']) && is_array($usage['recent']));
+assert(isset($usage['byToken']) && is_array($usage['byToken']));
+
+require_once dirname(__DIR__) . '/Stats/Card/Card.php';
 
 $total = array_sum($usage['byToken']);
-$names = array_column($tokens, 'Name', 'Id');
-$rankings = [
-    'byToken' => ['Token più utilizzati', 'bi-key text-primary', 'bg-primary'],
-    'byIp' => ['Origini più attive', 'bi-globe2 text-success', 'bg-success'],
-];
 
 ?>
-<?php if ($total > 0) { ?>
-    <section
-        class="mb-4"
-        aria-labelledby="usage-title"
+<section
+    class="mb-4"
+    aria-labelledby="usage-title"
+>
+    <h2 id="usage-title"
+        class="h5 mb-3"
     >
-        <h2
-            id="usage-title"
-            class="h5 mb-3"
-        >
-            Traffico API
-            <span class="text-body-secondary fw-normal fs-6"><?= number_format($total, 0, ',', '.') ?> richieste totali sui token attivi</span>
-        </h2>
-        <div class="row g-3 dashboard-cards">
-            <?php foreach ($rankings as $group => [$heading, $icon, $color]) { ?>
-                <div class="col-12 col-md-6 col-xl-4">
-                    <article class="card shadow-sm h-100">
-                        <h3 class="card-header h6 mb-0">
-                            <i  class="bi <?= $icon ?> me-2"
-                                aria-hidden="true"
-                            ></i>
-                            <?= $heading ?>
-                        </h3>
-                        <div class="card-body">
-                            <ol class="list-unstyled mb-0 d-grid gap-3">
-                                <?php foreach (array_slice($usage[$group], 0, 5, true) as $key => $hits) { ?>
-                                    <?php $share = round(100 * $hits / $total, 1); ?>
-                                    <li>
-                                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
-                                            <?php if ($group === 'byToken') { ?>
-                                                <span class="font-monospace text-break">#<?= (int)$key ?> <?= htmlspecialchars($names[$key] ?? '') ?></span>
-                                            <?php } else { ?>
-                                                <?php $ip = $key === 'other' ? 'Altri indirizzi (non IPv4)' : $key; ?>
-                                                <div>
-                                                    <?php require dirname(__DIR__) . '/Shared/Ip-Address.php'; ?>
-                                                </div>
-                                            <?php } ?>
-                                            <span class="text-nowrap fw-semibold">
-                                                <?= number_format($hits, 0, ',', '.') ?>
-                                                <small class="fw-normal text-body-secondary"><?= str_replace('.', ',', (string)$share) ?>%</small>
-                                            </span>
-                                        </div>
-                                        <div
-                                            class="progress"
-                                            style="height: 6px"
-                                            aria-hidden="true"
-                                        >
-                                            <div
-                                                class="progress-bar <?= $color ?>"
-                                                style="width: <?= $share ?>%"
-                                            ></div>
-                                        </div>
-                                    </li>
-                                <?php } ?>
-                            </ol>
-                        </div>
-                    </article>
-                </div>
-            <?php } ?>
-            <div class="col-12 col-xl-4">
-                <article class="card shadow-sm h-100">
-                    <h3 class="card-header h6 mb-0">
-                        <i  class="bi bi-clock-history text-info-emphasis me-2"
-                            aria-hidden="true"
-                        ></i>
-                        Ultima attività per token e IP
-                    </h3>
-                    <div class="card-body">
-                        <ol class="list-unstyled mb-0 d-grid gap-2">
-                            <?php foreach ($usage['recent'] as $row) { ?>
-                                <li>
-                                    <div class="font-monospace text-truncate">
-                                        #<?= (int)$row['token_id'] ?> <?= htmlspecialchars($names[$row['token_id']] ?? '') ?>
-                                    </div>
-                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-1">
-                                        <?php $ip = $row['ip_address'] === 'other' ? 'Altri indirizzi (non IPv4)' : $row['ip_address']; ?>
-                                        <div>
-                                            <?php require dirname(__DIR__) . '/Shared/Ip-Address.php'; ?>
-                                        </div>
-                                        <small class="text-body-secondary"><?= (new DateTimeImmutable($row['last_usage']))->format('d/m/Y H:i:s') ?></small>
-                                    </div>
-                                </li>
-                            <?php } ?>
-                        </ol>
-                    </div>
-                </article>
+        Traffico API
+        <span class="text-body-secondary fw-normal fs-6">
+            <code class="text-reset">
+                <?= number_format($total, 0, ',', '.') ?>
+            </code>
+            richieste totali sui token attivi
+        </span>
+    </h2>
+    <script>
+        function usageToken(id) {
+            const name = $('#token-' + id).text().trim();
+            return $('<span>').addClass('font-monospace text-break').text('#' + id + ' ' + name);
+        }
+
+        function usageAddress(ip) {
+            const $cell = $('[data-usage-ip]').filter(function () {
+                return $(this).attr('data-usage-ip') === ip;
+            }).first();
+            const $address = $('<div>');
+            if (!$cell.length) {
+                return $address.text(ip === 'other' ? 'Altri indirizzi (non IPv4)' : ip);
+            }
+            return $address.append($cell.contents().clone());
+        }
+
+        function usageRanking(row) {
+            const byToken = row.token_id !== undefined;
+            const $label = byToken ? usageToken(row.token_id) : usageAddress(row.ip_address);
+            const $count = $('<span>').addClass('text-nowrap fw-semibold').text(row.hits.toLocaleString('it-IT') + ' ');
+            $count.append($('<small>').addClass('fw-normal text-body-secondary').text(row.share.toLocaleString('it-IT') + '%'));
+            const $bar = $('<div>').addClass('progress-bar ' + (byToken ? 'bg-primary' : 'bg-success'))
+                .css('width', row.share + '%');
+            return $('<li>').addClass('list-group-item px-0').append(
+                $('<div>').addClass('d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1').append($label, $count),
+                $('<div>').addClass('progress').height(6).attr('aria-hidden', 'true').append($bar)
+            );
+        }
+
+        function usageRecent(row) {
+            const [date, time] = row.last_usage.split(' ');
+            return $('<li>').addClass('list-group-item px-0').append(
+                usageToken(row.token_id),
+                $('<div>').addClass('d-flex flex-wrap align-items-center justify-content-between gap-1').append(
+                    usageAddress(row.ip_address),
+                    $('<small>').addClass('text-body-secondary').text(date.split('-').reverse().join('/') + ' ' + time)
+                )
+            );
+        }
+    </script>
+    <div class="row g-3 dashboard-cards">
+        <?php
+        $cards = [
+            'tokens'    => ['Token più utilizzati',           'bi bi-key text-info-emphasis'],
+            'addresses' => ['Origini più attive',             'bi bi-globe2 text-success'],
+            'recent'    => ['Ultima attività per token e IP', 'bi bi-clock-history text-info-emphasis'],
+        ];
+        foreach ($cards as $card => [$heading, $icon]) { ?>
+            <div class="col-12 col-md-6 col-xl-4">
+                <?php
+                $render_async_card(
+                    title: $heading,
+                    jsonBase: '/api/usage?card=' . $card,
+                    mapperJsName: $card === 'recent' ? 'usageRecent' : 'usageRanking',
+                    nothingFoundHTML: '<li class="list-group-item text-body-secondary">Nessuna richiesta API registrata.</li>',
+                    icon: $icon,
+                    type: 'list',
+                    yearSelection: false,
+                );
+                ?>
             </div>
-        </div>
-    </section>
-<?php } else { ?>
-    <p class="text-body-secondary">Nessuna richiesta API registrata.</p>
-<?php } ?>
+        <?php } ?>
+    </div>
+</section>

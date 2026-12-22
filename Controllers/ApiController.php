@@ -84,6 +84,18 @@ extends Controller
     }
 
     #[RequireLogin(requireAdmin: true)]
+    public function usage(?string $card = null): StatusCode
+    {
+        header('Cache-Control: no-store');
+        return match ($card) {
+            'tokens'    => $this->Json(ApiToken::Ranking($this->DB, byIp: false)),
+            'addresses' => $this->Json(ApiToken::Ranking($this->DB, byIp: true)),
+            'recent'    => $this->Json(ApiToken::Recent($this->DB)),
+            default     => $this->BadRequest(),
+        };
+    }
+
+    #[RequireLogin(requireAdmin: true)]
     public function logins(int|string|null $page = null, ?string $email = null): StatusCode
     {
         try {

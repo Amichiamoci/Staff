@@ -124,16 +124,21 @@ Token::Authenticate($db, $app->Key, '192.0.2.42');
 Token::New($db, 'Unused fixture');
 Token::Authenticate($db, $app->Key, '2001:db8::1');
 Token::Authenticate($db, $other->Key, '192.0.2.42');
-$usage = Token::Usage($db);
-check($usage['byIp']['192.0.2.42'] === 3 && $usage['byIp']['other'] >= 1, 'Incorrect request grouping by IP.');
-check(array_sum($usage['byToken']) === array_sum($usage['byIp'])
-    && array_key_first($usage['byToken']) === $app->Id, 'Incorrect token ranking.');
-check(count($usage['recent']) <= 5 && $usage['recent'][0]['last_usage'] === max(array_column($usage['recent'], 'last_usage')), 'Incorrect recent activity.');
+$staff = new User(2, 'staff@example.invalid', time());
+request($db, '/api/usage?card=unknown', StatusCode::BadRequest, user: $admin);
+foreach (['addresses', 'tokens', 'recent'] as $card) {
+    $response = request($db, "/api/usage?card=$card", StatusCode::Ok, user: $admin);
+    check(!str_contains($response, $app->Key), 'API usage exposed credentials.');
+    $cards[$card] = json_decode($response, true, flags: JSON_THROW_ON_ERROR);
+    check(count($cards[$card]) <= 5, 'Too many usage results.');
+}
+$byIp = array_column($cards['addresses'], 'hits', 'ip_address');
+check($byIp['192.0.2.42'] === 3 && $byIp['other'] >= 1, 'Incorrect request grouping by IP.');
+check($cards['tokens'][0]['token_id'] === $app->Id
+    && $cards['tokens'][0]['share'] === round(100 * $cards['tokens'][0]['hits'] / array_sum($byIp), 1), 'Incorrect token ranking.');
+check($cards['recent'][0]['last_usage'] === max(array_column($cards['recent'], 'last_usage')), 'Incorrect recent activity.');
 $html = request($db, '/api/admin', StatusCode::Ok, user: $admin);
 check(strpos($html, 'data-bs-target="#usage-' . $app->Id . '"') < strpos($html, 'id="usage-title"'), 'Usage cards must follow token controls.');
-check(str_contains($html, 'Token più utilizzati') && str_contains($html, 'Origini più attive')
-    && str_contains($html, 'Ultima attività per token e IP')
-    && str_contains($html, '#' . $app->Id . ' Fixture'), 'Missing usage rankings.');
 check(str_contains($html, 'data-bs-target="#usage-' . $app->Id . '"'), 'Missing usage control.');
 check(preg_match('~id="usage-' . $app->Id . '".*?<tbody>(.*?)</tbody>~s', $html, $modal) === 1
     && str_contains($modal[1], 'data-copy-feedback="IP copiato"')
@@ -146,7 +151,6 @@ check(str_contains($history, 'Usato il') && !str_contains($history, $link['token
 $logins = request($db, '/api/logins?email=' . rawurlencode($email), StatusCode::Ok, user: $admin);
 check(str_contains($logins, $account['email']) && !str_contains($logins, $oidc['email']), 'Incorrect login history.');
 
-$staff = new User(2, 'staff@example.invalid', time());
 request($db, '/events/admin', StatusCode::Ok, user: $admin);
 $schedule = [
     'name' => 'Fixture lunch',
