@@ -9,7 +9,7 @@ assert(isset($user) && $user instanceof User, 'var $user not valid');
 <article class="card" id="user-<?= $user->Id ?>">
     <header class="card-header d-flex align-items-center gap-2">
 
-        <i class="bi bi-person-circle text-info" aria-hidden="true"></i>
+        <i class="bi bi-person-badge text-info-emphasis" aria-hidden="true"></i>
 
         <strong>
             <?= htmlspecialchars($user->Label()) ?>

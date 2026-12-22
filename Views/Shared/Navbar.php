@@ -298,7 +298,7 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                                     href="<?= $P ?>/user/me"
                                     title="Il mio profilo"
                                 >
-                                    <i  class="bi bi-person-circle me-2"
+                                    <i  class="bi bi-person-badge me-2"
                                         aria-hidden="true"
                                     ></i>
                                     Il mio profilo
