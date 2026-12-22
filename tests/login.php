@@ -2,7 +2,7 @@
 
 use Richie314\SimpleMvc\Http\StatusCode;
 
-use Amichiamoci\Models\User;
+use Amichiamoci\Models\{Parish, User};
 
 require __DIR__ . '/fixture.php';
 
@@ -18,6 +18,24 @@ request($db, '/login', StatusCode::SeeOther, [
     'password' => $password,
 ]);
 check(User::LoadFromSession()?->Id === $user->Id, 'Session lost its user.');
+$owner = User::LoadFromSession();
+$parishId = Parish::SaveDetails($db, null, 'Fixture parish', null, null);
+$profile = request($db, '/user/me', StatusCode::Ok, user: $owner);
+$page = Dom\HTMLDocument::createFromString($profile, LIBXML_NOERROR);
+check($page->querySelector('#parish_id') && !$page->querySelector('form #parish_id'), 'Expected an independent parish selector.');
+$change = [
+    'parish_id' => $parishId,
+];
+request($db, '/user/update', StatusCode::BadRequest, $change, $owner);
+$change['csrf_token'] = $_SESSION['account_csrf_token'];
+request($db, '/user/update', StatusCode::BadRequest, [
+    'parish_id' => -1,
+] + $change, $owner);
+check(User::ById($db, $owner->Id)->Parish->Id === 1, 'Invalid parish request changed the account.');
+$response = request($db, '/user/update', StatusCode::Ok, $change, $owner);
+check(json_decode($response, true, flags: JSON_THROW_ON_ERROR)['parish_id'] === $parishId
+    && User::ById($db, $owner->Id)->Parish->Id === $parishId
+    && User::LoadFromSession()->Parish->Id === $parishId, 'Parish update did not synchronize the account and session.');
 $home = request($db, '/', StatusCode::Ok, user: $user);
 check(str_contains($home, 'data-install-offer="'), 'The home page must offer installation after login.');
 check(User::LoginWithProviderEmail($db, strtoupper($email), 'Fixture', '127.0.0.1'), 'Active provider login rejected.');

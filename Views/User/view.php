@@ -19,22 +19,49 @@ if ($user->Admin) {
 
 <div class="row g-3 mb-4">
     <section class="col-lg-6">
-        <div class="border rounded h-100 p-3">
-            <h2 class="h4">Dati utente</h2>
-            <dl class="row mb-0">
-                <dt class="col-sm-5">Email</dt>
-                <dd class="col-sm-7 text-break"><?= htmlspecialchars($target->Email) ?></dd>
-                <dt class="col-sm-5">Ruolo</dt>
-                <dd class="col-sm-7"><?= $target->Admin ? 'Amministratore' : 'Utente' ?></dd>
-                <dt class="col-sm-5">Stato utente</dt>
-                <dd class="col-sm-7"><?= $target->IsBanned ? 'Bloccato' : 'Abilitato' ?></dd>
-                <dt class="col-sm-5">ID utente</dt>
-                <dd class="col-sm-7"><?= $target->Id ?></dd>
-            </dl>
+        <div class="card shadow-sm<?= $is_owner ? ' h-100' : '' ?>">
+            <header class="card-header d-flex flex-wrap align-items-center gap-2 py-3">
+                <h2 class="h5 mb-0 text-break">
+                    <i  class="bi bi-person-badge <?= $target->IsBanned ? 'text-danger' : 'text-success' ?> me-1"
+                        role="img"
+                        aria-label="<?= $target->IsBanned ? 'Account bloccato' : 'Account abilitato' ?>"
+                    ></i>
+                    <?= htmlspecialchars($target->Email) ?>
+                </h2>
+                <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis px-3 py-2">
+                    <i  class="bi bi-<?= $target->Admin ? 'shield-lock' : 'person' ?> me-1"
+                        aria-hidden="true"
+                    ></i>
+                    <?= $target->Admin ? 'Amministratore' : 'Utente' ?>
+                </span>
+                <?php if ($is_owner) { ?>
+                    <form
+                        action="<?= $P ?>/user/logout"
+                        method="post"
+                        class="ms-auto"
+                    >
+                        <button
+                            type="submit"
+                            class="btn btn-sm btn-outline-secondary"
+                            title="Esci dal tuo profilo"
+                        >
+                            <i  class="bi bi-box-arrow-right me-1"
+                                aria-hidden="true"
+                            ></i>
+                            Esci
+                        </button>
+                    </form>
+                <?php } ?>
+            </header>
             <?php if ($is_owner) { ?>
                 <?php assert(isset($csrf_token) && is_string($csrf_token), 'var $csrf_token not valid'); ?>
-                <details class="mt-2">
-                    <summary>Modifica password</summary>
+                <div class="card-body">
+                    <h3 class="h6">
+                        <i  class="bi bi-key me-1"
+                            aria-hidden="true"
+                        ></i>
+                        Modifica password
+                    </h3>
                     <form
                         method="post"
                         action="<?= $P ?>/user/update"
@@ -77,55 +104,105 @@ if ($user->Admin) {
                             Salva modifiche
                         </button>
                     </form>
-                </details>
-                <form
-                    action="<?= $P ?>/user/logout"
-                    method="post"
-                    class="mt-3"
-                >
-                    <button
-                        type="submit"
-                        class="btn btn-outline-secondary"
-                        title="Esci dal tuo profilo"
-                    >
-                        Esci
-                    </button>
-                </form>
+                </div>
             <?php } ?>
         </div>
     </section>
 
     <section class="col-lg-6">
-        <div class="border rounded h-100 p-3">
-            <h2 class="h4">Persona e parrocchia</h2>
-            <dl class="row mb-3">
-                <dt class="col-sm-5">Nome</dt>
-                <dd class="col-sm-7"><?= htmlspecialchars($target->Person->Name . ' ' . $target->Person->Surname) ?></dd>
-                <dt class="col-sm-5">Parrocchia</dt>
-                <dd class="col-sm-7"><?= htmlspecialchars($target->Parish->Name) ?></dd>
-                <dt class="col-sm-5">Commissioni (<?= date('Y') ?>)</dt>
-                <dd class="col-sm-7"><?= htmlspecialchars(implode(', ', $target->Committees) ?: 'Nessuna') ?></dd>
-                <?php if ($target->ShirtSize !== null) { ?>
-                    <dt class="col-sm-5">Taglia maglietta (<?= date('Y') ?>)</dt>
-                    <dd class="col-sm-7"><?= htmlspecialchars($target->ShirtSize->value) ?></dd>
-                <?php } ?>
-            </dl>
-            <?php if ($is_owner) { ?>
-                <form action="<?= $P ?>/user/update" method="post">
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token) ?>">
-                    <div class="form-floating mb-3">
-                        <select id="parish_id" name="parish_id" class="form-select" required>
+        <div class="card shadow-sm h-100">
+            <h2 class="card-header h5 d-flex align-items-center gap-2 py-3">
+                <i  class="bi bi-people text-info-emphasis"
+                    aria-hidden="true"
+                ></i>
+                <span class="text-break"><?= htmlspecialchars($target->Person->Name . ' ' . $target->Person->Surname) ?></span>
+            </h2>
+            <div class="card-body">
+                <?php if ($is_owner) { ?>
+                    <div class="form-floating">
+                        <select
+                            id="parish_id"
+                            class="form-select"
+                            data-saved="<?= $target->Parish->Id ?>"
+                            data-url="<?= $P ?>/user/update"
+                            data-csrf="<?= htmlspecialchars($csrf_token) ?>"
+                            aria-describedby="parish-status"
+                        >
                             <?php foreach ($parishes as $parish) { ?>
-                                <option value="<?= $parish->Id ?>" <?= $parish->Id === $target->Parish->Id ? 'selected' : '' ?>>
+                                <option
+                                    value="<?= $parish->Id ?>"
+                                    <?= $parish->Id === $target->Parish->Id ? 'selected' : '' ?>
+                                >
                                     <?= htmlspecialchars($parish->Name) ?>
                                 </option>
                             <?php } ?>
                         </select>
                         <label for="parish_id">Parrocchia</label>
                     </div>
-                    <button type="submit" class="btn btn-outline-primary" title="Salva la parrocchia">Salva la parrocchia</button>
-                </form>
-            <?php } ?>
+                    <p  id="parish-status"
+                        class="form-text"
+                        role="status"
+                    >Le modifiche vengono salvate automaticamente.</p>
+                    <script>
+                        $('#parish_id').on('change', function () {
+                            const $select = $(this);
+                            const $status = $('#parish-status');
+                            const parish = $select.val();
+                            $select.prop('disabled', true);
+                            $status.removeClass('text-success text-danger').text('Salvataggio in corso…');
+                            $.post($select.attr('data-url'), {
+                                parish_id: parish,
+                                csrf_token: $select.attr('data-csrf')
+                            }, null, 'json').done(function (result) {
+                                $select.val(result.parish_id).data('saved', result.parish_id);
+                                $status.addClass('text-success').text('Parrocchia aggiornata.');
+                            }).fail(function () {
+                                $select.val($select.data('saved'));
+                                $status.addClass('text-danger').text('Salvataggio non confermato. Riprova o ricarica la pagina.');
+                            }).always(function () {
+                                $select.prop('disabled', false);
+                            });
+                        });
+                    </script>
+                <?php } else { ?>
+                    <p class="text-break">
+                        <i  class="bi bi-geo-alt text-body-secondary me-1"
+                            aria-hidden="true"
+                        ></i>
+                        <span class="visually-hidden">Parrocchia</span>
+                        <?= htmlspecialchars($target->Parish->Name) ?>
+                    </p>
+                <?php } ?>
+                <dl class="mb-0">
+                    <dt class="small text-body-secondary mb-2">
+                        <i  class="bi bi-collection me-1"
+                            aria-hidden="true"
+                        ></i>
+                        Commissioni · <?= date('Y') ?>
+                    </dt>
+                    <dd class="d-flex flex-wrap gap-2 mb-0">
+                        <?php if (!$target->Committees) { ?>
+                            <span class="text-body-secondary">Nessuna</span>
+                        <?php } ?>
+                        <?php foreach ($target->Committees as $committee) { ?>
+                            <span class="badge rounded-pill bg-info-subtle text-info-emphasis text-wrap text-break">
+                                <?= htmlspecialchars($committee) ?>
+                            </span>
+                        <?php } ?>
+                    </dd>
+                    <?php if ($target->ShirtSize !== null) { ?>
+                        <dt class="small text-body-secondary mt-3 mb-2">
+                            <i  class="bi bi-person-standing me-1"
+                                aria-hidden="true"
+                            ></i>
+                            Taglia maglietta · <?= date('Y') ?>
+                        </dt>
+                        <dd class="mb-0">
+                            <span class="badge rounded-pill text-bg-secondary"><?= htmlspecialchars($target->ShirtSize->value) ?></span>
+                        </dd>
+                    <?php } ?>
+                </dl>
+            </div>
         </div>
     </section>
 </div>

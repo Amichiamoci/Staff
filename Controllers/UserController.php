@@ -413,14 +413,6 @@ extends Controller
             return $this->BadRequest();
         }
 
-        if (!empty($current_password) && !empty($new_password)) {
-            assert($this->User instanceof User);
-            $updated = $this->User->ChangePassword($this->DB, $current_password, $new_password);
-            $this->Message($updated
-                ? Message::Success('Password cambiata correttamente')
-                : Message::Error('Non è stato possibile cambiare la password'));
-        }
-
         if ($parish_id !== null) {
             assert($this->User instanceof User);
             if (Parish::ById($this->DB, $parish_id) === null) {
@@ -433,8 +425,19 @@ extends Controller
             }
 
             $this->User->PutAdditionalInSession();
-            $this->Message(Message::Success('Parrocchia aggiornata.'));
+            return $this->Json([
+                'parish_id' => $this->User->Parish->Id,
+            ]);
         }
+
+        if (!empty($current_password) && !empty($new_password)) {
+            assert($this->User instanceof User);
+            $updated = $this->User->ChangePassword($this->DB, $current_password, $new_password);
+            $this->Message($updated
+                ? Message::Success('Password cambiata correttamente')
+                : Message::Error('Non è stato possibile cambiare la password'));
+        }
+
         return $this->me();
     }
 
