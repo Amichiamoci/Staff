@@ -1,11 +1,13 @@
 <?php
 
-assert(isset($title, $route) && is_string($title) && is_string($route));
-assert(!isset($email) || is_string($email));
+assert(isset($route) && is_string($route));
 
-$section = 'api';
-$navigation = 'Amministrazione API';
-$heading = $title;
-$subtitle = $email ?? null;
-$pages = require __DIR__ . '/pages.php';
-require dirname(__DIR__) . '/Shared/AdminBanner.php';
+require dirname(__DIR__) . '/Shared/PageGroupBanner.php';
+
+$page_group_banner(
+    section: 'api',
+    navigation: 'Amministrazione API',
+    route: $route,
+    pages: require __DIR__ . '/pages.php',
+    subtitle: $email ?? null,
+);

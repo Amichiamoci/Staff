@@ -4,7 +4,6 @@ assert(isset($P) && is_string($P), 'var $P not valid');
 assert(isset($users) && is_array($users), 'var $users not valid');
 
 $route = 'all';
-$heading = 'Utenti';
 require __DIR__ . '/banner.php';
 
 ?>

@@ -4,7 +4,6 @@ assert(isset($P) && is_string($P), 'var $P not valid');
 assert(isset($activity) && is_array($activity), 'var $activity not valid');
 
 $route = 'activity';
-$heading = 'Ultimi accessi';
 require __DIR__ . '/banner.php';
 
 ?>

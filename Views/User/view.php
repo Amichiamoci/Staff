@@ -12,7 +12,6 @@ $is_owner = $user->Id === $target->Id;
 
 if ($user->Admin) {
     $route = 'all';
-    $heading = $is_owner ? 'Il mio profilo' : $target->Email;
     require __DIR__ . '/banner.php';
 } else { ?>
     <h1>Il mio profilo</h1>

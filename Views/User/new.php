@@ -12,7 +12,6 @@ $parish_id ??= 0;
 assert(is_int($parish_id), 'var $parish_id not valid');
 
 $route = 'new';
-$heading = 'Nuovo utente';
 require __DIR__ . '/banner.php';
 
 ?>
