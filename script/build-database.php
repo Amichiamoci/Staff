@@ -14,11 +14,7 @@ if (!$connection) {
 
 echo "✅ Connection to host '$connection->host_info' successfull!" . PHP_EOL;
 
-$init_file = dirname(path: __DIR__) . '/starting-db.tmp.sql';
-
 function rebuild_db(): void {
-    global $init_file;
-
     $host =      Security::LoadEnvironmentOrFromFile(var: 'MYSQL_HOST', default: 'localhost');
     $port = (int)Security::LoadEnvironmentOrFromFile(var: 'MYSQL_PORT', default: '3306');
     $user =      Security::LoadEnvironmentOrFromFile(var: 'MYSQL_USER', default: 'amichiamoci');
@@ -28,7 +24,10 @@ function rebuild_db(): void {
     echo "Rebuilding db..." . PHP_EOL;
 
     $schema = Database::GetSchema();
-    file_put_contents(filename: $init_file, data: $schema);
+    $init_file = tempnam(sys_get_temp_dir(), 'staff-schema-');
+    if ($init_file === false || file_put_contents($init_file, $schema) !== strlen($schema)) {
+        throw new RuntimeException('Cannot write the temporary database schema.');
+    }
 
     $params = [
         '--database' => $name,
@@ -48,17 +47,17 @@ function rebuild_db(): void {
     );
     unset($host, $port, $user, $pass, $name);
     
-    $result = passthru(command: "mariadb --skip-ssl $joined_params < $init_file");
+    $result = passthru("mariadb --skip-ssl $joined_params < " . escapeshellarg($init_file), $status);
+    unlink($init_file);
     unset($joined_params);
 
-    if ($result === false) {
+    if ($result === false || $status !== 0) {
         echo "⚠️ Rebuild process failed!" . PHP_EOL;
         exit(1);
     }
 
     add_first_user();
 
-    unlink(filename: $init_file);
     echo "✅ Rebuild process completed successfully." . PHP_EOL;
 }
 

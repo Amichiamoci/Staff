@@ -10,3 +10,8 @@ data
 .aws
 .codex
 /*.sql
+Public/manifest.json
+Public/worker.js
+Public/offline.html
+AGENTS.md
+MIGRATION.md

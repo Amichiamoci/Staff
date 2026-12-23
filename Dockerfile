@@ -36,9 +36,16 @@ RUN apk add --no-cache \
     libintl libzip \
     freetype jpeg libpng libwebp libjpeg-turbo so:libwebpdemux.so.2 so:libwebpmux.so.3 \
     mariadb-connector-c mariadb-client \
-    openrc
+    openrc \
+    supercronic tzdata
 
-RUN mkdir -p /run/nginx /amichiamoci /amichiamoci/data
+# Keep the Alpine PHP account IDs so existing data volumes remain writable.
+RUN deluser www-data && \
+    addgroup -S -g 82 amichiamoci && \
+    adduser -S -D -H -u 82 -G amichiamoci -h /amichiamoci -s /sbin/nologin amichiamoci && \
+    mkdir -p /run/nginx /amichiamoci/data && \
+    chown amichiamoci:amichiamoci /amichiamoci/data /run/nginx /var/lib/nginx /var/lib/nginx/tmp /var/log/nginx && \
+    sed -i '/^user nginx;/d' /etc/nginx/nginx.conf
 WORKDIR /amichiamoci
 VOLUME [ "/amichiamoci/data" ]
 
@@ -49,15 +56,9 @@ RUN if [ "$DEBUG_APP" = "1" ]; then \
     fi; \
     echo "DEBUG_APP=$DEBUG_APP" > .env
 
-RUN touch /var/log/schedule.log
-RUN chmod 600 /var/log/schedule.log
-RUN mkdir -p /etc/cron.d
-RUN echo '0 * * * * php /amichiamoci/script/cron.php >> /var/log/schedule.log 2>&1' > /etc/cron.d/scheduler
-RUN crontab /etc/cron.d/scheduler
-
-COPY ./docker/nginx.conf /etc/nginx/http.d/default.conf
-COPY ./docker/php.conf /usr/local/etc/php-fpm.d/www-amichiamoci.conf
-COPY ./docker/xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
+COPY --chmod=0644 ./docker/nginx.conf /etc/nginx/http.d/default.conf
+COPY --chmod=0644 ./docker/php.conf /usr/local/etc/amichiamoci-fpm.conf
+COPY --chmod=0644 ./docker/xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
 COPY --from=php_extensions /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
 COPY --from=php_extensions /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
 
@@ -79,18 +80,23 @@ ENTRYPOINT ["sh", "tests/run.sh"]
 
 FROM php_ready
 
-COPY --chown=www-data ./docker/entrypoint.sh .
-RUN chmod +x ./entrypoint.sh
+# The source code is copied root-owned. This way the app won't be able to modify its source code at runtime
+# The Public/ folder will be copied amichiamoci-owned instead, so the the starting script can finish populating it,
+# All files executions are blocked in that folder
 
-COPY --chown=www-data --from=php_deps /amichiamoci/vendor ./vendor
-COPY --chown=www-data . .
-COPY --chown=www-data --from=stylesheet /build/staff.css ./Public/css/staff.css
+COPY --chmod=0644 ./docker/crontab /etc/amichiamoci.crontab
+COPY --chmod=0755 ./docker/entrypoint.sh .
 
-RUN chmod -R a+rX ./Public
-RUN chmod +x ./script/build-database.php
-RUN chmod +x ./script/cron.php
+COPY --from=php_deps /amichiamoci/vendor ./vendor
+COPY --exclude=Public --exclude=tests --chmod=u=rwX,go=rX . .
 
+COPY --chown=amichiamoci:amichiamoci --chmod=u=rwX,go=rX Public/ ./Public/
+COPY --from=stylesheet --chown=amichiamoci:amichiamoci --chmod=0644 /build/staff.css ./Public/css/staff.css
+RUN find Public -type f -exec chmod a-x {} +
+
+USER amichiamoci:amichiamoci
+RUN supercronic -test /etc/amichiamoci.crontab
 EXPOSE 80
-HEALTHCHECK --timeout=5s CMD curl -fsS http://127.0.0.1/ping || exit 1
+HEALTHCHECK --timeout=5s CMD pgrep -x supercronic >/dev/null && curl -fsS http://127.0.0.1/ping || exit 1
 
 CMD [ "./entrypoint.sh" ]

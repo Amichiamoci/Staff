@@ -99,7 +99,11 @@ docker run -d --name amichiamoci-staff --network amichiamoci \
   --volume amichiamoci-data:/amichiamoci/data amichiamoci/staff:latest
 ```
 
-Il container inizializza lo schema su un database vuoto e avvia il cron.
+Il container esegue il webserver NGINX e PHP-FPM come utente non privilegiato `amichiamoci` (UID e GID 82).
+L'applicazione non esegue mai script nel volume `/amichiamoci/data`, pertanto si suggerisce di montarlo con le opzioni `noexec,nosuid,nodev`.
+
+Tramite [Supercronic](https://github.com/aptible/supercronic) uno script cron viene eseguito ogni ora. I log dell’esecuzione si trovano a `/amichiamoci/data/log/schedule.log`. Di default utilizza l’orario fornito da `/etc/localtime`, ma è possibile fare l’override impostando la variabile d’ambiente `TZ` (es. `TZ=Europe/Rome`).
+
 In produzione, usa un reverse proxy HTTPS che conservi l’host pubblico e imposta `SESSION_COOKIE_SECURE=1`.
 Prima di aggiornare un’installazione esistente, salva un backup del database e del volume dati.
 
