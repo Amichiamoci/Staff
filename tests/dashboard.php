@@ -52,4 +52,19 @@ check(str_contains($problems, 'Iscrizioni con problemi: 3/4')
     && substr_count($problems, 'Documento scaduto!') === 3
     && !str_contains($problems, 'data-contact-name'), 'Incorrect registration issues for the selected edition.');
 request($db, '/staff/problems?parish=999999', StatusCode::NotFound, user: $user);
+$active = [];
+foreach (['A', 'B', 'Inactive'] as $name) {
+    $db->execute_query('INSERT INTO `sport` (`name`, `area`)
+        VALUES (?, ?)', [$name, 'Calcio']);
+    if ($name !== 'Inactive') {
+        $active[] = $db->insert_id;
+        $db->execute_query('INSERT INTO `tournament` (`edition_year`, `name`, `sport`, `tournament_type`)
+            VALUES (?, ?, ?, 1)', [$year, "Tournament $name", $db->insert_id]);
+    }
+}
+$chart = request($db, "/stats/dashboard_chart?chart=tournaments&year=$year", StatusCode::Ok, user: $user);
+$groups = json_decode($chart, true, flags: JSON_THROW_ON_ERROR)['groups'];
+check(array_column($groups, 'id') === $active && array_column($groups, 'name') === ['A', 'B'], 'Expected separate active sports within one area.');
+check($groups[0]['rows'][0]['label'] === 'Tournament A' && $groups[1]['rows'][0]['values'] === [0, 0, 0], 'Missing tournaments without fixtures.');
+check(DashboardStatistics::TournamentReadiness($db, $year - 1) === [], 'Inactive edition includes tournaments.');
 echo "Dashboard checks passed.\n";

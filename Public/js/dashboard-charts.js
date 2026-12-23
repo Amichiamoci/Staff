@@ -11,7 +11,7 @@
         $results.append($summary);
     }
 
-    function renderGroup($card, $results, rows, area) {
+    function renderGroup($card, $results, rows, sport) {
         const template = $card.find('template')[0];
         const $section = $(template.content.firstElementChild).clone().appendTo($results);
         if (rows.length === 0) {
@@ -21,9 +21,9 @@
 
         const $dialog = $section.find('dialog');
         const $table = $dialog.find('table');
-        if (area) {
+        if (sport) {
             const $caption = $table.find('caption');
-            const title = $caption.text() + ', ' + area;
+            const title = $caption.text() + ', ' + sport;
             $dialog.find('h1').text(title);
             $caption.text(title);
         }
@@ -88,7 +88,7 @@
     $('[data-dashboard-chart]').each(function () {
         const $card = $(this);
         const $select = $card.find('[data-chart-year]');
-        const $areaSelect = $card.find('[data-chart-area]');
+        const $sportSelect = $card.find('[data-chart-sport]');
         const metric = $card.attr('data-dashboard-chart');
         if (!$select.length && metric !== 'history') {
             return;
@@ -111,19 +111,19 @@
 
         function render() {
             clearResults();
-            const area = $areaSelect.val() ?? '';
-            const rows = $areaSelect.length ? data.groups[area] ?? [] : data.rows;
+            const group = data.groups?.find(item => String(item.id) === $sportSelect.val());
+            const rows = group?.rows ?? data.rows ?? [];
             if (rows.length && data.issues) {
                 addSummary($results, data.issues);
             }
-            chart = renderGroup($card, $results, rows, area);
+            chart = renderGroup($card, $results, rows, group?.name);
             $title.prop('disabled', rows.length === 0);
         }
 
         async function load() {
             request?.abort();
             clearResults();
-            $areaSelect.prop('disabled', true);
+            $sportSelect.prop('disabled', true);
             $loading.prop('hidden', false);
             $status.empty();
 
@@ -140,14 +140,15 @@
                 }
 
                 data = payload;
-                if ($areaSelect.length) {
-                    const previousArea = $areaSelect.val();
-                    const areas = Object.keys(data.groups);
-                    $areaSelect.empty().append(areas.map(area => $('<option>').val(area).text(area)[0]));
-                    $areaSelect.val(areas.includes(previousArea)
-                        ? previousArea
-                        : areas.find(area => data.groups[area].length) ?? areas[0]);
-                    $areaSelect.prop('disabled', false);
+                if ($sportSelect.length) {
+                    const previous = $sportSelect.val();
+                    $sportSelect.empty().append(data.groups.map(group =>
+                        $('<option>').val(group.id).text(group.name)[0]
+                    ));
+                    if (data.groups.some(group => String(group.id) === previous)) {
+                        $sportSelect.val(previous);
+                    }
+                    $sportSelect.prop('disabled', !data.groups.length);
                 }
 
                 render();
@@ -164,7 +165,7 @@
 
         $title.on('click', () => $results.find('dialog')[0]?.showModal());
         $select.on('change', load);
-        $areaSelect.on('change', render);
+        $sportSelect.on('change', render);
         load();
     });
 })();

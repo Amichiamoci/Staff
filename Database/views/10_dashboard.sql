@@ -52,7 +52,8 @@ SELECT
     t.`id`,
     t.`name`,
     t.`edition_year`,
-    s.`area`,
+    s.`id`   AS "sport_id",
+    s.`name` AS "sport_name",
     CASE
         WHEN p.`id` IS NULL THEN 'no_matches'
         WHEN p.`forfeit_winner_team` IS NOT NULL OR EXISTS (
@@ -72,9 +73,10 @@ SELECT
     m.`id`,
     m.`name`,
     m.`edition_year`,
-    m.`area`,
+    m.`sport_id`,
+    m.`sport_name`,
     SUM(m.`status` = 'incomplete') AS "incomplete",
     SUM(m.`status` = 'scheduled')  AS "scheduled",
     SUM(m.`status` = 'result')     AS "result"
 FROM `tournament_match_status` m
-GROUP BY m.`id`, m.`name`, m.`edition_year`, m.`area`;
+GROUP BY m.`id`, m.`name`, m.`edition_year`, m.`sport_id`, m.`sport_name`;

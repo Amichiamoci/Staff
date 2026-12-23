@@ -104,27 +104,40 @@ final class DashboardStatistics
         return $rows;
     }
 
-    /** Groups tournament match counts by sport area and includes results assigned by forfeit. */
+    /** Groups tournaments by sport for the edition, including tournaments awaiting fixtures. */
     public static function TournamentReadiness(mysqli $connection, int $edition): array
     {
         $result = $connection->execute_query(
-            'SELECT `id`, `name`, `area`, `incomplete`, `scheduled`, `result`
+            'SELECT
+                 `id`,
+                 `name`,
+                 `sport_id`,
+                 `sport_name`,
+                 `incomplete`,
+                 `scheduled`,
+                 `result`
              FROM `dashboard_tournament_readiness`
              WHERE `edition_year` = ?
-             ORDER BY `incomplete` DESC, `scheduled` DESC, `name`, `id`',
+             ORDER BY `sport_name`, `sport_id`, `incomplete` DESC, `scheduled` DESC, `name`, `id`',
             [$edition],
         );
 
-        $groups = ['Calcio' => [], 'Pallavolo' => [], 'Basket' => []];
+        $groups = [];
         foreach ($result as $row) {
             $id = (int)$row['id'];
-            $groups[$row['area']][] = [
+            $sportId = (int)$row['sport_id'];
+            $groups[$sportId] ??= [
+                'id' => $sportId,
+                'name' => $row['sport_name'],
+                'rows' => [],
+            ];
+            $groups[$sportId]['rows'][] = [
                 'label' => $row['name'],
                 'url' => "/sport/tournament?id=$id",
                 'values' => [(int)$row['incomplete'], (int)$row['scheduled'], (int)$row['result']],
             ];
         }
 
-        return $groups;
+        return array_values($groups);
     }
 }

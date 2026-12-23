@@ -13,7 +13,7 @@ $filter = $chart['filter'];
     data-dashboard-chart="<?= htmlspecialchars($filter) ?>"
     data-chart-type="<?= htmlspecialchars($chart['type']) ?>"
 >
-    <header class="card-header d-flex align-items-center gap-2 mb-0 user-select-none bg-body-tertiary">
+    <header class="card-header d-flex flex-wrap align-items-center gap-2 mb-0 user-select-none bg-body-tertiary">
         <?php if (isset($chart['icon'])) { ?>
             <i class="<?= $chart['icon'] ?>" aria-hidden="true"></i>
         <?php } ?>
@@ -54,14 +54,17 @@ $filter = $chart['filter'];
         <?php } ?>
 
         <?php if ($filter === 'tournaments') { ?>
-            <div class="px-2 m-0">
-                <label for="tournament-chart-area" class="visually-hidden">
-                    Area sportiva
+            <div class="px-2 m-0 mw-100">
+                <label
+                    for="tournament-chart-sport"
+                    class="visually-hidden"
+                >
+                    Sport
                 </label>
-                <select 
-                    id="tournament-chart-area" 
+                <select
+                    id="tournament-chart-sport"
                     class="form-select form-select-sm"
-                    data-chart-area
+                    data-chart-sport
                     disabled
                 >
                     <option value="">Seleziona</option>
