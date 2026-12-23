@@ -15,7 +15,7 @@ ORDER BY CAST(r.`score` AS UNSIGNED) DESC;
 CREATE OR REPLACE VIEW `participating_parish` AS
 SELECT
     p.*,
-	COUNT(DISTINCT i.`person_id`)                   AS "event_participant",
+    COUNT(DISTINCT i.`person_id`)                   AS "participant",
     COUNT(DISTINCT s.`id`)                          AS "team",
     COUNT(DISTINCT `user`.`id`)                     AS "staff",
     GROUP_CONCAT(DISTINCT sp.`name` SEPARATOR ', ') AS "sport",

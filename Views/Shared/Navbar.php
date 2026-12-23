@@ -146,6 +146,19 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                                     Tutti gli iscritti
                                 </a>
                             </li>
+                            <?php if ($user->Admin) { ?>
+                                <li>
+                                    <a  class="dropdown-item"
+                                        href="<?= $P ?>/staff/guardians"
+                                        title="Verifica i tutori degli iscritti all’edizione corrente"
+                                    >
+                                        <i  class="bi bi-person-check me-2"
+                                            aria-hidden="true"
+                                        ></i>
+                                        Tutori degli iscritti
+                                    </a>
+                                </li>
+                            <?php } ?>
                             <li>
                                 <a  class="dropdown-item"
                                     href="<?= $P ?>/staff/anagrafiche"

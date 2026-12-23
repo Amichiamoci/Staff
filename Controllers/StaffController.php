@@ -85,6 +85,49 @@ extends Controller
         );
     }
 
+    #[RequireLogin(requireAdmin: true)]
+    public function guardians(): StatusCode
+    {
+        assert($this->User instanceof User);
+        return $this->Render(
+            view: 'Staff/guardians',
+            title: 'Tutori degli iscritti',
+            data: [
+                'participants' => Participant::GuardianReview($this->DB),
+                'csrf_token' => $this->AccountToken(),
+                'parish_id' => $this->User->Parish->Id,
+                'year' => (int)date('Y'),
+                'teams_enabled' => true,
+            ],
+        );
+    }
+
+    #[RequireLogin(requireAdmin: true)]
+    public function link_guardian(
+        ?int $year = null,
+        ?int $person_id = null,
+        ?int $guardian_id = null,
+        ?string $csrf_token = null,
+    ): StatusCode {
+        if (!$this->IsPost()) {
+            $this->PostRequired();
+        }
+        if (!$this->ValidAccountToken($csrf_token) || $year < 1 || $person_id < 1 || $guardian_id < 1) {
+            return $this->Json([
+                'error' => 'Richiesta non valida. Ricarica la pagina.',
+            ], StatusCode::BadRequest);
+        }
+
+        if (!Participant::LinkGuardian($this->DB, $year, $person_id, $guardian_id)) {
+            return $this->Json([
+                'error' => 'Il suggerimento non è più valido. Ricarica la pagina.',
+            ], StatusCode::BadRequest);
+        }
+        return $this->Json([
+            'linked' => true,
+        ]);
+    }
+
     #[RequireLogin]
     public function anagrafiche(?int $year = null): StatusCode
     {
@@ -613,7 +656,7 @@ extends Controller
             }
 
             $personId = $iscrizione->PersonId;
-            if ($personId === null) {
+            if (empty($personId)) {
                 return $this->NotFound();
             }
 

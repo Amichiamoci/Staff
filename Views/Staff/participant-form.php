@@ -18,8 +18,9 @@ if (empty($parish) && isset($user) && $user instanceof User)
 if (empty($shirt_size))
     $shirt_size = 'L';
 
-if (empty($guardian) && !empty($suggested_guardian))
-    $guardian = $suggested_guardian;
+$suggested_guardian ??= 0;
+$guardian ??= $suggested_guardian;
+
 ?>
 <h1>
     Iscrivi <?= htmlspecialchars(string: $target->Name . ' ' . $target->Surname) ?>
@@ -123,7 +124,7 @@ if (empty($guardian) && !empty($suggested_guardian))
                 <?php foreach ($adults as $a) { ?>
                     <option
                         value="<?= $a->Id ?>"
-                        <?= (!empty($guardian) && $a->Id === $guardian) ? 'selected' : '' ?>
+                        <?= ($a->Id === $guardian) ? 'selected' : '' ?>
                     >
                         <strong>
                             <?= htmlspecialchars(string: $a->Surname) ?>

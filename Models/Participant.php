@@ -21,6 +21,48 @@ class Participant
         $this->ShirtSize = $shirt_size instanceof ShirtSize ? $shirt_size : ShirtSize::from($shirt_size);
     }
 
+    /** Lists current enrollments across parishes, prioritizing minors without a guardian. */
+    public static function GuardianReview(\mysqli $connection): array
+    {
+        return $connection->query(
+            'SELECT *
+             FROM `guardian_review`
+             ORDER BY (`age` < 18 AND `guardian` IS NULL) DESC, `parish`, `surname`, `name`, `person_id`',
+        )->fetch_all(MYSQLI_ASSOC);
+    }
+
+    /** Links only the current suggestion for an unassigned minor, leaving other enrollment data intact. */
+    public static function LinkGuardian(\mysqli $connection, int $year, int $personId, int $guardianId): bool
+    {
+        $connection->begin_transaction();
+        try {
+            $candidate = $connection->execute_query(
+                'SELECT `guardian_id`
+                 FROM `guardian_review`
+                 WHERE `edition_year` = ? AND `person_id` = ? AND `guardian` IS NULL AND `age` < 18
+                 FOR UPDATE',
+                [$year, $personId],
+            )->fetch_column();
+            if ((int)$candidate !== $guardianId || $guardianId <= 0) {
+                $connection->rollback();
+                return false;
+            }
+
+            $connection->execute_query(
+                'UPDATE `participant`
+                 SET `guardian` = ?
+                 WHERE `edition_year` = ? AND `person_id` = ? AND `guardian` IS NULL',
+                [$guardianId, $year, $personId],
+            );
+            $linked = $connection->affected_rows === 1;
+            $connection->commit();
+            return $linked;
+        } catch (\Throwable $error) {
+            $connection->rollback();
+            throw $error;
+        }
+    }
+
     /** Lists participants in the requested year, defaulting to the current edition. */
     public static function All(\mysqli $connection, ?callable $filter = null, ?int $edition_year = null): array
     {
