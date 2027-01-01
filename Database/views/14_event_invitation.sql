@@ -17,15 +17,26 @@ WHERE y.`google_group` IS NOT NULL
     AND s.`starts_at` > CURRENT_TIMESTAMP
     AND s.`starts_at` <= CURRENT_TIMESTAMP + INTERVAL 2 DAY;
 
+CREATE OR REPLACE VIEW `edition_staff` AS
+SELECT
+    i.`edition_year`,
+    u.`person_id`,
+    LOWER(TRIM(u.`email`)) AS "email"
+FROM `user_participation` i
+	INNER JOIN `user` u ON u.`id` = i.`user_id`
+WHERE NOT u.`is_blocked`;
+
 CREATE OR REPLACE VIEW `edition_recipient` AS
 SELECT
     i.`edition_year`,
+    a.`id`                 AS "person_id",
     LOWER(TRIM(a.`email`)) AS "email"
 FROM `participant` i
 	INNER JOIN `person` a ON a.`id` = i.`person_id`
 UNION
 SELECT
     i.`edition_year`,
+    g.`id`                 AS "person_id",
     LOWER(TRIM(g.`email`)) AS "email"
 FROM `participant` i
 	INNER JOIN `person` g ON g.`id` = i.`guardian`;

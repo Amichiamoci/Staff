@@ -92,8 +92,7 @@ final class EventCalendar
             return $description;
         }
         $app = rtrim(Security::LoadEnvironmentOrFromFile(var: 'APP_URL', default: 'https://app.amichiamoci.it'), '/');
-        return ltrim("$description\n\nPer partecipare iscriviti nell’app: $app/eventi/{$event['id']}/partecipa\n"
-            . 'La risposta a questo invito non vale come iscrizione.');
+        return ltrim("$description\n\nSe vuoi partecipare faccelo sapere a $app/eventi/{$event['id']}/partecipa");
     }
 
     /** Keeps the local time of the event, whatever time zone the server uses. */

@@ -55,19 +55,24 @@ class Edition
 
     /**
      * Lists the distinct valid addresses to add to the edition's Google Group.
-     * Participants include their guardians, and leave out the addresses of active portal users, listed as staff.
+     * Staff are the active portal users enrolled in the edition.
+     * Participants include their guardians, and leave out both the people and the addresses listed as staff.
      * @return array{participants: list<string>, staff: list<string>}
      */
     public static function GroupAddresses(\mysqli $connection, int $year): array
     {
-        $staff = $connection->query('SELECT `email`
-            FROM `user`
-            WHERE NOT `is_blocked`
-            ORDER BY `email`')->fetch_all(MYSQLI_ASSOC);
-        $participants = $connection->execute_query('SELECT `email`
-            FROM `edition_recipient`
+        $staff = $connection->execute_query('SELECT `email`
+            FROM `edition_staff`
             WHERE `edition_year` = ?
             ORDER BY `email`', [$year])->fetch_all(MYSQLI_ASSOC);
+        $participants = $connection->execute_query('SELECT r.`email`
+            FROM `edition_recipient` r
+            WHERE r.`edition_year` = ? AND NOT EXISTS (
+                SELECT 1
+                FROM `edition_staff` s
+                WHERE s.`edition_year` = r.`edition_year` AND s.`person_id` = r.`person_id`
+            )
+            ORDER BY r.`email`', [$year])->fetch_all(MYSQLI_ASSOC);
         $valid = static fn(array $rows): array => array_values(array_unique(array_filter(
             array_column($rows, 'email'),
             static fn(?string $email): bool => filter_var($email, FILTER_VALIDATE_EMAIL) !== false,

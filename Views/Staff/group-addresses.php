@@ -13,7 +13,7 @@ $lists = [
     ],
     'staff' => [
         'Staff',
-        'Gli utenti attivi del portale. Aggiungili come gestori.',
+        'Gli utenti attivi del portale che partecipano come staff a questa edizione. Aggiungili come gestori.',
         $staff,
     ],
 ];

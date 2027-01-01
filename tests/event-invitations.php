@@ -24,6 +24,15 @@ $adminPerson = fixturePerson($db, 'admin@example.invalid');
 $admin = User::Create($db, 'admin@example.invalid', bin2hex(random_bytes(16)), true, $adminPerson, 1);
 $blocked = User::Create($db, 'blocked@example.invalid', bin2hex(random_bytes(16)), false, fixturePerson($db, 'blocked@example.invalid'), 1);
 $db->execute_query('UPDATE `user` SET `is_blocked` = TRUE WHERE `id` = ?', [$blocked->Id]);
+// Staff who take part, also as guardians, with a personal address other than the one of their account.
+$helperPerson = fixturePerson($db, 'personal@example.invalid');
+$helper = User::Create($db, 'helper@example.invalid', bin2hex(random_bytes(16)), false, $helperPerson, 1);
+$inactivePerson = fixturePerson($db, 'inactive@example.invalid');
+User::Create($db, 'inactive@example.invalid', bin2hex(random_bytes(16)), false, $inactivePerson, 1);
+$helped = fixturePerson($db, 'admin@example.invalid');
+foreach ([$admin, $blocked, $helper] as $user) {
+    $db->execute_query('INSERT INTO `user_participation` (`user_id`, `edition_year`) VALUES (?, ?)', [$user->Id, $year]);
+}
 $guardian = fixturePerson($db, 'guardian@example.invalid');
 $minor = fixturePerson($db, 'minor@example.invalid');
 $sibling = fixturePerson($db, 'minor@example.invalid');
@@ -32,15 +41,15 @@ $db->execute_query('UPDATE `person` SET `email` = ? WHERE `id` = ?', [' MINOR@ex
 $db->execute_query('UPDATE `person` SET `email` = ? WHERE `id` = ?', ['not an address', $invalid]);
 $former = fixturePerson($db, 'former@example.invalid');
 $db->execute_query('INSERT INTO `edition` (`year`) VALUES (?), (?)', [$year - 1, $year + 1]);
-foreach ([[$minor, $guardian, $year], [$sibling, $guardian, $year], [$invalid, null, $year], [$adminPerson, null, $year], [$former, null, $year - 1]] as [$person, $tutor, $edition]) {
+foreach ([[$minor, $guardian, $year], [$sibling, $guardian, $year], [$invalid, null, $year], [$adminPerson, null, $year], [$helperPerson, null, $year], [$inactivePerson, null, $year], [$helped, $helperPerson, $year], [$former, null, $year - 1]] as [$person, $tutor, $edition]) {
     check(Participant::Create($db, $person, $tutor, null, 1, ShirtSize::M, $edition), 'Enrollment failed.');
 }
 check(Edition::GroupAddresses($db, $year) === [
-    'participants' => ['guardian@example.invalid', 'minor@example.invalid'],
-    'staff' => ['admin@example.invalid'],
-], 'Expected distinct valid addresses of participants and guardians, apart from active staff.');
+    'participants' => ['guardian@example.invalid', 'inactive@example.invalid', 'minor@example.invalid'],
+    'staff' => ['admin@example.invalid', 'helper@example.invalid'],
+], 'Expected distinct valid addresses of participants and guardians, apart from the staff enrolled in the edition.');
 $page = request($db, '/staff/group_addresses', StatusCode::Ok, user: $admin);
-check(str_contains($page, 'guardian@example.invalid, minor@example.invalid'), 'The page must list the addresses ready to paste.');
+check(str_contains($page, 'guardian@example.invalid, inactive@example.invalid, minor@example.invalid'), 'The page must list the addresses ready to paste.');
 request($db, '/staff/group_addresses?year=' . ($year - 5), StatusCode::NotFound, user: $admin);
 
 // Edition form
@@ -118,7 +127,7 @@ check($entry['start'] === ['dateTime' => $start->format('Y-m-d\TH:i:s'), 'timeZo
 check(preg_match('/\A[a-v0-9]{5,1024}\z/', $entry['id']) === 1 && $entry['id'] === $repeated['id'],
     'Repeating an invitation must reuse a valid identifier.');
 check($entry['description'] === '' && str_starts_with($withSignup['description'], "Fixture\n\n")
-    && str_contains($withSignup['description'], "https://app.amichiamoci.it/eventi/$soon/partecipa\n"),
+    && str_contains($withSignup['description'], "Se vuoi partecipare faccelo sapere a https://app.amichiamoci.it/eventi/$soon/partecipa"),
     'Only events with registrations must link the signup form.');
 
 Event::MarkInvited($db, $soon, $year);
