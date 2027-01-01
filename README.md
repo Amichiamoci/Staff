@@ -290,10 +290,12 @@ Il rilevamento è attivo per impostazione predefinita e i link di tracciamento s
 
 Il cron crea una voce nel calendario principale di un account Google e invita il gruppo Google dell’edizione a ogni evento che inizia entro due giorni.
 Ogni evento viene invitato una sola volta, con una durata indicativa di due ore.
+Google mostra sempre i pulsanti di risposta, quindi gli eventi con iscrizione rimandano nella descrizione al modulo dell’app.
 Le modifiche e le rimozioni successive all’invito vanno riportate a mano in Google Calendar.
 
 | Variabile | Uso |
 | --- | --- |
+| `APP_URL` | Indirizzo dell’app pubblica per i link di iscrizione, predefinito `https://app.amichiamoci.it`. |
 | `GOOGLE_CALENDAR_CLIENT_ID` | ID del client OAuth, che può essere lo stesso di Google Drive. |
 | `GOOGLE_CALENDAR_CLIENT_SECRET` | Segreto del client OAuth. |
 | `GOOGLE_CALENDAR_REFRESH_TOKEN` | Token OAuth con accesso offline e permesso `https://www.googleapis.com/auth/calendar.events`. |

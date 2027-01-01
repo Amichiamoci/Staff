@@ -5,6 +5,7 @@ SELECT
     e.`name`                               AS "name",
     s.`starts_at`                          AS "starts_at",
     s.`description`                        AS "description",
+    s.`registration_label`                 AS "registration_label",
     CONCAT_WS(', ', p.`name`, p.`address`) AS "location",
     y.`google_group`                       AS "google_group"
 FROM `edition_event` s

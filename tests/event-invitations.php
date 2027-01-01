@@ -83,6 +83,7 @@ $json = ['Content-Type' => 'application/json'];
 $stack = HandlerStack::create(new MockHandler([
     new Response(200, $json, '{}'),
     new Response(409, $json, '{"error":{"code":409,"message":"Duplicate"}}'),
+    new Response(200, $json, '{}'),
     new Response(403, $json, '{"error":{"code":403,"message":"Forbidden"}}'),
 ]));
 $stack->push(Middleware::history($requests));
@@ -92,6 +93,10 @@ $client->setAccessToken(['access_token' => 'fixture', 'expires_in' => 3600, 'cre
 $calendar = new EventCalendar($client);
 $calendar->Invite($pending[0], $group);
 $calendar->Invite($pending[0], $group);
+$calendar->Invite([
+    'registration_label' => Event::REGISTRATION_LABELS[0],
+    'description' => 'Fixture',
+] + $pending[0], $group);
 try {
     $calendar->Invite($pending[0], $group);
     $refused = false;
@@ -101,9 +106,9 @@ try {
 check($refused, 'A refused invitation must be reported.');
 check(str_ends_with($requests[0]['request']->getUri()->getPath(), '/calendars/primary/events')
     && $requests[0]['request']->getUri()->getQuery() === 'sendUpdates=all', 'Google must notify the group.');
-[$entry, $repeated] = array_map(
+[$entry, $repeated, $withSignup] = array_map(
     static fn(int $index): array => json_decode((string)$requests[$index]['request']->getBody(), true, flags: JSON_THROW_ON_ERROR),
-    [0, 1],
+    [0, 1, 2],
 );
 $start = new DateTimeImmutable($pending[0]['starts_at']);
 check($entry['attendees'] === [['email' => $group]] && $entry['guestsCanSeeOtherGuests'] === false
@@ -112,6 +117,9 @@ check($entry['start'] === ['dateTime' => $start->format('Y-m-d\TH:i:s'), 'timeZo
     && $entry['end']['dateTime'] === $start->modify('+2 hours')->format('Y-m-d\TH:i:s'), 'Incorrect event time.');
 check(preg_match('/\A[a-v0-9]{5,1024}\z/', $entry['id']) === 1 && $entry['id'] === $repeated['id'],
     'Repeating an invitation must reuse a valid identifier.');
+check($entry['description'] === '' && str_starts_with($withSignup['description'], "Fixture\n\n")
+    && str_contains($withSignup['description'], "https://app.amichiamoci.it/eventi/$soon/partecipa\n"),
+    'Only events with registrations must link the signup form.');
 
 Event::MarkInvited($db, $soon, $year);
 check(Event::PendingInvitations($db) === [], 'An invited event must not be invited again.');

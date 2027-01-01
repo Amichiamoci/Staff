@@ -59,7 +59,7 @@ final class EventCalendar
             // Google accepts only the digits and the letters from a to v, which include hexadecimal ones.
             'id' => hash('sha256', implode('|', [$group, $event['edition_year'], $event['id'], $event['starts_at']])),
             'summary' => $event['name'],
-            'description' => $event['description'] ?? '',
+            'description' => self::Description($event),
             'location' => $event['location'],
             'start' => self::Time($start),
             'end' => self::Time($start->modify(self::DURATION)),
@@ -82,6 +82,18 @@ final class EventCalendar
                 throw $error;
             }
         }
+    }
+
+    /** Google always shows its reply buttons, so events with registrations link the form that counts. */
+    private static function Description(array $event): string
+    {
+        $description = $event['description'] ?? '';
+        if ($event['registration_label'] === null) {
+            return $description;
+        }
+        $app = rtrim(Security::LoadEnvironmentOrFromFile(var: 'APP_URL', default: 'https://app.amichiamoci.it'), '/');
+        return ltrim("$description\n\nPer partecipare iscriviti nell’app: $app/eventi/{$event['id']}/partecipa\n"
+            . 'La risposta a questo invito non vale come iscrizione.');
     }
 
     /** Keeps the local time of the event, whatever time zone the server uses. */
