@@ -84,6 +84,23 @@ class Edition
         ];
     }
 
+    /**
+     * Lists the contact details of the active portal users enrolled in the edition, by surname.
+     * @return list<array{name: string, surname: string, birthday: string, email: string, phone: ?string}>
+     */
+    public static function StaffContacts(\mysqli $connection, int $year): array
+    {
+        return $connection->execute_query('SELECT
+                `name`,
+                `surname`,
+                `birth_date` AS "birthday",
+                `email`,
+                `phone`
+            FROM `edition_staff`
+            WHERE `edition_year` = ?
+            ORDER BY `surname`, `name`, `email`', [$year])->fetch_all(MYSQLI_ASSOC);
+    }
+
     /** Returns participant counts indexed by age for the requested edition year. */
     public static function EtaPartecipanti(\mysqli $connection, int $year): array
     {

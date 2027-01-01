@@ -745,20 +745,27 @@ extends Controller
         );
     }
 
-    #[RequireLogin(requireAdmin: true)]
+    #[RequireLogin]
     public function group_addresses(?int $year = null): StatusCode
     {
-        $year = $year ?: (int)date('Y');
-        $edition = Edition::FromYear($this->DB, $year);
+        $editions = Edition::All($this->DB);
+        // The navbar links no year, and the current one may not have an edition yet.
+        $edition = $year
+            ? Edition::FromYear($this->DB, $year)
+            : Edition::Current($this->DB) ?? $editions[0] ?? null;
         if ($edition === null) {
             return $this->NotFound();
         }
+        $addresses = Edition::GroupAddresses($this->DB, $edition->Year);
         return $this->Render(
             view: 'Staff/group-addresses',
-            title: 'Indirizzi per il gruppo Google',
+            title: 'Indirizzi email ' . $edition->Year,
             data: [
-                'edition' => $edition,
-                ...Edition::GroupAddresses($this->DB, $year),
+                'year' => $edition->Year,
+                'editions' => $editions,
+                'contacts' => Edition::StaffContacts($this->DB, $edition->Year),
+                'staff' => $addresses['staff'],
+                'participants' => $this->User->Admin ? $addresses['participants'] : null,
             ],
         );
     }

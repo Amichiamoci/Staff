@@ -494,6 +494,17 @@ assert(isset($P) && is_string($P), 'var $P not valid');
                             </li>
                             <li>
                                 <a  class="dropdown-item"
+                                    href="<?= $P ?>/staff/group_addresses"
+                                    title="Indirizzi email e contatti dello staff"
+                                >
+                                    <i  class="bi bi-envelope-at me-2"
+                                        aria-hidden="true"
+                                    ></i>
+                                    Indirizzi email
+                                </a>
+                            </li>
+                            <li>
+                                <a  class="dropdown-item"
                                     href="<?= $P ?>/staff/t_shirts"
                                     title="Tutte le maglie"
                                 >

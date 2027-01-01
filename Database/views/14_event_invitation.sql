@@ -21,9 +21,14 @@ CREATE OR REPLACE VIEW `edition_staff` AS
 SELECT
     i.`edition_year`,
     u.`person_id`,
+    p.`name`,
+    p.`surname`,
+    p.`birth_date`,
+    p.`phone`,
     LOWER(TRIM(u.`email`)) AS "email"
 FROM `user_participation` i
-	INNER JOIN `user` u ON u.`id` = i.`user_id`
+	INNER JOIN `user` u   ON u.`id` = i.`user_id`
+	INNER JOIN `person` p ON p.`id` = u.`person_id`
 WHERE NOT u.`is_blocked`;
 
 CREATE OR REPLACE VIEW `edition_recipient` AS

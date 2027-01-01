@@ -28,16 +28,10 @@ foreach ($editions as $edition) {
             "<span class="font-italic">
                 <?= htmlspecialchars(string: $e->Motto ?? '') ?>
             </span>"
-            <?php if ($user->Admin) { ?>
-                <a  class="ms-2"
-                    href="<?= $P ?>/staff/group_addresses?year=<?= $e->Year ?>"
-                    title="Copia gli indirizzi da aggiungere al gruppo Google dell’edizione <?= $e->Year ?>"
-                >Indirizzi per il gruppo Google</a>
-                <?php if ($e->GoogleGroup !== null) { ?>
-                    <small class="d-block text-body-secondary text-break">
-                        Gruppo: <?= htmlspecialchars($e->GoogleGroup) ?>
-                    </small>
-                <?php } ?>
+            <?php if ($user->Admin && $e->GoogleGroup !== null) { ?>
+                <small class="d-block text-body-secondary text-break">
+                    Gruppo: <?= htmlspecialchars($e->GoogleGroup) ?>
+                </small>
             <?php } ?>
         </li>
     <?php } ?>

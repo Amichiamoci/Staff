@@ -2,35 +2,80 @@
 
 use Amichiamoci\Models\Edition;
 
-assert(isset($P, $edition, $participants, $staff));
-assert(is_string($P) && $edition instanceof Edition && is_array($participants) && is_array($staff));
+assert(isset($P, $year, $editions, $contacts, $staff) && is_string($P) && is_int($year));
+assert(is_array($editions) && is_array($contacts) && is_array($staff));
+// Only administrators receive the participants' addresses.
+assert(!isset($participants) || is_array($participants));
 
 $lists = [
-    'participants' => [
-        'Iscritti e tutori',
-        'Aggiungili come membri.',
-        $participants,
-    ],
     'staff' => [
         'Staff',
-        'Gli utenti attivi del portale che partecipano come staff a questa edizione. Aggiungili come gestori.',
+        'Gli utenti attivi del portale che partecipano come staff a questa edizione.',
         $staff,
     ],
 ];
+if (isset($participants)) {
+    $lists['participants'] = [
+        'Iscritti e tutori',
+        'Chi fa parte dello staff è soltanto nell’elenco precedente.',
+        $participants,
+    ];
+}
 
 ?>
-<h1>Indirizzi per il gruppo Google</h1>
-<p>
-    Edizione <?= $edition->Year ?>.
-    Crea il gruppo, incolla i due elenchi e poi salva l’indirizzo del gruppo nella pagina delle
-    <a  href="<?= $P ?>/staff/edizione"
-        title="Imposta il gruppo Google dell’edizione"
-    >edizioni</a>.
-</p>
-<p class="text-body-secondary">
-    Ogni indirizzo compare una sola volta: chi fa parte dello staff è soltanto nel secondo elenco.
-    Nelle impostazioni del gruppo, consenti solo ai gestori di vedere i membri e di pubblicare.
-</p>
+<div class="input-group mb-2">
+    <select
+        id="anno-selector"
+        class="form-control"
+        aria-label="Anno dell’edizione"
+    >
+        <?php foreach ($editions as $e) {
+            assert($e instanceof Edition);
+        ?>
+            <option
+                value="<?= $e->Year ?>"
+                <?= $e->Year === $year ? 'selected' : '' ?>
+            >
+                <?= $e->Year ?>
+            </option>
+        <?php } ?>
+    </select>
+</div>
+<script>
+    (() => {
+        $('#anno-selector').one('change', function () {
+            window.location.replace(`?year=${Number(this.value)}`);
+        });
+    })();
+</script>
+
+<h1>Indirizzi email <?= $year ?></h1>
+<?php if (isset($participants)) { ?>
+    <p>
+        Per creare il gruppo Google, aggiungi lo staff come gestori e gli iscritti con i tutori come membri.
+        Nelle impostazioni del gruppo, consenti solo ai gestori di vedere i membri e di pubblicare.
+        Poi salva l’indirizzo del gruppo nella pagina delle
+        <a  href="<?= $P ?>/staff/edizione"
+            title="Imposta il gruppo Google dell’edizione"
+        >edizioni</a>.
+    </p>
+<?php } ?>
+<?php if ($contacts) { ?>
+    <p>
+        <a  href="#"
+            role="button"
+            class="btn btn-primary"
+            download="amichiamoci-staff-<?= $year ?>.vcf"
+            data-contacts="<?= htmlspecialchars(json_encode($contacts, JSON_THROW_ON_ERROR)) ?>"
+            title="Scarica nome, cognome, data di nascita, telefono ed email dello staff <?= $year ?>"
+        >
+            <i  class="bi bi-person-vcard me-2"
+                aria-hidden="true"
+            ></i>
+            Esporta i contatti dello staff
+        </a>
+    </p>
+<?php } ?>
 <?php foreach ($lists as $id => [$title, $help, $addresses]) { ?>
     <section class="card card-body mb-4">
         <h2 class="h4">

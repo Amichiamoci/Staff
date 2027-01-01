@@ -50,6 +50,27 @@ check(Edition::GroupAddresses($db, $year) === [
 ], 'Expected distinct valid addresses of participants and guardians, apart from the staff enrolled in the edition.');
 $page = request($db, '/staff/group_addresses', StatusCode::Ok, user: $admin);
 check(str_contains($page, 'guardian@example.invalid, inactive@example.invalid, minor@example.invalid'), 'The page must list the addresses ready to paste.');
+check(str_contains($page, 'admin@example.invalid, helper@example.invalid')
+    && str_contains($page, '<option') && str_contains($page, "download=\"amichiamoci-staff-$year.vcf\""),
+    'Administrators must get the staff list, the years and the contacts file.');
+$page = request($db, '/staff/group_addresses', StatusCode::Ok, user: $helper);
+check(str_contains($page, 'admin@example.invalid, helper@example.invalid') && str_contains($page, 'data-contacts='),
+    'All staff must get the staff list and the contacts file.');
+check(!str_contains($page, 'guardian@example.invalid') && !str_contains($page, 'minor@example.invalid')
+    && !str_contains($page, 'inactive@example.invalid') && !str_contains($page, 'Iscritti e tutori'),
+    'Only administrators may see the addresses of participants and guardians.');
+$contacts = Edition::StaffContacts($db, $year);
+check(array_column($contacts, 'email') === ['admin@example.invalid', 'helper@example.invalid']
+    && $contacts[0] === [
+        'name' => 'Fixture',
+        'surname' => 'Person',
+        'birthday' => '2000-01-01',
+        'email' => 'admin@example.invalid',
+        'phone' => null,
+    ], 'The contacts must hold the details of the staff enrolled in the edition.');
+$page = request($db, '/staff/group_addresses?year=' . ($year - 1), StatusCode::Ok, user: $admin);
+check(str_contains($page, 'former@example.invalid') && !str_contains($page, 'guardian@example.invalid')
+    && !str_contains($page, 'data-contacts='), 'Each year must show only its own addresses.');
 request($db, '/staff/group_addresses?year=' . ($year - 5), StatusCode::NotFound, user: $admin);
 
 // Edition form
