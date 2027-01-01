@@ -7,7 +7,8 @@ $(function () {
         $feedback.empty();
 
         try {
-            await navigator.clipboard.writeText($(this).text().trim());
+            const source = $(this).attr('data-copy-from');
+            await navigator.clipboard.writeText(source ? $(source).val() : $(this).text().trim());
             $feedback.text($(this).attr('data-copy-feedback'));
         } catch {
             $feedback.text('Copia non riuscita');

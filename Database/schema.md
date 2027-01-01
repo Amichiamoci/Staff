@@ -25,6 +25,7 @@ erDiagram
         text description
         varchar(32) registration_label
         boolean show_food_needs
+        datetime invited_at
     }
     event_registration {
         int event_id PK,FK
@@ -170,6 +171,7 @@ erDiagram
     edition {
         year(4) year PK
         varchar(256) motto
+        varchar(254) google_group
     }
     shirt_size {
         varchar(8) size PK

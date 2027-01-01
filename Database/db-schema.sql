@@ -265,8 +265,9 @@ CREATE TABLE `token` (
 
 DROP TABLE IF EXISTS `edition`;
 CREATE TABLE `edition` (
-  `year`  YEAR(4) NOT NULL PRIMARY KEY,
-  `motto` VARCHAR(256) DEFAULT NULL
+  `year`         YEAR(4) NOT NULL PRIMARY KEY,
+  `motto`        VARCHAR(256) DEFAULT NULL,
+  `google_group` VARCHAR(254) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 INSERT INTO `edition` (`year`)
@@ -287,6 +288,7 @@ CREATE TABLE `edition_event` (
   `description`        TEXT,
   `registration_label` VARCHAR(32) CHECK (`registration_label` IN ('Segnala partecipazione', 'Iscrivi la tua squadra')),
   `show_food_needs`    BOOLEAN NOT NULL DEFAULT TRUE,
+  `invited_at`         DATETIME DEFAULT NULL,
 
   PRIMARY KEY (`event_id`, `edition_year`),
   FOREIGN KEY (`event_id`)     REFERENCES `event` (`id`),
