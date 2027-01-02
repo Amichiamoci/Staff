@@ -271,9 +271,6 @@ Internal errors are recorded in `data/log/errors.log` and in the PHP log, which 
 ### General configuration
 
 Changes to the switches in **Configurazione generale** are saved one by one and automatically.
-The HTTP cron switch is off by default.
-When on, it allows `script/cron.php` to run over HTTP without authentication, if the web server exposes that path.
-The cron is also available from the CLI.
 
 ### 📧 Email
 

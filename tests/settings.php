@@ -17,17 +17,23 @@ check(!str_contains($html, $_ENV['OIDC_GOOGLE_CLIENT_SECRET']), 'Settings page e
 check(str_contains($html, 'Inviti di Google Calendar') && str_contains($html, 'Non configurate'),
     'Administrators must see that the calendar credentials are missing.');
 check(!str_contains(request($db, '/', StatusCode::Ok, user: $admin), 'fixture-client-id'), 'Provider settings appeared on home page.');
+// Databases created by earlier releases still hold the retired HTTP cron switch.
+$db->query("INSERT INTO `settings` (`name`, `enabled`) VALUES ('cron_enable_http', TRUE)");
+$html = request($db, '/settings', StatusCode::Ok, user: $admin);
+check(!str_contains($html, 'cron_enable_http'), 'The retired HTTP cron switch must not be shown.');
 $before = Settings::Read($db);
-check(!$before['cron_enable_http'], 'HTTP cron should default to disabled.');
+check(!$before['email_tracking_enabled'], 'Email tracking should default to disabled.');
 $form = [
-    'name' => 'cron_enable_http',
+    'name' => 'email_tracking_enabled',
     'enabled' => '1',
 ];
 request($db, '/settings', StatusCode::BadRequest, $form, $admin);
 $form['csrf_token'] = $_SESSION['account_csrf_token'];
 request($db, '/settings', StatusCode::Ok, $form, $admin);
-$before['cron_enable_http'] = true;
+$before['email_tracking_enabled'] = true;
 check(Settings::Read($db) === $before, 'Saving one setting changed other values.');
+$form['name'] = 'cron_enable_http';
+request($db, '/settings', StatusCode::BadRequest, $form, $admin);
 
 $path = '/duplicate_emails';
 check(str_contains($html, $path), 'Admin settings must link to shared email management.');
