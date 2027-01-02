@@ -67,7 +67,6 @@ final class MatchInvitations
             $fingerprint = hash('sha256', json_encode([
                 $match['home'],
                 $match['away'],
-                $match['tournament_name'],
                 $match['icon'],
                 $match['starts_at'],
                 $match['minutes'],

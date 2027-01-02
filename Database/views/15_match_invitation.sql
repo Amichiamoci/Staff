@@ -3,7 +3,6 @@ SELECT
     m.`id`,
     m.`home`,
     m.`away`,
-    m.`tournament_name`,
     m.`sport_area`,
     m.`field_latitude`,
     m.`field_longitude`,
