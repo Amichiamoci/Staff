@@ -11,82 +11,83 @@
 
 <div align="center">
 
-[![Non commercial license](https://img.shields.io/badge/License-non_commercial-azure)](#-licenza)
+[![Non commercial license](https://img.shields.io/badge/License-non_commercial-azure)](#-license)
 [![Latest version](https://img.shields.io/github/release/Amichiamoci/Staff.svg?style=flat-square)](https://github.com/Amichiamoci/Staff/releases)
 [![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-777BB4?logo=php&logoColor=white)](composer.json)
-[![MariaDB 12+](https://img.shields.io/badge/MariaDB-12%2B-003545?logo=mariadb&logoColor=white)](#preparazione-comune-per-apache-e-nginx)
-[![MySQL 8+](https://img.shields.io/badge/MySQL-8%2B-4479A1?logo=mysql&logoColor=white)](#preparazione-comune-per-apache-e-nginx)
+[![MariaDB 12+](https://img.shields.io/badge/MariaDB-12%2B-003545?logo=mariadb&logoColor=white)](#common-setup-for-apache-and-nginx)
+[![MySQL 8+](https://img.shields.io/badge/MySQL-8%2B-4479A1?logo=mysql&logoColor=white)](#common-setup-for-apache-and-nginx)
 
-[![Website](https://img.shields.io/website?url=https%3A%2F%2Fwww.amichiamoci.it%2Fadmin)](https://www.amichiamoci.it "Vai al sito della Manifestazione")
+[![Website](https://img.shields.io/website?url=https%3A%2F%2Fwww.amichiamoci.it%2Fadmin)](https://www.amichiamoci.it "Visit the event website")
 [![Docker release](https://github.com/Amichiamoci/Staff/actions/workflows/docker.yml/badge.svg)](https://github.com/Amichiamoci/Staff/actions/workflows/docker.yml)
 [![Deploy FTP](https://github.com/Amichiamoci/Staff/actions/workflows/ftp-deploy.yml/badge.svg)](https://github.com/Amichiamoci/Staff/actions/workflows/ftp-deploy.yml)
 
 </div>
 
-Questo repository contiene il codice sorgente del **Portale Staff**, il pannello di controllo di [Amichiamoci](https://www.amichiamoci.it), manifestazione diocesana che si svolge ogni anno a Livorno.
+This repository holds the source code of the **Staff Portal**, the control panel of [Amichiamoci](https://www.amichiamoci.it), a diocesan event held every year in Livorno, Italy.
+The portal's interface is in Italian, so this document quotes its labels as they appear on screen.
 
-## ✨ Funzionalità
+## ✨ Features
 
-- Gestione delle edizioni, delle parrocchie, delle anagrafiche e delle iscrizioni, con documenti di identità, certificati medici e dati per il tesseramento CSI.
-- Organizzazione dello staff con account, ruoli di commissione e referenti parrocchiali.
-- Gestione di squadre, tornei, calendari, campi, risultati e classifiche.
-- Invio di email con l’editor Quill integrato, consultazione delle ultime 500 email e storico completo per destinatario.
-- Archivio file locale o su Google Drive con cifratura della sorgente e download soggetti ai permessi del portale.
-- Inviti di Google Calendar agli eventi, inviati al gruppo Google dell’edizione, e alle partite, inviati ai giocatori.
-- API opzionale per le integrazioni e attività periodiche eseguite via cron.
+- Management of editions, parishes, personal records and registrations, with identity documents, medical certificates and the data for CSI membership.
+- Staff organization with accounts, committee roles and parish contacts.
+- Management of teams, tournaments, schedules, fields, results and standings.
+- Email sending with the built-in Quill editor, a view of the latest 500 emails and the full history for each recipient.
+- File storage on the local disk or on Google Drive, with source encryption and downloads subject to the portal's permissions.
+- Google Calendar invitations to events, sent to the edition's Google Group, and to matches, sent to the players.
+- Optional API for integrations and periodic tasks run by cron.
 
-![Dashboard iniziale](./.github/screenshots/00.png)
+![Home dashboard](./.github/screenshots/00.png)
 
 <details>
-<summary>Altri screenshots</summary>
+<summary>More screenshots</summary>
 
-<img src="./.github/screenshots/01.png" alt="Anagrafiche" title="Lista delle anagrafiche"   width="48%" style="width: 48%">
-<img src="./.github/screenshots/02.png" alt="Partite"     title="Lista delle partite"       width="48%" style="width: 48%">
-<img src="./.github/screenshots/03.png" alt="Segnapunti"  title="Esempio di segnapunti"     width="48%" style="width: 48%">
-<img src="./.github/screenshots/04.png" alt="Statistiche" title="Altre statistiche fornite" width="48%" style="width: 48%">
+<img src="./.github/screenshots/01.png" alt="Participants" title="Participants list"      width="48%" style="width: 48%">
+<img src="./.github/screenshots/02.png" alt="Matches"      title="Match list"             width="48%" style="width: 48%">
+<img src="./.github/screenshots/03.png" alt="Scoreboard"   title="Scoreboard example"     width="48%" style="width: 48%">
+<img src="./.github/screenshots/04.png" alt="Statistics"   title="More of the statistics" width="48%" style="width: 48%">
 
 </details>
 
-## 🏗️ Architettura
+## 🏗️ Architecture
 
 ```mermaid
 flowchart LR
-    accTitle: Architettura del Portale Staff
-    accDescr: Apache o Nginx serve i file statici e inoltra le richieste al Portale Staff. Cron avvia le attività periodiche dello stesso portale, che usa il database, gli archivi e il server SMTP.
+    accTitle: Architecture of the Staff Portal
+    accDescr: Apache or Nginx serves the static files and forwards requests to the Staff Portal. Cron starts the periodic tasks of the same portal, which uses the database, the file storage and the SMTP server.
 
     browser["🌐 Browser"]
     webserver["🖥️ Apache/Nginx"]
-    app["`🐘 **Portale Staff**`"]
+    app["`🐘 **Staff Portal**`"]
     public["📂 Public/"]
     db[("🐬 MySQL/MariaDB")]
-    local["📁 Archivio locale<br />(staff:///)"]
+    local["📁 Local storage<br />(staff:///)"]
     drive["☁️ Google Drive<br />(drive:///)"]
-    smtp["✉️ Server SMTP"]
+    smtp["✉️ SMTP server"]
 
     browser --> webserver
-    webserver -->|File statici| public
-    webserver -->|Richieste dinamiche| app
-    cron["⏱️ Cron"] -->|Attività periodiche| app
+    webserver -->|Static files| public
+    webserver -->|Dynamic requests| app
+    cron["⏱️ Cron"] -->|Periodic tasks| app
 
-    app -->|Dati del portale| db
-    app -->|Documenti| local
-    app -.->|🔐 Cifratura| drive
-    app -->|Invio email| smtp
+    app -->|Portal data| db
+    app -->|Documents| local
+    app -.->|🔐 Encryption| drive
+    app -->|Email sending| smtp
 ```
 
-## ⚙️ Installazione
+## ⚙️ Installation
 
 <h3>
     <img src="./.github/icons/docker.svg" alt="Docker" title="Docker" height="20" style="display: inline" />
     Docker
 </h3>
 
-Prepara un database vuoto su MariaDB 12 o successivo oppure MySQL 8 o successivo, in codifica `utf8mb4`, e un utente con permessi per creare tabelle, viste e routine.
-Se il server del database è in un altro container, collega i due container alla stessa rete Docker e usa il nome del servizio come `MYSQL_HOST`.
+Prepare an empty `utf8mb4` database on MariaDB 12 or later or MySQL 8 or later, and a user allowed to create tables, views and routines.
+If the database server runs in another container, connect both containers to the same Docker network and use the service name as `MYSQL_HOST`.
 
-Configura un file `.env` con le variabili descritte di seguito e limita l’accesso al file con `chmod 600 .env`.
-Se il database non contiene utenti, l’inizializzazione crea un amministratore dimostrativo.
-Al primo accesso, cambia la password iniziale.
+Set up a `.env` file with the variables described below and restrict access to it with `chmod 600 .env`.
+If the database has no users, the initialization creates a demo administrator.
+Change the initial password at the first login.
 
 ```text
 Email: carlo.acutis@demo.amichiamoci.it
@@ -100,42 +101,44 @@ docker run -d --name amichiamoci-staff --network amichiamoci \
   --volume amichiamoci-data:/amichiamoci/data amichiamoci/staff:latest
 ```
 
-Il container esegue il webserver NGINX e PHP-FPM come utente non privilegiato `amichiamoci` (UID e GID 82).
-L'applicazione non esegue mai script nel volume `/amichiamoci/data`, pertanto si suggerisce di montarlo con le opzioni `noexec,nosuid,nodev`.
+The container runs the NGINX web server and PHP-FPM as the unprivileged user `amichiamoci` (UID and GID 82).
+The application never runs scripts from the `/amichiamoci/data` volume, so we suggest mounting it with the `noexec,nosuid,nodev` options.
 
-Tramite [Supercronic](https://github.com/aptible/supercronic) uno script cron viene eseguito ogni 30 minuti. I log dell’esecuzione si trovano a `/amichiamoci/data/log/schedule.log`. Di default utilizza l’orario fornito da `/etc/localtime`, ma è possibile fare l’override impostando la variabile d’ambiente `TZ` (es. `TZ=Europe/Rome`).
+A cron script runs every 30 minutes through [Supercronic](https://github.com/aptible/supercronic).
+Its logs are in `/amichiamoci/data/log/schedule.log`.
+It uses the time from `/etc/localtime` by default, which you can override with the `TZ` environment variable (e.g. `TZ=Europe/Rome`).
 
-In produzione, usa un reverse proxy HTTPS che conservi l’host pubblico e imposta `SESSION_COOKIE_SECURE=1`.
-Prima di aggiornare un’installazione esistente, salva un backup del database e del volume dati.
+In production, use an HTTPS reverse proxy that preserves the public host and set `SESSION_COOKIE_SECURE=1`.
+Before updating an existing installation, back up the database and the data volume.
 
-### Preparazione comune per Apache e NGINX
+### Common setup for Apache and NGINX
 
-Installa PHP-FPM 8.4 o successivo con `mysqli`, `gd`, `mbstring`, `fileinfo` e `sodium`, Composer 2 e il client `mariadb`.
-Installa le dipendenze con `composer install --no-interaction --prefer-dist --optimize-autoloader` e verifica l’ambiente con `composer check-platform-reqs`.
+Install PHP-FPM 8.4 or later with `mysqli`, `gd`, `mbstring`, `fileinfo` and `sodium`, Composer 2 and the `mariadb` client.
+Install the dependencies with `composer install --no-interaction --prefer-dist --optimize-autoloader` and check the environment with `composer check-platform-reqs`.
 
-Esegui `php script/pwa-setup.php` a ogni rilascio per generare il service worker e la pagina offline.
+Run `php script/pwa-setup.php` at every release to generate the service worker and the offline page.
 
-Prepara un database vuoto su MariaDB 12 o successivo oppure MySQL 8 o successivo, in codifica `utf8mb4`, e configura il file `.env`, includendo le credenziali del primo amministratore.
-Crea le directory `data/documenti`, `data/certificati`, `data/tmp/cron` e `data/log` e rendile scrivibili dall’utente PHP.
-Esegui `php script/build-database.php` e pianifica `php /srv/amichiamoci/script/cron.php` ogni 30 minuti nel cron di sistema con l’utente PHP.
+Prepare an empty `utf8mb4` database on MariaDB 12 or later or MySQL 8 or later, and set up the `.env` file, including the credentials of the first administrator.
+Create the `data/documenti`, `data/certificati`, `data/tmp/cron` and `data/log` directories and make them writable by the PHP user.
+Run `php script/build-database.php` and schedule `php /srv/amichiamoci/script/cron.php` every 30 minutes in the system cron as the PHP user.
 
-Gli esempi usano un host locale sulla porta 8080 e presuppongono che il progetto sia in `/srv/amichiamoci`.
-Sostituisci il percorso del socket con quello del tuo pool PHP-FPM.
-Per un’installazione pubblica configura HTTPS sul server o sul reverse proxy e imposta `DOMAIN` e `SESSION_COOKIE_SECURE=1`.
+The examples use a local host on port 8080 and assume that the project is in `/srv/amichiamoci`.
+Replace the socket path with the one of your PHP-FPM pool.
+For a public installation, set up HTTPS on the server or on the reverse proxy and set `DOMAIN` and `SESSION_COOKIE_SECURE=1`.
 
 <h3>
     <img src="./.github/icons/apache.svg" alt="Apache" title="Apache" height="20" style="display: inline" />
     Apache
 </h3>
 
-Installa Apache HTTP Server e abilita i moduli rewrite, headers, proxy e proxy_fcgi.
+Install Apache HTTP Server and enable the rewrite, headers, proxy and proxy_fcgi modules.
 
-Copia `docker/apache.htaccess` come `.htaccess` nella radice del progetto e abilita il virtual host.
-Verifica la configurazione con `apachectl configtest`, quindi ricarica Apache.
-Consulta la [documentazione Apache per PHP-FPM](https://httpd.apache.org/docs/2.4/mod/mod_proxy_fcgi.html).
+Copy `docker/apache.htaccess` to `.htaccess` in the project root and enable the virtual host.
+Check the configuration with `apachectl configtest`, then reload Apache.
+See the [Apache documentation for PHP-FPM](https://httpd.apache.org/docs/2.4/mod/mod_proxy_fcgi.html).
 
 <details>
-    <summary>Esempio configurazione Apache</summary>
+    <summary>Example Apache configuration</summary>
 
 ```apache
 Listen 127.0.0.1:8080
@@ -165,14 +168,14 @@ Listen 127.0.0.1:8080
     NGINX
 </h3>
 
-Installa NGINX e avvia il servizio PHP-FPM.
+Install NGINX and start the PHP-FPM service.
 
-Aggiungi un file per il portale nella configurazione HTTP di NGINX, ad esempio `/etc/nginx/conf.d/amichiamoci.conf`.
-Verifica la configurazione con `nginx -t`, quindi ricarica NGINX.
-Consulta la [documentazione NGINX per FastCGI](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html).
+Add a file for the portal to the NGINX HTTP configuration, for example `/etc/nginx/conf.d/amichiamoci.conf`.
+Check the configuration with `nginx -t`, then reload NGINX.
+See the [NGINX documentation for FastCGI](https://nginx.org/en/docs/http/ngx_http_fastcgi_module.html).
 
 <details>
-    <summary>Esempio configurazione NGINX</summary>
+    <summary>Example NGINX configuration</summary>
 
 ```nginx
 log_format amichiamoci '$remote_addr [$time_local] "$request_method $uri" $status';
@@ -209,187 +212,186 @@ server {
 
 </details>
 
-## Dati di test
+## Test data
 
-Genera e importa i dati sintetici su un server MariaDB di test.
+Generate the synthetic data and import it into a MariaDB test server.
 
 ```sh
 php script/mock-database.php > /tmp/portale-mock.sql
-mariadb --host=127.0.0.1 --user=utente_test --password < /tmp/portale-mock.sql
+mariadb --host=127.0.0.1 --user=test_user --password < /tmp/portale-mock.sql
 ```
 
-Lo script genera un nuovo database `amichiamoci` e stampa nel terminale il nome del database e le credenziali di prova.
-Per scegliere un altro nome, imposta `MYSQL_DATABASE` (o `MYSQL_DATABASE_FILE`) oppure passalo come argomento allo script e usa lo stesso valore nel portale di test.
+The script generates a new `amichiamoci` database and prints the database name and the test credentials in the terminal.
+To choose another name, set `MYSQL_DATABASE` (or `MYSQL_DATABASE_FILE`) or pass it to the script as an argument, and use the same value in the test portal.
 
-## 🔐 Variabili d’ambiente
+## 🔐 Environment variables
 
-Il portale legge le variabili dall’ambiente del processo e dal file `.env` nella radice del progetto.
-I valori già presenti nell’ambiente hanno precedenza.
-Per ogni variabile del portale puoi usare anche il suffisso `_FILE` per indicare un file che contiene il valore, come `MYSQL_PASSWORD_FILE=/run/secrets/mysql_password`.
-La variabile diretta, se impostata, ha precedenza sulla variante `_FILE`.
-Conserva credenziali e chiavi in un gestore di segreti o in un file protetto.
+The portal reads the variables from the process environment and from the `.env` file in the project root.
+Values already in the environment take precedence.
+For every portal variable you can also use the `_FILE` suffix to name a file that holds the value, such as `MYSQL_PASSWORD_FILE=/run/secrets/mysql_password`.
+The direct variable, when set, takes precedence over its `_FILE` variant.
+Keep credentials and keys in a secret manager or in a protected file.
 
 ### 🗄️ Database
 
-| Variabile | Uso |
+| Variable | Use |
 | --- | --- |
-| `MYSQL_HOST` | Host o nome del servizio MariaDB, predefinito `localhost`. |
-| `MYSQL_PORT` | Porta MariaDB, predefinita `3306`. |
-| `MYSQL_USER` | Utente MariaDB, predefinito `amichiamoci`. |
-| `MYSQL_PASSWORD` | Password dell’utente MariaDB. |
-| `MYSQL_DATABASE` | Nome del database del portale. |
+| `MYSQL_HOST` | Host or service name of MariaDB, `localhost` by default. |
+| `MYSQL_PORT` | MariaDB port, `3306` by default. |
+| `MYSQL_USER` | MariaDB user, `amichiamoci` by default. |
+| `MYSQL_PASSWORD` | Password of the MariaDB user. |
+| `MYSQL_DATABASE` | Name of the portal's database. |
 
-### 🩺 Sito, accesso e diagnostica
+### 🩺 Site, login and diagnostics
 
-| Variabile | Uso |
+| Variable | Use |
 | --- | --- |
-| `SITE_NAME` | Nome visualizzato nel portale e nelle email, predefinito `Amichiamoci`. |
-| `ANDROID_PACKAGE` | Identificatore del pacchetto Android pubblicato su Google Play. |
-| `PLAY_URL` | URL della scheda Google Play, incluso nel manifest quando è configurato anche `ANDROID_PACKAGE`. |
-| `MAIN_SITE_URL` | Indirizzo del sito pubblico, predefinito `https://www.amichiamoci.it`. |
-| `DOMAIN` | Host pubblico del portale, usato nei link di recupero e di tracciamento, con ripiego sull’host della richiesta o su `localhost` da CLI. |
-| `SESSION_COOKIE_SECURE` | Imposta `1` per contrassegnare i cookie di sessione come sicuri anche quando HTTPS termina sul reverse proxy. |
-| `OIDC_USE_HTTP` | Imposta `true` per usare callback HTTP in sviluppo locale (predefinito: HTTPS). |
-| `OIDC_GOOGLE_CLIENT_ID` / `OIDC_GOOGLE_CLIENT_SECRET` | Credenziali OAuth del client web Google. |
-| `OIDC_FACEBOOK_CLIENT_ID` / `OIDC_FACEBOOK_CLIENT_SECRET` | ID e segreto dell’app Facebook Login. |
-| `OIDC_GITHUB_CLIENT_ID` / `OIDC_GITHUB_CLIENT_SECRET` | ID e segreto della OAuth App GitHub. |
-| `RECAPTCHA_PUBLIC_KEY` | Chiave pubblica reCAPTCHA che abilita la verifica nei moduli di accesso e recupero password. |
-| `RECAPTCHA_SECRET_KEY` | Chiave privata per la verifica server di reCAPTCHA quando è abilitato. |
-| `LOG_ROTATING_MAX_FILES` | Numero di file giornalieri da conservare per il log delle richieste, predefinito `14`. |
+| `SITE_NAME` | Name shown in the portal and in emails, `Amichiamoci` by default. |
+| `ANDROID_PACKAGE` | Identifier of the Android package published on Google Play. |
+| `PLAY_URL` | URL of the Google Play listing, included in the manifest when `ANDROID_PACKAGE` is also set. |
+| `MAIN_SITE_URL` | Address of the public site, `https://www.amichiamoci.it` by default. |
+| `DOMAIN` | Public host of the portal, used in recovery and tracking links, falling back to the request host, or to `localhost` from the CLI. |
+| `SESSION_COOKIE_SECURE` | Set to `1` to mark session cookies as secure even when HTTPS ends at the reverse proxy. |
+| `OIDC_USE_HTTP` | Set to `true` to use HTTP callbacks in local development (default: HTTPS). |
+| `OIDC_GOOGLE_CLIENT_ID` / `OIDC_GOOGLE_CLIENT_SECRET` | OAuth credentials of the Google web client. |
+| `OIDC_FACEBOOK_CLIENT_ID` / `OIDC_FACEBOOK_CLIENT_SECRET` | ID and secret of the Facebook Login app. |
+| `OIDC_GITHUB_CLIENT_ID` / `OIDC_GITHUB_CLIENT_SECRET` | ID and secret of the GitHub OAuth App. |
+| `RECAPTCHA_PUBLIC_KEY` | Public reCAPTCHA key, which enables the check in the login and password recovery forms. |
+| `RECAPTCHA_SECRET_KEY` | Private key for the server-side reCAPTCHA check when it is enabled. |
+| `LOG_ROTATING_MAX_FILES` | Number of daily files to keep for the request log, `14` by default. |
 
-Ogni provider compare nella pagina di accesso quando sono presenti entrambe le credenziali.
-Registra un callback con lo stesso protocollo configurato nel portale per ciascuna app con il dominio pubblico configurato in `DOMAIN`, l’eventuale percorso di installazione e il suffisso `/login/callback/google`, `/login/callback/facebook` o `/login/callback/github`.
-Il portale accetta indirizzi Gmail o Google Workspace verificati, indirizzi restituiti con il permesso Facebook `email` e indirizzi primari verificati da GitHub.
-L’indirizzo deve corrispondere a un account attivo già presente nel portale.
-Gli amministratori possono consultare i provider abilitati e i rispettivi client ID nel pannello Configurazione generale.
+Each provider appears on the login page when both of its credentials are set.
+For each app, register a callback with the same protocol configured in the portal, the public domain set in `DOMAIN`, the installation path if there is one, and the suffix `/login/callback/google`, `/login/callback/facebook` or `/login/callback/github`.
+The portal accepts verified Gmail or Google Workspace addresses, addresses returned with Facebook's `email` permission and primary addresses verified by GitHub.
+The address must match an active account that already exists in the portal.
+Administrators can see the enabled providers and their client IDs in the **Configurazione generale** panel.
 
-Gli errori interni sono registrati in `data/log/errors.log` e nel log PHP, che in Docker è visibile anche nell’output del container.
+Internal errors are recorded in `data/log/errors.log` and in the PHP log, which in Docker also appears in the container output.
 
-### Configurazione generale
+### General configuration
 
-Le modifiche agli interruttori in **Configurazione generale** vengono salvate singolarmente e automaticamente.
-Lo switch cron HTTP è disattivato per impostazione predefinita.
-Quando attivo, consente l’esecuzione di `script/cron.php` via HTTP senza autenticazione, se il server web espone quel percorso.
-Il cron è disponibile anche da CLI.
+Changes to the switches in **Configurazione generale** are saved one by one and automatically.
+The HTTP cron switch is off by default.
+When on, it allows `script/cron.php` to run over HTTP without authentication, if the web server exposes that path.
+The cron is also available from the CLI.
 
-### 📧 Posta elettronica
+### 📧 Email
 
-Gli amministratori possono attivare o disattivare il rilevamento delle aperture per le nuove email in **Configurazione generale**.
-Il rilevamento è attivo per impostazione predefinita e i link di tracciamento senza firma già inviati continuano a funzionare.
+Administrators can turn open tracking for new emails on or off in **Configurazione generale**.
+Tracking is on by default, and unsigned tracking links that were already sent keep working.
 
-| Variabile | Uso |
+| Variable | Use |
 | --- | --- |
-| `MAIL_OUTPUT_ADDRESS` | Indirizzo mittente impostato nelle email, necessario per l’invio. |
-| `SMTP_HOST` | Nome del server SMTP, con ripiego su `localhost`. |
-| `SMTP_PORT` | Porta del server configurato con `SMTP_HOST`, predefinita `25`, con TLS implicito sulla porta `465`. |
-| `SMTP_USER` | Nome utente per autenticarsi sul server `SMTP_HOST`, con STARTTLS sulle porte diverse da `465`. |
-| `SMTP_PASSWORD` | Password per l’autenticazione SMTP. |
-| `CRON_CAPTURE_OUTGOING_ADDRESS` | Indirizzo di prova che sostituisce il destinatario delle email di compleanno e degli inviti a eventi e partite inviati dal cron. |
+| `MAIL_OUTPUT_ADDRESS` | Sender address of the emails, required for sending. |
+| `SMTP_HOST` | Name of the SMTP server, falling back to `localhost`. |
+| `SMTP_PORT` | Port of the server set in `SMTP_HOST`, `25` by default, with implicit TLS on port `465`. |
+| `SMTP_USER` | User name for authentication on the `SMTP_HOST` server, with STARTTLS on ports other than `465`. |
+| `SMTP_PASSWORD` | Password for SMTP authentication. |
+| `CRON_CAPTURE_OUTGOING_ADDRESS` | Test address that replaces the recipient of the birthday emails and of the event and match invitations sent by the cron. |
 
-### 📅 Inviti agli eventi
+### 📅 Event invitations
 
-Il cron crea una voce nel calendario principale di un account Google e invita il gruppo Google dell’edizione a ogni evento che inizia entro due giorni.
-Ogni evento viene invitato una sola volta, con una durata indicativa di due ore.
-Google mostra sempre i pulsanti di risposta, quindi gli eventi con iscrizione rimandano nella descrizione al modulo dell’app.
-Le modifiche e le rimozioni successive all’invito vanno riportate a mano in Google Calendar.
+The cron creates an entry in the primary calendar of a Google account and invites the edition's Google Group to every event that starts within two days.
+Each event is invited only once, with an indicative duration of two hours.
+Google always shows the reply buttons, so the description of events with registration links to the form in the app.
+Changes and removals made after the invitation must be copied to Google Calendar by hand.
 
-| Variabile | Uso |
+| Variable | Use |
 | --- | --- |
-| `APP_URL` | Indirizzo dell’app pubblica per i link di iscrizione, predefinito `https://app.amichiamoci.it`. |
-| `GOOGLE_CALENDAR_CLIENT_ID` | ID del client OAuth, che può essere lo stesso di Google Drive. |
-| `GOOGLE_CALENDAR_CLIENT_SECRET` | Segreto del client OAuth. |
-| `GOOGLE_CALENDAR_REFRESH_TOKEN` | Token OAuth con accesso offline e permesso `https://www.googleapis.com/auth/calendar.events`. |
+| `APP_URL` | Address of the public app for registration links, `https://app.amichiamoci.it` by default. |
+| `GOOGLE_CALENDAR_CLIENT_ID` | OAuth client ID, which can be the same as the one for Google Drive. |
+| `GOOGLE_CALENDAR_CLIENT_SECRET` | OAuth client secret. |
+| `GOOGLE_CALENDAR_REFRESH_TOKEN` | OAuth token with offline access and the `https://www.googleapis.com/auth/calendar.events` permission. |
 
-1. Nel progetto Google Cloud abilita Google Calendar API.
-2. Autorizza l’account Google che possiede il gruppo e salva il token.
-   Se la schermata di consenso OAuth è in stato «Testing», il token scade dopo sette giorni.
-3. Dal menu **Liste** apri **Indirizzi email**, crea il gruppo e incolla gli elenchi.
-   Consenti solo ai gestori di vedere i membri e di pubblicare.
-4. Salva l’indirizzo del gruppo nell’edizione.
-   Gli inviti partono alla successiva esecuzione del cron e si interrompono svuotando il campo.
+1. Enable the Google Calendar API in the Google Cloud project.
+2. Authorize the Google account that owns the group and save the token.
+   If the OAuth consent screen is in the "Testing" state, the token expires after seven days.
+3. From the **Liste** menu open **Indirizzi email**, create the group and paste the lists.
+   Allow only managers to see the members and to post.
+4. Save the group's address in the edition.
+   Invitations start at the next cron run and stop when the field is emptied.
 
-### ⚽ Inviti alle partite
+### ⚽ Match invitations
 
-Il cron invita i giocatori delle due squadre a ogni partita con data e ora che inizia entro due giorni.
-Gli invitati non vedono gli altri indirizzi e chi non ha un’email valida non riceve l’invito.
-A ogni esecuzione, il cron aggiorna le voci quando cambiano data, ora, campo o giocatori.
-Le voci delle partite eliminate, senza più data o ora, oppure assegnate a tavolino prima dell’inizio vengono annullate.
-Ogni esecuzione crea al massimo nove nuove voci, per distribuire gli inviti nella giornata.
-Se Google rifiuta una richiesta per i suoi limiti, il cron si ferma e riprende dall’esecuzione successiva.
+The cron invites the players of both teams to every match with a date and time that starts within two days.
+Guests do not see the other addresses, and anyone without a valid email does not receive the invitation.
+At every run, the cron updates the entries when the date, time, field or players change.
+Entries are cancelled for matches that are deleted, lose their date or time, or are forfeited before they start.
+Each run creates at most nine new entries, to spread the invitations over the day.
+If Google rejects a request because of its limits, the cron stops and resumes at the next run.
 
-Gli inviti usano le stesse variabili `GOOGLE_CALENDAR_*` degli eventi, ma non il gruppo Google.
-Un amministratore li attiva da **Configurazione generale**, dove sono disattivati per impostazione predefinita.
-Con `CRON_CAPTURE_OUTGOING_ADDRESS` ogni invito raggiunge solo l’indirizzo di prova e le voci già inviate ai giocatori restano invariate.
+Invitations use the same `GOOGLE_CALENDAR_*` variables as events, but not the Google Group.
+An administrator turns them on in **Configurazione generale**, where they are off by default.
+With `CRON_CAPTURE_OUTGOING_ADDRESS`, every invitation reaches only the test address and the entries already sent to players stay unchanged.
 
-### Migrazione da v2 a v3
+### Migration from v2 to v3
 
-Per aggiornare un’installazione con dati esistenti, segui la [guida alla migrazione](MIGRATION.md).
+To upgrade an installation with existing data, follow the [migration guide](MIGRATION.md).
 
-### 📁 Archivio e Google Drive
+### 📁 Storage and Google Drive
 
-| Variabile | Uso |
+| Variable | Use |
 | --- | --- |
-| `FILE_MAX_SIZE` | Limite applicativo in byte per ogni file caricato, predefinito `10485760` (10 MiB). |
-| `VFS_DRIVE_FOLDER` | Nome della cartella di Google Drive. |
-| `VFS_DRIVE_CLIENT_ID` | ID del client OAuth per Google Drive API. |
-| `VFS_DRIVE_CLIENT_SECRET` | Segreto del client OAuth. |
-| `VFS_DRIVE_REFRESH_TOKEN` | Token OAuth con accesso offline in lettura e scrittura alla cartella. |
-| `VFS_DRIVE_BASE_KEY` | Chiave di cifratura dell’intera sorgente Drive, codificata in base64 a partire da 32 byte casuali. |
+| `FILE_MAX_SIZE` | Application limit in bytes for each uploaded file, `10485760` (10 MiB) by default. |
+| `VFS_DRIVE_FOLDER` | Name of the Google Drive folder. |
+| `VFS_DRIVE_CLIENT_ID` | OAuth client ID for the Google Drive API. |
+| `VFS_DRIVE_CLIENT_SECRET` | OAuth client secret. |
+| `VFS_DRIVE_REFRESH_TOKEN` | OAuth token with offline read and write access to the folder. |
+| `VFS_DRIVE_BASE_KEY` | Encryption key for the whole Drive source, base64-encoded from 32 random bytes. |
 
-Il portale monta sempre `staff:///` sulla directory `data/`.
-Quando tutte e cinque le variabili Drive sono impostate, i nuovi file vengono salvati nella sorgente cifrata `drive:///`.
-Genera la chiave una sola volta con `base64_encode(random_bytes(32))` e conservala per rileggere i file.
-Prima di aggiornare da una versione che cifrava i file per anagrafica, decifrali con la versione precedente e riscrivili con la chiave di sorgente mantenendo gli URI.
+The portal always mounts `staff:///` on the `data/` directory.
+When all five Drive variables are set, new files are saved in the encrypted `drive:///` source.
+Generate the key only once with `base64_encode(random_bytes(32))` and keep it, because it is needed to read the files again.
+Before updating from a version that encrypted files per person, decrypt them with the previous version and rewrite them with the source key, keeping their URIs.
 
-### ⚽ Esportazione CSI
+### ⚽ CSI export
 
-Il sistema contiene feature per esportare gli iscritti correnti in un excel supportato dal [Centro Sportivo Italiano](https://www.centrosportivoitaliano.it "Vai al loro sito"), nostro provider assicurativo.
+The system can export the current participants to an Excel file supported by [Centro Sportivo Italiano](https://www.centrosportivoitaliano.it "Visit their website"), our insurance provider.
 
-| Variabile | Uso |
+| Variable | Use |
 | --- | --- |
-| `LEGAL_ADDRESS` | Indirizzo legale esportato nel formato via, civico, comune, CAP e provincia, vuoto per impostazione predefinita. |
-| `CODICE_COMITATO_CSI` | Codice del comitato da inserire nell’esportazione CSI. |
-| `CODICE_SOCIETA_CSI` | Codice della società da inserire nell’esportazione CSI. |
+| `LEGAL_ADDRESS` | Legal address in the export, as street, number, municipality, postal code and province, empty by default. |
+| `CODICE_COMITATO_CSI` | Committee code to include in the CSI export. |
+| `CODICE_SOCIETA_CSI` | Club code to include in the CSI export. |
 
-### 🛠️ Build Docker
+### 🛠️ Docker build
 
-| Argomento | Uso |
+| Argument | Use |
 | --- | --- |
-| `PHP_VERSION` | Serie del runtime PHP nell’immagine, predefinita `8.5`. |
-| `DEBUG_APP` | Imposta `1` durante la build per includere Xdebug e le dipendenze di sviluppo. |
+| `PHP_VERSION` | PHP runtime series in the image, `8.5` by default. |
+| `DEBUG_APP` | Set to `1` during the build to include Xdebug and the development dependencies. |
 
-## 📦 Immagini Docker disponibili
+## 📦 Available Docker images
 
-L'applicazione è disponibile come `amichiamoci/staff` su Docker Hub e come `ghcr.io/amichiamoci/staff` su GitHub Container Registry.
+The application is available as `amichiamoci/staff` on Docker Hub and as `ghcr.io/amichiamoci/staff` on GitHub Container Registry.
 
 - [Docker Hub](https://hub.docker.com/r/amichiamoci/staff/tags)
 - [GitHub Container Registry](https://github.com/orgs/Amichiamoci/packages/container/package/staff)
 
-| Tag | Contenuto |
+| Tag | Content |
 | --- | --- |
-| `:latest` | Immagine della release più recente pubblicata. |
-| `:v1.2.3` | Immagine di una specifica release, identificata dal suo numero di versione. |
-| `:nighly` | Immagine di sviluppo con le modifiche più recenti, adatta alle prove. |
+| `:latest` | Image of the most recent published release. |
+| `:v1.2.3` | Image of a specific release, identified by its version number. |
+| `:nighly` | Development image with the latest changes, suitable for testing. |
 
-## 📱 Applicazione installabile (PWA)
+## 📱 Installable application (PWA)
 
-Il portale si può aprire dal browser o installare come applicazione autonoma su smartphone, tablet e desktop.
-L’accesso, i permessi e la scadenza della sessione seguono le stesse regole del sito.
-Dopo l’accesso, il portale propone l’installazione nella pagina iniziale sui browser compatibili.
-Se chiudi la proposta, puoi riaprirla dal piè di pagina con **Installa app**.
+The portal can be opened in the browser or installed as a standalone application on smartphones, tablets and desktops.
+Login, permissions and session expiry follow the same rules as the site.
+After login, the portal offers the installation on the home page in compatible browsers.
+If you dismiss the offer, you can reopen it from the footer with **Installa come app**.
 
-- **Android, Chrome e Samsung Internet.** Tocca **Installa app** e segui la richiesta del browser o le istruzioni per aggiungere il portale alla schermata Home.
-- **iPhone e iPad.** Apri il portale in Safari, tocca **Condividi**, scegli **Aggiungi alla schermata Home** e conferma.
-  Se disponibile, attiva **Apri come app web**.
-- **Chrome ed Edge su desktop.** Usa **Installa app** o il comando di installazione nella barra degli indirizzi.
-- **Safari su macOS.** Nelle versioni compatibili usa **File → Aggiungi al Dock**.
-  La disponibilità dipende dalla versione di Safari e del sistema.
+- **Android, Chrome and Samsung Internet.** Tap **Installa come app** and follow the browser's prompt or the instructions to add the portal to the home screen.
+- **iPhone and iPad.** Open the portal in Safari, tap **Share**, choose **Add to Home Screen** and confirm.
+  If available, turn on **Open as Web App**.
+- **Chrome and Edge on desktop.** Use **Installa come app** or the install command in the address bar.
+- **Safari on macOS.** In compatible versions, use **File → Add to Dock**.
+  Availability depends on the version of Safari and of the system.
 
-## 📜 Licenza
+## 📜 License
 
-Il codice originale del _Portale Staff Amichiamoci_ è distribuito con la [PolyForm Noncommercial License 1.0.0](LICENSE.md).
-La licenza consente di usare, modificare e ridistribuire il codice per finalità non commerciali secondo le condizioni indicate nel testo.
-I componenti di terze parti e i servizi esterni restano soggetti alle rispettive licenze e condizioni d’uso.
+The original code of the _Portale Staff Amichiamoci_ is distributed under the [PolyForm Noncommercial License 1.0.0](LICENSE.md).
+The license allows you to use, modify and redistribute the code for noncommercial purposes under the conditions set out in its text.
+Third-party components and external services remain subject to their own licenses and terms of use.
 
-Per la lista delle licenze di componenti e pacchetti di terze parti inclusi in questo progetto si veda la sezione `extra` del file `composer.json` o la pagina `/credits` del Portale stesso.
-
+For the list of licenses of the third-party components and packages included in this project, see the `extra` section of `composer.json` or the `/credits` page of the portal itself.

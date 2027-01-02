@@ -50,8 +50,12 @@
   Query those views from PHP and keep request-specific filters and parameters in PHP.
 - Configure collations in database and table definitions and at connection setup.
   Keep collation overrides out of queries, views, functions, and procedures.
-- Reserve `MIGRATION.md` for the migration from v2 to v3.
-  Document updates between v3 releases in the header of their script in `Database/migration`.
+- Reserve `MIGRATION.md`, `script/migrate-v2.php` and `Database/migration` for the migration from v2 to the current v3 schema.
+  When a v3 column or constraint changes, check that the copy from v2 still works.
+- When a change to the database affects existing v3 installations, also prepare an SQL script that updates their schema and data.
+  Give that script to the user as an attachment in chat, and never commit it or describe it in `MIGRATION.md`.
+  Make it self-contained, without `SOURCE`, so that it also runs in phpMyAdmin.
+  State the starting version in its header, and test it on a database created from that version.
 - Write SQL compatible with MariaDB 12+ and MySQL 8+.
 - Start each major clause on its own line, including `SELECT`, `FROM`, each `JOIN`, `WHERE`, `GROUP BY`, `HAVING`, `ORDER BY`, and `LIMIT`.
   Indent each `JOIN` one tab deeper than its corresponding `FROM`.
