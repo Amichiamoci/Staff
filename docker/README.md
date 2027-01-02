@@ -163,7 +163,7 @@ If both are set, the variable without the suffix wins, even when it is empty.
 | `SESSION_COOKIE_SECURE` | Set to `1` when visitors use HTTPS, even if it ends at the reverse proxy. | Off |
 | `SITE_NAME` | Name shown in the portal and in emails. | `Amichiamoci` |
 | `MAIN_SITE_URL` | Address of the public site. | `https://www.amichiamoci.it` |
-| `APP_URL` | Address of the participants' app, used in the registration links of event invitations and published by `/status` when set. | `https://app.amichiamoci.it` |
+| `APP_URL` | Address of the participants' app, used in the registration links of event invitations and published by `/status`. | `https://app.amichiamoci.it` |
 | `ANDROID_PACKAGE`, `PLAY_URL` | Android package and its Google Play address, added to the web manifest when both are set. | None |
 | `LOG_ROTATING_MAX_FILES` | Number of daily request logs to keep. | `14` |
 | `TZ` | Time zone of the scheduler, such as `Europe/Rome`. | UTC |

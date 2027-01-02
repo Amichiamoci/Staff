@@ -45,23 +45,23 @@ extends Controller
     /** Publishes the current edition's motto and status without login. */
     public function status(): StatusCode
     {
-        $edition = Edition::Current($this->DB);
+        $year = (int)date('Y');
+        $edition = Edition::FromYear($this->DB, $year);
         // Nobody can register before the edition exists, whatever the switch says.
         $open = $edition !== null && Settings::Read($this->DB)['participants_enabled'];
-        $edition ??= new Edition((int)date('Y'));
+        $edition ??= new Edition($year);
 
-        $data = [
-            'motto' => $edition->Motto,
-            'status' => $edition->StatusMessage($open, $edition->ParticipantCount($this->DB)),
-        ];
-        $appUrl = trim(Security::LoadEnvironmentOrFromFile(var: 'APP_URL', default: ''));
-        if ($appUrl !== '') {
-            $data['app_url'] = $appUrl;
-        }
+        // An APP_URL set to an empty string means that there is no app to advertise.
+        $appUrl = trim(Security::LoadEnvironmentOrFromFile(var: 'APP_URL', default: 'https://app.amichiamoci.it'));
 
         // The response holds only public data, so pages on other sites may read it.
         header('Access-Control-Allow-Origin: *');
-        return $this->Json($data);
+        return $this->Json([
+            'year' => $year,
+            'motto' => $edition->Motto,
+            'status' => $edition->StatusMessage($open, $edition->ParticipantCount($this->DB)),
+            'app_url' => $appUrl === '' ? null : $appUrl,
+        ]);
     }
 
     #[RequireLogin(requireAdmin: true)]

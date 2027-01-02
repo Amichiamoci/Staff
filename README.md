@@ -299,7 +299,7 @@ Changes and removals made after the invitation must be copied to Google Calendar
 
 | Variable | Use |
 | --- | --- |
-| `APP_URL` | Address of the public app for registration links, `https://app.amichiamoci.it` by default, also published by [`/status`](#-public-status) when set. |
+| `APP_URL` | Address of the public app for registration links, `https://app.amichiamoci.it` by default, also published by [`/status`](#-public-status). |
 | `GOOGLE_CALENDAR_CLIENT_ID` | OAuth client ID, which can be the same as the one for Google Drive. |
 | `GOOGLE_CALENDAR_CLIENT_SECRET` | OAuth client secret. |
 | `GOOGLE_CALENDAR_REFRESH_TOKEN` | OAuth token with offline access and the `https://www.googleapis.com/auth/calendar.events` permission. |
@@ -392,13 +392,15 @@ If you dismiss the offer, you can reopen it from the footer with **Installa come
 ## 📣 Public status
 
 `GET /status` returns a public JSON object about the current year's edition, without login.
-It contains the `motto`, an Italian `status` message based on the open registrations and the number of participants, and `app_url` when `APP_URL` is set.
+It contains the `year`, the `motto`, an Italian `status` message based on the open registrations and the number of participants, and the `app_url`.
+`motto` is `null` when it is missing, and `app_url` only when `APP_URL` is set to an empty string.
 
 ```json
 {
+  "year": 2027,
   "motto": "motto here",
   "status": "Le iscrizioni sono aperte!",
-  "app_url": "https://app.example.invalid"
+  "app_url": "https://app.amichiamoci.it"
 }
 ```
 
