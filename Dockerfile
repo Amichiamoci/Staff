@@ -96,7 +96,7 @@ RUN find Public -type f -exec chmod a-x {} +
 
 USER amichiamoci:amichiamoci
 RUN supercronic -test /etc/amichiamoci.crontab
-EXPOSE 80
-HEALTHCHECK --timeout=5s CMD pgrep -x supercronic >/dev/null && curl -fsS http://127.0.0.1/ping || exit 1
+EXPOSE 8080
+HEALTHCHECK --timeout=5s CMD pgrep -x supercronic >/dev/null && curl -fsS http://127.0.0.1:8080/ping || exit 1
 
 CMD [ "./entrypoint.sh" ]
