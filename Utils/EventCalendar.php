@@ -21,18 +21,33 @@ final class EventCalendar
     {
     }
 
+    /** Tells whether all GOOGLE_CALENDAR_* credentials are set, without checking them with Google. */
+    public static function IsConfigured(): bool
+    {
+        return self::Credentials() !== null;
+    }
+
+    /** @return ?list<string> The client ID, its secret and the refresh token, or null when any of them is missing. */
+    private static function Credentials(): ?array
+    {
+        $credentials = array_map(
+            static fn(string $name): ?string => Security::LoadEnvironmentOrFromFile(var: "GOOGLE_CALENDAR_$name"),
+            ['CLIENT_ID', 'CLIENT_SECRET', 'REFRESH_TOKEN'],
+        );
+        return count(array_filter($credentials)) === 3 ? $credentials : null;
+    }
+
     /**
      * Signs in with the GOOGLE_CALENDAR_* credentials, or returns null when any of them is missing.
      * Throws a RuntimeException when Google refuses them.
      */
     public static function FromEnvironment(): ?self
     {
-        $id = Security::LoadEnvironmentOrFromFile(var: 'GOOGLE_CALENDAR_CLIENT_ID');
-        $secret = Security::LoadEnvironmentOrFromFile(var: 'GOOGLE_CALENDAR_CLIENT_SECRET');
-        $refreshToken = Security::LoadEnvironmentOrFromFile(var: 'GOOGLE_CALENDAR_REFRESH_TOKEN');
-        if (empty($id) || empty($secret) || empty($refreshToken)) {
+        $credentials = self::Credentials();
+        if ($credentials === null) {
             return null;
         }
+        [$id, $secret, $refreshToken] = $credentials;
 
         $client = new GoogleClient();
         $client->setHttpClient(new HttpClient([

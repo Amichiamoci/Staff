@@ -1,5 +1,7 @@
 <?php
 
+use Amichiamoci\Models\InvitationSummary;
+
 assert(isset($P) && is_string($P));
 assert(isset($crons) && is_array($crons));
 assert(isset($csrf_token) && is_string($csrf_token));
@@ -7,6 +9,8 @@ assert(isset($participants_enabled) && is_bool($participants_enabled));
 assert(isset($teams_enabled) && is_bool($teams_enabled));
 assert(isset($tournaments_enabled) && is_bool($tournaments_enabled));
 assert(isset($capture_address) && is_string($capture_address));
+assert(isset($calendar_configured) && is_bool($calendar_configured));
+assert(isset($invitations) && $invitations instanceof InvitationSummary);
 assert(isset($recaptcha_enabled) && is_bool($recaptcha_enabled));
 assert(isset($api_enabled) && is_bool($api_enabled));
 assert(isset($email_tracking_enabled) && is_bool($email_tracking_enabled));
@@ -210,13 +214,16 @@ assert(isset($php_info) && is_string($php_info));
             <h2 class="card-header h5 bg-body-tertiary px-4 py-3">Stato del sistema</h2>
             <dl class="list-group list-group-flush mb-0">
                 <div class="list-group-item px-4 py-3">
-                    <dt>Indirizzo di prova per le email di compleanno</dt>
+                    <dt>Indirizzo di prova per email e inviti automatici</dt>
                     <dd class="mb-0 mt-1 text-break">
                         <?php if ($capture_address !== '') { ?>
                             <?= htmlspecialchars($capture_address) ?>
                         <?php } else { ?>
                             <span class="badge rounded-pill text-bg-secondary">Non configurato</span>
                         <?php } ?>
+                        <small class="d-block mt-1 text-body-secondary">
+                            Se configurato, riceve al posto dei destinatari le email di compleanno e gli inviti a eventi e partite.
+                        </small>
                     </dd>
                 </div>
                 <div class="list-group-item px-4 py-3 d-flex align-items-center justify-content-between gap-2">
@@ -272,6 +279,58 @@ assert(isset($php_info) && is_string($php_info));
                     <?php } ?>
                 </dl>
             <?php } ?>
+        </section>
+    </div>
+
+    <div class="col-12">
+        <section class="card shadow-sm">
+            <h2 class="card-header h5 bg-body-tertiary px-4 py-3">Inviti di Google Calendar</h2>
+            <dl class="row g-4 card-body px-4 mb-0">
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <dt>Credenziali Google</dt>
+                    <dd class="mb-0 mt-1">
+                        <span class="badge rounded-pill <?= $calendar_configured ? 'text-bg-success' : 'text-bg-warning' ?>">
+                            <?= $calendar_configured ? 'Configurate' : 'Non configurate' ?>
+                        </span>
+                        <?php if (!$calendar_configured) { ?>
+                            <small class="d-block mt-1 text-body-secondary">Senza credenziali non parte nessun invito.</small>
+                        <?php } ?>
+                    </dd>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <dt>Gruppo Google <?= date('Y') ?></dt>
+                    <dd class="mb-0 mt-1 text-break">
+                        <?php if ($invitations->GoogleGroup !== null) { ?>
+                            <?= htmlspecialchars($invitations->GoogleGroup) ?>
+                        <?php } else { ?>
+                            <span class="badge rounded-pill text-bg-warning">Non impostato</span>
+                            <small class="d-block mt-1 text-body-secondary">
+                                Serve per gli eventi: salvalo nella pagina delle
+                                <a  href="<?= $P ?>/staff/edizione"
+                                    title="Imposta il gruppo Google dell’edizione"
+                                >edizioni</a>.
+                            </small>
+                        <?php } ?>
+                    </dd>
+                </div>
+                <?php foreach ([
+                    ['Eventi futuri', $invitations->InvitedEvents, $invitations->PendingEvents],
+                    ['Partite future', $invitations->InvitedMatches, $invitations->PendingMatches],
+                ] as [$label, $invited, $pending]) { ?>
+                    <div class="col-12 col-sm-6 col-lg-3">
+                        <dt><?= $label ?></dt>
+                        <dd class="mb-0 mt-1">
+                            Inviti inviati: <?= $invited ?>
+                            <br>
+                            In attesa: <?= $pending ?>
+                        </dd>
+                    </div>
+                <?php } ?>
+            </dl>
+            <p class="card-footer small text-body-secondary px-4 py-3 mb-0">
+                Sono in attesa gli eventi e le partite che iniziano entro due giorni, da invitare alle prossime esecuzioni del cron.
+                Se il numero non scende, controlla l’interruttore degli inviti alle partite e <code>data/log/cron.log</code>.
+            </p>
         </section>
     </div>
 

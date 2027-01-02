@@ -12,7 +12,7 @@ use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use Psr\Http\Message\RequestInterface;
 
-use Amichiamoci\Models\{Field, MatchGame, Participant, ShirtSize};
+use Amichiamoci\Models\{Field, InvitationSummary, MatchGame, Participant, ShirtSize};
 use Amichiamoci\Utils\{EventCalendar, MatchInvitations};
 
 require __DIR__ . '/fixture.php';
@@ -114,6 +114,11 @@ $match = $schedule('26 HOUR');
 $schedule('50 HOUR');
 $schedule('-1 HOUR');
 $schedule('26 HOUR', 2, 3);
+$summary = static function () use ($db): array {
+    $summary = InvitationSummary::Read($db);
+    return [$summary->InvitedMatches, $summary->PendingMatches];
+};
+check($summary() === [0, 1], 'A match to invite must appear as pending.');
 check($run() === ['POST'], 'Only matches with players that start within two days may be invited.');
 $created = $entry($match);
 check(array_column($created['attendees'], 'email') === ['away@example.invalid', 'home@example.invalid', 'shared@example.invalid'],
@@ -123,6 +128,7 @@ $start = new DateTimeImmutable($db->execute_query('SELECT TIMESTAMP(`date`, `tim
 check($created['summary'] === '⚽ Home - Away' && $created['description'] === 'https://www.google.com/maps/search/?api=1&query=43.5,10.5' && $created['location'] === 'Campo, Via Fixture'
     && $created['start'] === ['dateTime' => $start->format('Y-m-d\TH:i:s'), 'timeZone' => 'Europe/Rome']
     && $created['end']['dateTime'] === $start->modify('+30 minutes')->format('Y-m-d\TH:i:s'), 'Incorrect match details.');
+check($summary() === [1, 0], 'An invited match must appear as such.');
 check($run() === [], 'An unchanged match must not notify anyone again.');
 
 // Changes
@@ -191,6 +197,7 @@ $move($match, '11 HOUR');
 MatchGame::Delete($db, $others[0]);
 check($run('test@example.invalid') === ['POST'] && array_intersect_key($entries, $real) === $real
     && $entry($tested)['attendees'] === [['email' => 'test@example.invalid']], 'A trial must not reach the players or their entries.');
+check($summary()[1] === 1, 'A trial must not count as an invitation to the players.');
 $trial = $entry($tested)['id'];
 check($run() === ['DELETE', 'GET', 'PUT', 'POST'] && $entry($tested)['id'] !== $trial && count($entry($tested)['attendees']) === 3,
     'After the trial, the players must get their own invitation.');

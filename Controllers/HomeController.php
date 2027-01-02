@@ -11,11 +11,12 @@ use Amichiamoci\Models\{
     Message,
     Cron,
     Edition,
+    InvitationSummary,
     Settings,
     Parish,
     MatchGame,
 };
-use Amichiamoci\Utils\{LoginProvider, Security};
+use Amichiamoci\Utils\{EventCalendar, LoginProvider, Security};
 
 class HomeController
 extends Controller
@@ -190,6 +191,8 @@ extends Controller
                 'login_providers' => LoginProvider::enabled(),
                 'csrf_token' => $this->AccountToken(),
                 'capture_address' => Security::LoadEnvironmentOrFromFile('CRON_CAPTURE_OUTGOING_ADDRESS') ?? '',
+                'calendar_configured' => EventCalendar::IsConfigured(),
+                'invitations' => InvitationSummary::Read($this->DB),
                 'recaptcha_enabled' => !empty(RECAPTCHA_PUBLIC_KEY),
                 'session_cookie_secure' => filter_var(
                     Security::LoadEnvironmentOrFromFile('SESSION_COOKIE_SECURE'),
