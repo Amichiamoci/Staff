@@ -299,7 +299,7 @@ Changes and removals made after the invitation must be copied to Google Calendar
 
 | Variable | Use |
 | --- | --- |
-| `APP_URL` | Address of the public app for registration links, `https://app.amichiamoci.it` by default. |
+| `APP_URL` | Address of the public app for registration links, `https://app.amichiamoci.it` by default, also published by [`/status`](Api/README.md#public-status) when set. |
 | `GOOGLE_CALENDAR_CLIENT_ID` | OAuth client ID, which can be the same as the one for Google Drive. |
 | `GOOGLE_CALENDAR_CLIENT_SECRET` | OAuth client secret. |
 | `GOOGLE_CALENDAR_REFRESH_TOKEN` | OAuth token with offline access and the `https://www.googleapis.com/auth/calendar.events` permission. |

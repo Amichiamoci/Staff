@@ -42,6 +42,28 @@ extends Controller
     }
 
 
+    /** Publishes the current edition's motto and status without login, even when the API is disabled. */
+    public function status(): StatusCode
+    {
+        $edition = Edition::Current($this->DB);
+        // Nobody can register before the edition exists, whatever the switch says.
+        $open = $edition !== null && Settings::Read($this->DB)['participants_enabled'];
+        $edition ??= new Edition((int)date('Y'));
+
+        $data = [
+            'motto' => $edition->Motto,
+            'status' => $edition->StatusMessage($open, $edition->ParticipantCount($this->DB)),
+        ];
+        $appUrl = trim(Security::LoadEnvironmentOrFromFile(var: 'APP_URL', default: ''));
+        if ($appUrl !== '') {
+            $data['app_url'] = $appUrl;
+        }
+
+        // The response holds only public data, so pages on other sites may read it.
+        header('Access-Control-Allow-Origin: *');
+        return $this->Json($data);
+    }
+
     #[RequireLogin(requireAdmin: true)]
     public function duplicate_emails(
         ?string $email = null,
