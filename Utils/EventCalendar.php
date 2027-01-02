@@ -148,11 +148,22 @@ final class EventCalendar
         }
     }
 
+    /** Links the exact point of the field, or returns null when the portal has no coordinates for it. */
+    private static function MapsLink(?string $latitude, ?string $longitude): ?string
+    {
+        return $latitude === null || $longitude === null
+            ? null
+            : "https://www.google.com/maps/search/?api=1&query=$latitude,$longitude";
+    }
+
     private static function DescribeMatch(CalendarEvent $entry, array $match): void
     {
         $start = new DateTimeImmutable($match['starts_at']);
         $entry->setSummary("{$match['icon']} {$match['home']} - {$match['away']}");
-        $entry->setDescription($match['tournament_name']);
+        $entry->setDescription(implode("\n", array_filter([
+            $match['tournament_name'],
+            self::MapsLink($match['field_latitude'], $match['field_longitude']),
+        ])));
         $entry->setLocation($match['location']);
         $entry->setStart(new EventDateTime(self::Time($start)));
         $entry->setEnd(new EventDateTime(self::Time($start->modify("+{$match['minutes']} minutes"))));

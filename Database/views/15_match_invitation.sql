@@ -5,6 +5,8 @@ SELECT
     m.`away`,
     m.`tournament_name`,
     m.`sport_area`,
+    m.`field_latitude`,
+    m.`field_longitude`,
     TIMESTAMP(m.`date`, m.`time`)                     AS "starts_at",
     CONCAT_WS(', ', m.`field_name`, m.`field_address`) AS "location"
 FROM `match_extended` m

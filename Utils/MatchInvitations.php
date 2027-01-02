@@ -72,6 +72,8 @@ final class MatchInvitations
                 $match['starts_at'],
                 $match['minutes'],
                 $match['location'],
+                $match['field_latitude'],
+                $match['field_longitude'],
                 $match['guests'],
             ], JSON_THROW_ON_ERROR));
             if ($match['fingerprint'] === null) {

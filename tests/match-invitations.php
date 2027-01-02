@@ -120,7 +120,7 @@ check(array_column($created['attendees'], 'email') === ['away@example.invalid', 
     'Each valid address must be invited once.');
 check($created['guestsCanSeeOtherGuests'] === false && $created['guestsCanInviteOthers'] === false, 'Players must not see each other.');
 $start = new DateTimeImmutable($db->execute_query('SELECT TIMESTAMP(`date`, `time`) FROM `match` WHERE `id` = ?', [$match])->fetch_column());
-check($created['summary'] === '⚽ Home - Away' && $created['description'] === 'Torneo' && $created['location'] === 'Campo, Via Fixture'
+check($created['summary'] === '⚽ Home - Away' && $created['description'] === "Torneo\nhttps://www.google.com/maps/search/?api=1&query=43.5,10.5" && $created['location'] === 'Campo, Via Fixture'
     && $created['start'] === ['dateTime' => $start->format('Y-m-d\TH:i:s'), 'timeZone' => 'Europe/Rome']
     && $created['end']['dateTime'] === $start->modify('+30 minutes')->format('Y-m-d\TH:i:s'), 'Incorrect match details.');
 check($run() === [], 'An unchanged match must not notify anyone again.');
@@ -139,7 +139,8 @@ check($entry($match)['attendees'] === [
 ], 'An update must follow the teams and keep the replies.');
 check($entry($match)['start']['dateTime'] > $created['start']['dateTime'] && $run() === [], 'The new time must be saved once.');
 MatchGame::ImpostaCampo($db, $match, null);
-check($run() === ['GET', 'PUT'] && $entry($match)['location'] === '', 'A removed field must disappear from the entry.');
+check($run() === ['GET', 'PUT'] && $entry($match)['location'] === ''
+    && $entry($match)['description'] === 'Torneo', 'A removed field must disappear from the entry.');
 $entries[$id]['status'] = 'cancelled';
 $move($match, '4 DAY');
 check($run() === ['GET', 'POST'] && $entry($match)['id'] !== $id, 'An entry deleted by hand must be created again.');
