@@ -44,7 +44,7 @@ assert(isset($php_info) && is_string($php_info));
                 id="today-birthdays"
                 class="fs-6 d-flex align-items-center gap-2 mb-0"
             >
-                <i  class="bi bi-alarm text-info"
+                <i  class="bi bi-alarm text-info-emphasis"
                     aria-hidden="true"
                 ></i>
                 CRON
