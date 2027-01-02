@@ -20,6 +20,8 @@
 - Keep every credential, token, private document, and real event record out of diffs, tests and command output.
   Use synthetic fixtures and a disposable database.
   Do not open `data/certificati` or `data/documenti` during development.
+- Follow `SECURITY.md` when looking for or finding a vulnerability.
+  Never disclose it publicly or try it on a running public instance.
 - Run the relevant test scripts in `tests/` and lint touched PHP files.
   For dependency changes, run `composer audit --locked`.
 
