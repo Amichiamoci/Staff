@@ -18,7 +18,6 @@ final class Settings
             'teams_enabled' => (bool)($flags['teams_enabled']),
             'tournaments_enabled' => (bool)($flags['tournaments_enabled'] ?? false),
             'api_enabled' => (bool)($flags['api_enabled'] ?? false),
-            'cron_enable_http' => (bool)($flags['cron_enable_http'] ?? false),
             'match_invitations_enabled' => (bool)($flags['match_invitations_enabled'] ?? false),
             'email_tracking_enabled' => (bool)($flags['email_tracking_enabled'] ?? true),
         ];

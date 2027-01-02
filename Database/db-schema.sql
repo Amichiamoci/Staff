@@ -444,7 +444,6 @@ VALUES
   ('tournaments_enabled', TRUE),
   ('api_enabled', TRUE),
   ('email_tracking_enabled', FALSE),
-  ('cron_enable_http', FALSE),
   ('match_invitations_enabled', FALSE)
 ON DUPLICATE KEY UPDATE `name` =
 VALUES(`name`);

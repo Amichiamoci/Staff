@@ -1,15 +1,13 @@
 <?php
 
-$_SERVER['DOCUMENT_ROOT'] = dirname(__DIR__);
-
-require_once dirname(path: __DIR__) . '/config.php';
-
-use Amichiamoci\Models\Settings;
-
-if (PHP_SAPI !== 'cli' && !Settings::Read($connection)['cron_enable_http']) {
+if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
+
+$_SERVER['DOCUMENT_ROOT'] = dirname(__DIR__);
+
+require_once dirname(path: __DIR__) . '/config.php';
 
 use Amichiamoci\Utils\{Email, EventCalendar, MatchInvitations, Security};
 use Amichiamoci\Models\{Cron, Event};
