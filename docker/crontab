@@ -1,1 +1,1 @@
-0 * * * * /usr/local/bin/php /amichiamoci/script/cron.php
+*/30 * * * * /usr/local/bin/php /amichiamoci/script/cron.php

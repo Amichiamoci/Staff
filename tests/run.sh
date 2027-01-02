@@ -30,6 +30,7 @@ php tests/settings.php "$1"
 php tests/dashboard.php "$1"
 php tests/guardians.php "$1"
 php tests/event-invitations.php "$1"
+php tests/match-invitations.php "$1"
 php tests/api.php "$1"
 
 php tests/directories.php "$1"

@@ -172,6 +172,16 @@ CREATE TABLE `score` (
   FOREIGN KEY (`match`) REFERENCES `match` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
+-- There is no foreign key to `match`, because the calendar entry of a deleted match still has to be cancelled.
+DROP TABLE IF EXISTS `match_invitation`;
+CREATE TABLE `match_invitation` (
+  `match_id`    INT NOT NULL PRIMARY KEY,
+  `calendar_id` VARCHAR(64) NOT NULL,
+  `starts_at`   DATETIME NOT NULL,
+  `fingerprint` CHAR(64) DEFAULT NULL,
+  `is_test`     BOOLEAN NOT NULL DEFAULT FALSE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
+
 DROP TABLE IF EXISTS `tournament_team`;
 CREATE TABLE `tournament_team` (
   `tournament` INT NOT NULL,
@@ -434,7 +444,8 @@ VALUES
   ('tournaments_enabled', TRUE),
   ('api_enabled', TRUE),
   ('email_tracking_enabled', FALSE),
-  ('cron_enable_http', FALSE)
+  ('cron_enable_http', FALSE),
+  ('match_invitations_enabled', FALSE)
 ON DUPLICATE KEY UPDATE `name` =
 VALUES(`name`);
 

@@ -11,7 +11,7 @@ if (PHP_SAPI !== 'cli' && !Settings::Read($connection)['cron_enable_http']) {
     exit;
 }
 
-use Amichiamoci\Utils\{Email, EventCalendar, Security};
+use Amichiamoci\Utils\{Email, EventCalendar, MatchInvitations, Security};
 use Amichiamoci\Models\{Cron, Event};
 
 use Monolog\{Logger, Level};
@@ -163,6 +163,33 @@ function event_invitations(): void
 }
 
 
+function match_invitations(): void
+{
+    global $connection, $cron_logger;
+
+    if (!Settings::Read($connection)['match_invitations_enabled']) {
+        return;
+    }
+
+    // For debugging: we don't want to invite real people when testing
+    $invitations = new MatchInvitations(
+        db: $connection,
+        logger: $cron_logger,
+        testAddress: Security::LoadEnvironmentOrFromFile(var: 'CRON_CAPTURE_OUTGOING_ADDRESS'),
+    );
+    if ($invitations->IsEmpty()) {
+        return;
+    }
+
+    $calendar = EventCalendar::FromEnvironment();
+    if ($calendar === null) {
+        $cron_logger->warning(message: 'Match invitations are waiting for the GOOGLE_CALENDAR_* settings.');
+        return;
+    }
+    $invitations->Apply($calendar);
+}
+
+
 $operations = [
     new Cron(
         name: 'Email compleanni',
@@ -175,6 +202,13 @@ $operations = [
         functionName: 'event_invitations',
         lastRun: new DateTime(datetime: '2025-01-01'),
         interval: new DateInterval(duration: 'PT1H'),
+    ),
+    new Cron(
+        name: 'Inviti partite',
+        functionName: 'match_invitations',
+        lastRun: new DateTime(datetime: '2025-01-01'),
+        // Run every time, because intervals are stored in hours and moved matches cannot wait for one.
+        interval: new DateInterval(duration: 'PT0H'),
     ),
 ];
 

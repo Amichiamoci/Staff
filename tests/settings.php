@@ -14,6 +14,8 @@ $_ENV['OIDC_GOOGLE_CLIENT_SECRET'] = bin2hex(random_bytes(16));
 $html = request($db, '/settings', StatusCode::Ok, user: $admin);
 check(str_contains($html, 'fixture-client-id'), 'Administrator cannot see enabled provider.');
 check(!str_contains($html, $_ENV['OIDC_GOOGLE_CLIENT_SECRET']), 'Settings page exposed a provider secret.');
+check(str_contains($html, 'Inviti di Google Calendar') && str_contains($html, 'Non configurate'),
+    'Administrators must see that the calendar credentials are missing.');
 check(!str_contains(request($db, '/', StatusCode::Ok, user: $admin), 'fixture-client-id'), 'Provider settings appeared on home page.');
 $before = Settings::Read($db);
 check(!$before['cron_enable_http'], 'HTTP cron should default to disabled.');

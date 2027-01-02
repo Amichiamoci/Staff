@@ -10,7 +10,7 @@ use GuzzleHttp\Psr7\Response;
 
 use Richie314\SimpleMvc\Http\StatusCode;
 
-use Amichiamoci\Models\{Edition, Event, Participant, ShirtSize, User};
+use Amichiamoci\Models\{Edition, Event, InvitationSummary, Participant, ShirtSize, User};
 use Amichiamoci\Utils\EventCalendar;
 
 require __DIR__ . '/fixture.php';
@@ -153,4 +153,7 @@ check($entry['description'] === '' && str_starts_with($withSignup['description']
 
 Event::MarkInvited($db, $soon, $year);
 check(Event::PendingInvitations($db) === [], 'An invited event must not be invited again.');
+$summary = InvitationSummary::Read($db);
+check($summary->GoogleGroup === $group && $summary->InvitedEvents === 1 && $summary->PendingEvents === 0,
+    'The settings must show the group and the invited events.');
 echo "Event invitation checks passed.\n";
