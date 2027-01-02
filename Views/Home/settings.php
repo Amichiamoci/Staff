@@ -12,6 +12,7 @@ assert(isset($api_enabled) && is_bool($api_enabled));
 assert(isset($email_tracking_enabled) && is_bool($email_tracking_enabled));
 assert(isset($session_cookie_secure) && is_bool($session_cookie_secure));
 assert(isset($cron_enable_http) && is_bool($cron_enable_http));
+assert(isset($match_invitations_enabled) && is_bool($match_invitations_enabled));
 assert(isset($login_providers) && is_array($login_providers));
 assert(isset($php_info) && is_string($php_info));
 
@@ -94,6 +95,11 @@ assert(isset($php_info) && is_string($php_info));
                             'Consenti la creazione e la modifica dei tornei',
                             'Gli staffisti possono anche aggiungere o rimuovere squadre e generare il calendario.',
                             $tournaments_enabled,
+                        ],
+                        'match_invitations_enabled' => [
+                            'Invita i giocatori alle partite con Google Calendar',
+                            'Gli inviti partono due giorni prima e seguono le modifiche al calendario. Da spento, quelli già inviati non vengono più aggiornati.',
+                            $match_invitations_enabled,
                         ],
                         'cron_enable_http' => [
                             'Consenti esecuzione cron via HTTP',

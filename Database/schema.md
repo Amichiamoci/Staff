@@ -115,6 +115,13 @@ erDiagram
         int away_team FK
         int forfeit_winner_team FK
     }
+    match_invitation {
+        int match_id PK "No FK: outlives deleted matches"
+        varchar(64) calendar_id
+        datetime starts_at
+        char(64) fingerprint
+        boolean is_test
+    }
     score {
         int id PK
         int match FK

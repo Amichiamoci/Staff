@@ -113,3 +113,11 @@ Esegui `SOURCE Database/migration/event-invitations.sql` con l’account che ges
 Da phpMyAdmin, dove `SOURCE` non è disponibile, esegui i due `ALTER TABLE` e poi il contenuto di `Database/views/14_event_invitation.sql`.
 La migrazione aggiunge le colonne `edition.google_group` e `edition_event.invited_at` e le viste usate dagli inviti.
 Il portale aggiornato richiede queste colonne, mentre la versione precedente le ignora.
+
+## Aggiungere gli inviti alle partite a un database v3 esistente
+
+Prima di aggiornare il portale, applica la migrazione degli inviti agli eventi se non lo hai già fatto.
+Dalla radice di questa revisione, esegui `SOURCE Database/migration/match-invitations.sql` con l’account che gestisce le viste.
+Da phpMyAdmin, dove `SOURCE` non è disponibile, esegui il `CREATE TABLE` e l’`INSERT`, poi il contenuto di `Database/views/15_match_invitation.sql`.
+La migrazione aggiunge la tabella `match_invitation`, l’interruttore disattivato `match_invitations_enabled` e le viste usate dagli inviti.
+Fuori da Docker, pianifica il cron ogni 30 minuti.

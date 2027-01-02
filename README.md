@@ -32,7 +32,7 @@ Questo repository contiene il codice sorgente del **Portale Staff**, il pannello
 - Gestione di squadre, tornei, calendari, campi, risultati e classifiche.
 - Invio di email con l’editor Quill integrato, consultazione delle ultime 500 email e storico completo per destinatario.
 - Archivio file locale o su Google Drive con cifratura della sorgente e download soggetti ai permessi del portale.
-- Inviti di Google Calendar agli eventi, inviati al gruppo Google dell’edizione.
+- Inviti di Google Calendar agli eventi, inviati al gruppo Google dell’edizione, e alle partite, inviati ai giocatori.
 - API opzionale per le integrazioni e attività periodiche eseguite via cron.
 
 ![Dashboard iniziale](./.github/screenshots/00.png)
@@ -103,7 +103,7 @@ docker run -d --name amichiamoci-staff --network amichiamoci \
 Il container esegue il webserver NGINX e PHP-FPM come utente non privilegiato `amichiamoci` (UID e GID 82).
 L'applicazione non esegue mai script nel volume `/amichiamoci/data`, pertanto si suggerisce di montarlo con le opzioni `noexec,nosuid,nodev`.
 
-Tramite [Supercronic](https://github.com/aptible/supercronic) uno script cron viene eseguito ogni ora. I log dell’esecuzione si trovano a `/amichiamoci/data/log/schedule.log`. Di default utilizza l’orario fornito da `/etc/localtime`, ma è possibile fare l’override impostando la variabile d’ambiente `TZ` (es. `TZ=Europe/Rome`).
+Tramite [Supercronic](https://github.com/aptible/supercronic) uno script cron viene eseguito ogni 30 minuti. I log dell’esecuzione si trovano a `/amichiamoci/data/log/schedule.log`. Di default utilizza l’orario fornito da `/etc/localtime`, ma è possibile fare l’override impostando la variabile d’ambiente `TZ` (es. `TZ=Europe/Rome`).
 
 In produzione, usa un reverse proxy HTTPS che conservi l’host pubblico e imposta `SESSION_COOKIE_SECURE=1`.
 Prima di aggiornare un’installazione esistente, salva un backup del database e del volume dati.
@@ -117,7 +117,7 @@ Esegui `php script/pwa-setup.php` a ogni rilascio per generare il service worker
 
 Prepara un database vuoto su MariaDB 12 o successivo oppure MySQL 8 o successivo, in codifica `utf8mb4`, e configura il file `.env`, includendo le credenziali del primo amministratore.
 Crea le directory `data/documenti`, `data/certificati`, `data/tmp/cron` e `data/log` e rendile scrivibili dall’utente PHP.
-Esegui `php script/build-database.php` e pianifica `php /srv/amichiamoci/script/cron.php` nel cron di sistema con l’utente PHP.
+Esegui `php script/build-database.php` e pianifica `php /srv/amichiamoci/script/cron.php` ogni 30 minuti nel cron di sistema con l’utente PHP.
 
 Gli esempi usano un host locale sulla porta 8080 e presuppongono che il progetto sia in `/srv/amichiamoci`.
 Sostituisci il percorso del socket con quello del tuo pool PHP-FPM.
@@ -284,7 +284,7 @@ Il rilevamento è attivo per impostazione predefinita e i link di tracciamento s
 | `SMTP_PORT` | Porta del server configurato con `SMTP_HOST`, predefinita `25`, con TLS implicito sulla porta `465`. |
 | `SMTP_USER` | Nome utente per autenticarsi sul server `SMTP_HOST`, con STARTTLS sulle porte diverse da `465`. |
 | `SMTP_PASSWORD` | Password per l’autenticazione SMTP. |
-| `CRON_CAPTURE_OUTGOING_ADDRESS` | Indirizzo di prova che sostituisce il destinatario delle email di compleanno e degli inviti agli eventi inviati dal cron. |
+| `CRON_CAPTURE_OUTGOING_ADDRESS` | Indirizzo di prova che sostituisce il destinatario delle email di compleanno e degli inviti a eventi e partite inviati dal cron. |
 
 ### 📅 Inviti agli eventi
 
@@ -303,10 +303,23 @@ Le modifiche e le rimozioni successive all’invito vanno riportate a mano in Go
 1. Nel progetto Google Cloud abilita Google Calendar API.
 2. Autorizza l’account Google che possiede il gruppo e salva il token.
    Se la schermata di consenso OAuth è in stato «Testing», il token scade dopo sette giorni.
-3. Da **Tutte le edizioni** apri **Indirizzi per il gruppo Google**, crea il gruppo e incolla gli elenchi.
+3. Dal menu **Liste** apri **Indirizzi email**, crea il gruppo e incolla gli elenchi.
    Consenti solo ai gestori di vedere i membri e di pubblicare.
 4. Salva l’indirizzo del gruppo nell’edizione.
    Gli inviti partono alla successiva esecuzione del cron e si interrompono svuotando il campo.
+
+### ⚽ Inviti alle partite
+
+Il cron invita i giocatori delle due squadre a ogni partita con data e ora che inizia entro due giorni.
+Gli invitati non vedono gli altri indirizzi e chi non ha un’email valida non riceve l’invito.
+A ogni esecuzione, il cron aggiorna le voci quando cambiano data, ora, campo o giocatori.
+Le voci delle partite eliminate, senza più data o ora, oppure assegnate a tavolino prima dell’inizio vengono annullate.
+Ogni esecuzione crea al massimo cinque nuove voci, per distribuire gli inviti nella giornata.
+Se Google rifiuta una richiesta per i suoi limiti, il cron si ferma e riprende dall’esecuzione successiva.
+
+Gli inviti usano le stesse variabili `GOOGLE_CALENDAR_*` degli eventi, ma non il gruppo Google.
+Un amministratore li attiva da **Configurazione generale**, dove sono disattivati per impostazione predefinita.
+Con `CRON_CAPTURE_OUTGOING_ADDRESS` ogni invito raggiunge solo l’indirizzo di prova e le voci già inviate ai giocatori restano invariate.
 
 ### Migrazione da v2 a v3
 
