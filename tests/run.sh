@@ -28,6 +28,7 @@ php tests/error-log.php
 php tests/email-history.php "$1"
 
 php tests/settings.php "$1"
+php tests/status.php "$1"
 php tests/dashboard.php "$1"
 php tests/guardians.php "$1"
 php tests/event-invitations.php "$1"

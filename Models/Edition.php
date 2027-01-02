@@ -36,6 +36,32 @@ class Edition
         return self::FromYear($connection, $year);
     }
 
+    /** Counts the people registered as participants in this edition, leaving out staff registrations. */
+    public function ParticipantCount(\mysqli $connection): int
+    {
+        return (int)$connection->execute_query('SELECT COUNT(*)
+            FROM `participant`
+            WHERE `edition_year` = ?', [$this->Year])->fetch_column();
+    }
+
+    /**
+     * Describes the edition to the public in Italian.
+     * From 100 participants the message mentions them, rounded down to a multiple of 50 while registrations are open.
+     */
+    public function StatusMessage(bool $registrationsOpen, int $participants): string
+    {
+        if ($participants < 100) {
+            return $registrationsOpen
+                ? 'Le iscrizioni sono aperte!'
+                : "Amichiamoci $this->Year è in lavorazione";
+        }
+        if ($registrationsOpen) {
+            $rounded = intdiv($participants, 50) * 50;
+            return "Oltre $rounded persone sono già iscritti. Affrettati anche tu!";
+        }
+        return "$participants persone partecipano ad Amichiamoci $this->Year";
+    }
+
     /** Creates an edition identified by its year, letting the primary key reject duplicate years. */
     public static function New(\mysqli $connection, int $year, string $motto, ?string $googleGroup = null): ?self
     {
