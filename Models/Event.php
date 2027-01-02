@@ -70,6 +70,22 @@ final class Event extends NamedEntity
             [$parish, $start, $description, $label, (int)$showFoodNeeds, $id]);
     }
 
+    /** Lists events starting within two days whose edition has a Google Group that was not invited yet. */
+    public static function PendingInvitations(mysqli $db): array
+    {
+        return $db->query('SELECT *
+            FROM `pending_event_invitation`
+            ORDER BY `starts_at`, `id`')->fetch_all(MYSQLI_ASSOC);
+    }
+
+    /** Records that the edition’s Google Group received the invitation, so the cron does not send it again. */
+    public static function MarkInvited(mysqli $db, int $id, int $year): void
+    {
+        $db->execute_query('UPDATE `edition_event`
+            SET `invited_at` = CURRENT_TIMESTAMP
+            WHERE `event_id` = ? AND `edition_year` = ?', [$id, $year]);
+    }
+
     /** Deletes one person’s registration for the event in the current edition. */
     public static function DeleteRegistration(mysqli $db, int $id, int $person): bool
     {

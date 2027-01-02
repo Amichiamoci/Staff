@@ -32,6 +32,7 @@ Questo repository contiene il codice sorgente del **Portale Staff**, il pannello
 - Gestione di squadre, tornei, calendari, campi, risultati e classifiche.
 - Invio di email con l’editor Quill integrato, consultazione delle ultime 500 email e storico completo per destinatario.
 - Archivio file locale o su Google Drive con cifratura della sorgente e download soggetti ai permessi del portale.
+- Inviti di Google Calendar agli eventi, inviati al gruppo Google dell’edizione.
 - API opzionale per le integrazioni e attività periodiche eseguite via cron.
 
 ![Dashboard iniziale](./.github/screenshots/00.png)
@@ -283,7 +284,29 @@ Il rilevamento è attivo per impostazione predefinita e i link di tracciamento s
 | `SMTP_PORT` | Porta del server configurato con `SMTP_HOST`, predefinita `25`, con TLS implicito sulla porta `465`. |
 | `SMTP_USER` | Nome utente per autenticarsi sul server `SMTP_HOST`, con STARTTLS sulle porte diverse da `465`. |
 | `SMTP_PASSWORD` | Password per l’autenticazione SMTP. |
-| `CRON_CAPTURE_OUTGOING_ADDRESS` | Indirizzo di prova che sostituisce il destinatario delle email di compleanno inviate dal cron. |
+| `CRON_CAPTURE_OUTGOING_ADDRESS` | Indirizzo di prova che sostituisce il destinatario delle email di compleanno e degli inviti agli eventi inviati dal cron. |
+
+### 📅 Inviti agli eventi
+
+Il cron crea una voce nel calendario principale di un account Google e invita il gruppo Google dell’edizione a ogni evento che inizia entro due giorni.
+Ogni evento viene invitato una sola volta, con una durata indicativa di due ore.
+Google mostra sempre i pulsanti di risposta, quindi gli eventi con iscrizione rimandano nella descrizione al modulo dell’app.
+Le modifiche e le rimozioni successive all’invito vanno riportate a mano in Google Calendar.
+
+| Variabile | Uso |
+| --- | --- |
+| `APP_URL` | Indirizzo dell’app pubblica per i link di iscrizione, predefinito `https://app.amichiamoci.it`. |
+| `GOOGLE_CALENDAR_CLIENT_ID` | ID del client OAuth, che può essere lo stesso di Google Drive. |
+| `GOOGLE_CALENDAR_CLIENT_SECRET` | Segreto del client OAuth. |
+| `GOOGLE_CALENDAR_REFRESH_TOKEN` | Token OAuth con accesso offline e permesso `https://www.googleapis.com/auth/calendar.events`. |
+
+1. Nel progetto Google Cloud abilita Google Calendar API.
+2. Autorizza l’account Google che possiede il gruppo e salva il token.
+   Se la schermata di consenso OAuth è in stato «Testing», il token scade dopo sette giorni.
+3. Da **Tutte le edizioni** apri **Indirizzi per il gruppo Google**, crea il gruppo e incolla gli elenchi.
+   Consenti solo ai gestori di vedere i membri e di pubblicare.
+4. Salva l’indirizzo del gruppo nell’edizione.
+   Gli inviti partono alla successiva esecuzione del cron e si interrompono svuotando il campo.
 
 ### Migrazione da v2 a v3
 

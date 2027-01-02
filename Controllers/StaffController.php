@@ -701,29 +701,36 @@ extends Controller
     public function edizione(
         ?int $anno = null,
         ?string $motto = null,
+        string $google_group = '',
+        ?string $csrf_token = null,
     ): StatusCode
     {
-        $all = Edition::All(connection: $this->DB);
-
         if ($this->IsPost() && $this->User->Admin)
         {
+            if (!$this->ValidAccountToken($csrf_token)) {
+                return $this->BadRequest('Richiesta non valida.');
+            }
             if (empty($anno) || empty($motto))
                 return $this->BadRequest();
 
-            $anno = (int)$anno;
+            $google_group = strtolower(trim($google_group));
+            if ($google_group !== '' && (strlen($google_group) > 254 || filter_var($google_group, FILTER_VALIDATE_EMAIL) === false)) {
+                return $this->BadRequest('Indirizzo del gruppo Google non valido.');
+            }
+            $google_group = $google_group === '' ? null : $google_group;
 
             $existing = Edition::FromYear($this->DB, $anno);
             if ($existing !== null) {
                 $this->Message(message: Message::Warn(content: "Edizione $anno già esistente: i dati sono stati sovrascritti"));
                 $existing->Motto = $motto;
+                $existing->GoogleGroup = $google_group;
                 $existing->Update($this->DB);
             } else {
-                $e = Edition::New(connection: $this->DB, year: $anno, motto: $motto);
+                $e = Edition::New(connection: $this->DB, year: $anno, motto: $motto, googleGroup: $google_group);
                 if (!isset($e)) {
                     $this->Message(message: Message::Error(content: 'Impossibile creare edizione ' . $anno));
                 } else {
                     $this->Message(message: Message::Success(content: 'Edizione creata correttamente'));
-                    $all[] = $e;
                 }
             }
         }
@@ -732,8 +739,34 @@ extends Controller
             view: 'Staff/editions',
             title: 'Edizioni di ' . SITE_NAME,
             data: [
-                'editions' => $all,
+                'editions' => Edition::All(connection: $this->DB),
+                'csrf_token' => $this->AccountToken(),
             ]
+        );
+    }
+
+    #[RequireLogin]
+    public function group_addresses(?int $year = null): StatusCode
+    {
+        $editions = Edition::All($this->DB);
+        // The navbar links no year, and the current one may not have an edition yet.
+        $edition = $year
+            ? Edition::FromYear($this->DB, $year)
+            : Edition::Current($this->DB) ?? $editions[0] ?? null;
+        if ($edition === null) {
+            return $this->NotFound();
+        }
+        $addresses = Edition::GroupAddresses($this->DB, $edition->Year);
+        return $this->Render(
+            view: 'Staff/group-addresses',
+            title: 'Indirizzi email ' . $edition->Year,
+            data: [
+                'year' => $edition->Year,
+                'editions' => $editions,
+                'contacts' => Edition::StaffContacts($this->DB, $edition->Year),
+                'staff' => $addresses['staff'],
+                'participants' => $this->User->Admin ? $addresses['participants'] : null,
+            ],
         );
     }
 

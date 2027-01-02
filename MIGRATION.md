@@ -105,3 +105,11 @@ Durante la manutenzione, ferma il portale e il cron e avvia il client MariaDB o 
 Esegui `SOURCE Database/migration/rename-participant.sql` con l’account che gestisce viste e routine.
 La migrazione rinomina `event_participant` in `participant` conservando righe e chiavi esterne, quindi aggiorna le viste e le routine che usano la tabella.
 Se la rinomina è riuscita ma una definizione successiva fallisce, correggi l’errore e riprendi dalle istruzioni successive a `RENAME TABLE` prima di riattivare il portale aggiornato.
+
+## Aggiungere gli inviti agli eventi a un database v3 esistente
+
+Prima di aggiornare il portale, avvia il client MariaDB o MySQL dalla radice di questa revisione e seleziona il database v3 indicato da `MYSQL_DATABASE`.
+Esegui `SOURCE Database/migration/event-invitations.sql` con l’account che gestisce le viste.
+Da phpMyAdmin, dove `SOURCE` non è disponibile, esegui i due `ALTER TABLE` e poi il contenuto di `Database/views/14_event_invitation.sql`.
+La migrazione aggiunge le colonne `edition.google_group` e `edition_event.invited_at` e le viste usate dagli inviti.
+Il portale aggiornato richiede queste colonne, mentre la versione precedente le ignora.

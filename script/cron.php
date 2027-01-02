@@ -11,8 +11,8 @@ if (PHP_SAPI !== 'cli' && !Settings::Read($connection)['cron_enable_http']) {
     exit;
 }
 
-use Amichiamoci\Utils\{Email, Security};
-use Amichiamoci\Models\Cron;
+use Amichiamoci\Utils\{Email, EventCalendar, Security};
+use Amichiamoci\Models\{Cron, Event};
 
 use Monolog\{Logger, Level};
 use Monolog\Handler\StreamHandler;
@@ -132,13 +132,50 @@ function birthday_emails(): void
 }
 
 
+function event_invitations(): void
+{
+    global $connection, $cron_logger;
+
+    $events = Event::PendingInvitations($connection);
+    if (empty($events)) {
+        return;
+    }
+
+    $calendar = EventCalendar::FromEnvironment();
+    if ($calendar === null) {
+        $cron_logger->warning(message: 'Event invitations are waiting for the GOOGLE_CALENDAR_* settings.');
+        return;
+    }
+
+    // For debugging: we don't want to invite real people when testing
+    $group_override = Security::LoadEnvironmentOrFromFile(
+        var: 'CRON_CAPTURE_OUTGOING_ADDRESS',
+    );
+    foreach ($events as $event) {
+        try {
+            $calendar->Invite($event, empty($group_override) ? $event['google_group'] : $group_override);
+            Event::MarkInvited($connection, (int)$event['id'], (int)$event['edition_year']);
+            $cron_logger->info(message: "Invited the Google Group to event {$event['id']}.");
+        } catch (\Throwable $error) {
+            $cron_logger->error(message: "Could not invite the Google Group to event {$event['id']}: " . $error->getMessage());
+        }
+    }
+}
+
+
 $operations = [
     new Cron(
         name: 'Email compleanni',
         functionName: 'birthday_emails',
         lastRun: new DateTime(datetime: '2025-01-01'),
         interval: new DateInterval(duration: 'P1D'),
-    )
+    ),
+    new Cron(
+        name: 'Inviti eventi',
+        functionName: 'event_invitations',
+        lastRun: new DateTime(datetime: '2025-01-01'),
+        interval: new DateInterval(duration: 'PT1H'),
+    ),
 ];
 
 foreach ($operations as $operation)

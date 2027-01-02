@@ -18,19 +18,36 @@
         return folded;
     }
 
-    $(document).on('click', 'a[download][data-contact-name]', function () {
-        const {contactName, contactSurname, contactBirthday, contactEmail, contactPhone} = this.dataset;
+    function card({name, surname, birthday, email, phone}) {
         const lines = [
             'BEGIN:VCARD',
             'VERSION:3.0',
-            `N:${escapeText(contactSurname)};${escapeText(contactName)};;;`,
-            `FN:${escapeText(contactName + ' ' + contactSurname)}`,
+            `N:${escapeText(surname)};${escapeText(name)};;;`,
+            `FN:${escapeText(name + ' ' + surname)}`,
         ];
-        if (/^\d{4}-\d{2}-\d{2}$/.test(contactBirthday)) lines.push('BDAY:' + contactBirthday);
-        if (contactEmail.trim()) lines.push('EMAIL:' + escapeText(contactEmail));
-        if (contactPhone.trim()) lines.push('TEL:' + escapeText(contactPhone));
+        if (/^\d{4}-\d{2}-\d{2}$/.test(birthday)) lines.push('BDAY:' + birthday);
+        if (email?.trim()) lines.push('EMAIL:' + escapeText(email));
+        if (phone?.trim()) lines.push('TEL:' + escapeText(phone));
         lines.push('END:VCARD', '');
-        const card = lines.map(foldLine).join('\r\n');
-        this.href = 'data:text/vcard;charset=utf-8,' + encodeURIComponent(card);
+        return lines.map(foldLine).join('\r\n');
+    }
+
+    function prepare(link, contacts) {
+        link.href = 'data:text/vcard;charset=utf-8,' + encodeURIComponent(contacts.map(card).join(''));
+    }
+
+    $(document).on('click', 'a[download][data-contact-name]', function () {
+        const {contactName, contactSurname, contactBirthday, contactEmail, contactPhone} = this.dataset;
+        prepare(this, [{
+            name: contactName,
+            surname: contactSurname,
+            birthday: contactBirthday,
+            email: contactEmail,
+            phone: contactPhone,
+        }]);
+    });
+
+    $(document).on('click', 'a[download][data-contacts]', function () {
+        prepare(this, JSON.parse(this.dataset.contacts));
     });
 })();
