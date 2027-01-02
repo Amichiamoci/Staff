@@ -7,7 +7,7 @@ It manages editions, registrations, staff, teams, tournaments and results, and p
 The portal's interface is in Italian.
 
 The image contains NGINX, PHP-FPM and the scheduler of the periodic tasks.
-It answers over HTTP on port **80**, runs as an unprivileged user and needs a separate MariaDB or MySQL database.
+It answers over HTTP on port **8080**, runs as an unprivileged user and needs a separate MariaDB or MySQL database.
 
 ## Tags
 
@@ -47,7 +47,7 @@ services:
       MYSQL_DATABASE: amichiamoci
       TZ: Europe/Rome
     ports:
-      - 127.0.0.1:8080:80
+      - 127.0.0.1:8080:8080
     volumes:
       - staff_data:/amichiamoci/data
     depends_on:
@@ -100,7 +100,7 @@ Replace `my-network` with a Docker network from which the database can be reache
 ```sh
 docker run -d --name amichiamoci-staff --restart unless-stopped \
   --network my-network --env-file .env \
-  --publish 127.0.0.1:8080:80 \
+  --publish 127.0.0.1:8080:8080 \
   --volume staff_data:/amichiamoci/data \
   amichiamoci/staff:latest
 ```
