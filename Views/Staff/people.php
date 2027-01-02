@@ -34,7 +34,7 @@ assert(isset($people) && is_array($people), 'var $people not valid');
     <?php foreach ($people as $person) { ?>
         <div
             class="col col-xs-12 col-sm-6 col-lg-4 mb-2"
-            data-keywords="<?= $person->KeyWords() ?>"
+            data-keywords="<?= htmlspecialchars($person->KeyWords()) ?>"
         >
             <?php require dirname(path: __DIR__) . "/Shared/Person.php"; ?>
         </div>

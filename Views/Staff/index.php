@@ -46,7 +46,7 @@ if ($user->Admin) {
     <?php foreach ($participants as $person) { ?>
         <div
             class="col col-xs-12 col-sm-6 col-lg-4 mb-2"
-            data-keywords="<?= $person->KeyWords() ?>"
+            data-keywords="<?= htmlspecialchars($person->KeyWords()) ?>"
         >
             <?php require dirname(path: __DIR__) . "/Shared/Person.php"; ?>
         </div>
