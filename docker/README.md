@@ -15,7 +15,7 @@ It answers over HTTP on port **80**, runs as an unprivileged user and needs a se
 | --- | --- |
 | `latest` | The most recent [release](https://github.com/Amichiamoci/Staff/releases). |
 | `vX.Y.Z` | The release with the same name. |
-| `nighly` | The latest changes on the main branch, for testing only. The tag is spelled this way. |
+| `nightly` | The latest changes on the main branch, for testing only. |
 
 The same images are on GitHub Container Registry as `ghcr.io/amichiamoci/staff`.
 
@@ -210,27 +210,13 @@ Files are saved in the data volume, or on Google Drive when its credentials are 
 
 | Variable | Use | Default |
 | --- | --- | --- |
-| `FILE_MAX_SIZE` | Largest size of each uploaded file, in bytes. PHP's own limits also apply, as explained below. | `10485760` (10 MiB) |
+| `FILE_MAX_SIZE` | Largest size of each uploaded file, in bytes. A whole request can be at most 256 MiB. | `10485760` (10 MiB) |
 | `VFS_DRIVE_CLIENT_ID`, `VFS_DRIVE_CLIENT_SECRET` | OAuth credentials for the Google Drive API. | None |
 | `VFS_DRIVE_REFRESH_TOKEN` | Token with offline read and write access to the folder. | None |
 | `VFS_DRIVE_FOLDER` | Name of the Drive folder. | `/` |
 | `VFS_DRIVE_BASE_KEY` | Encryption key of the files on Drive: 32 random bytes in Base64. Without it, files are not encrypted. | None |
 
 Generate the encryption key once with `openssl rand -base64 32` and keep a copy: without it, the files cannot be read again.
-
-PHP in this image accepts at most 2 MiB per file and 8 MiB per request.
-To accept larger files, save these lines as `uploads.ini`:
-
-```ini
-upload_max_filesize = 10M
-post_max_size = 40M
-```
-
-Then add the file to the volumes of the `staff` service:
-
-```yaml
-      - ./uploads.ini:/usr/local/etc/php/conf.d/uploads.ini:ro
-```
 
 ### CSI export
 
