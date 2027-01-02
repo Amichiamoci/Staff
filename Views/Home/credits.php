@@ -1,5 +1,6 @@
 <?php
 
+assert(isset($P) && is_string($P), 'var $P not valid');
 assert(isset($repository) && is_string($repository), 'var $repository not valid');
 assert(isset($projectLicense) && is_string($projectLicense));
 assert(isset($contributors) && is_array($contributors), 'var $contributors not valid');
@@ -39,6 +40,47 @@ assert(isset($packages) && is_array($packages), 'var $packages not valid');
         La licenza si applica al codice originale del portale.
         I componenti di terze parti mantengono le rispettive condizioni.
     </p>
+</section>
+
+<section class="card shadow-sm mb-4">
+    <h2 class="card-header bg-body-tertiary h5 px-4 py-3">
+        <i  class="bi bi-heart text-info me-2"
+            aria-hidden="true"
+        ></i>
+        Partner
+    </h2>
+    <ul class="row g-4 list-unstyled p-4 mb-0">
+        <li class="col-12 col-sm-6">
+            <a  href="https://www.csi-livorno.it"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="d-flex align-items-center justify-content-center h-100 bg-white border rounded-3 p-3"
+                title="Vai al sito del CSI di Livorno"
+            >
+                <img
+                    src="<?= $P ?>/images/loghi/csi/csi-livorno.svg"
+                    height="140"
+                    alt="Centro Sportivo Italiano, Comitato di Livorno"
+                    class="mw-100 object-fit-contain"
+                >
+            </a>
+        </li>
+        <li class="col-12 col-sm-6">
+            <a  href="https://www.instagram.com/oratoridiocesilivorno/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="d-flex align-items-center justify-content-center h-100 bg-white border rounded-3 p-3"
+                title="Vai alla pagina Instagram degli oratori della Diocesi di Livorno"
+            >
+                <img
+                    src="<?= $P ?>/images/loghi/oratori/logo-oratori.svg"
+                    height="140"
+                    alt="Oratori Sport"
+                    class="mw-100 object-fit-contain"
+                >
+            </a>
+        </li>
+    </ul>
 </section>
 
 <div class="row g-4 mb-4 align-items-start">

@@ -1,6 +1,6 @@
 <p align="center">
     <img
-        src="Public/images/banner/banner.svg"
+        src="https://raw.githubusercontent.com/Amichiamoci/Loghi/main/banner/amichiamoci-banner.svg"
         alt="Amichiamoci"
         width="512"
         height="172"
@@ -112,6 +112,10 @@ In production, use an HTTPS reverse proxy that preserves the public host and set
 Before updating an existing installation, back up the database and the data volume.
 
 ### Common setup for Apache and NGINX
+
+Clone the repository with `git clone --recurse-submodules https://github.com/Amichiamoci/Staff.git`, because the banner and the partner logos come from the [Loghi](https://github.com/Amichiamoci/Loghi) submodule in `Public/images/loghi`.
+In an existing clone, run `git submodule update --init` after every `git pull` and before building the Docker image.
+The source archives attached to GitHub releases do not include the submodule.
 
 Install PHP-FPM 8.4 or later with `mysqli`, `gd`, `mbstring`, `fileinfo` and `sodium`, Composer 2 and the `mariadb` client.
 Install the dependencies with `composer install --no-interaction --prefer-dist --optimize-autoloader` and check the environment with `composer check-platform-reqs`.

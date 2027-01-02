@@ -78,7 +78,7 @@ class Email
         $mail->CharSet = 'UTF-8';
         $mail->Encoding = PHPMailer::ENCODING_QUOTED_PRINTABLE;
         $mail->isHTML();
-        if (!$mail->addEmbeddedImage(dirname(__DIR__) . '/Public/images/banner/banner.png', 'staff-banner', 'banner.png')) {
+        if (!$mail->addEmbeddedImage(dirname(__DIR__) . '/Public/images/loghi/banner/amichiamoci-banner.png', 'staff-banner', 'banner.png')) {
             return false;
         }
 

@@ -33,7 +33,7 @@ assert(isset($content) && is_string($content), 'var $content not valid');
                     >
                 <?php } else { ?>
                     <div style="max-width: 240px; margin: 0 auto;">
-                        <?php readfile(dirname(__DIR__, 2) . '/Public/images/banner/banner.svg'); ?>
+                        <?php readfile(dirname(__DIR__, 2) . '/Public/images/loghi/banner/amichiamoci-banner.svg'); ?>
                     </div>
                 <?php } ?>
             </div>

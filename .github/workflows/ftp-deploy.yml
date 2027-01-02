@@ -25,6 +25,7 @@ jobs:
       - name: 🚚 Get latest code
         uses: actions/checkout@v7
         with:
+          submodules: true
           persist-credentials: false
 
       - name: Setup PHP
@@ -73,6 +74,7 @@ jobs:
             **/.git*
             **/.git*/**
             **/node_modules/**
+            Public/images/loghi/edizioni/**
             **/.env
             **/.env.*
             **/data/**
