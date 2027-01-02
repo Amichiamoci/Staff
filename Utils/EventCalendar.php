@@ -151,8 +151,8 @@ final class EventCalendar
     private static function DescribeMatch(CalendarEvent $entry, array $match): void
     {
         $start = new DateTimeImmutable($match['starts_at']);
-        $entry->setSummary("{$match['home']} - {$match['away']}");
-        $entry->setDescription("{$match['tournament_name']} ({$match['sport_name']})");
+        $entry->setSummary("{$match['icon']} {$match['home']} - {$match['away']}");
+        $entry->setDescription($match['tournament_name']);
         $entry->setLocation($match['location']);
         $entry->setStart(new EventDateTime(self::Time($start)));
         $entry->setEnd(new EventDateTime(self::Time($start->modify("+{$match['minutes']} minutes"))));

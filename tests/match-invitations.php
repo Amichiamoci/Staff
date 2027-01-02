@@ -120,7 +120,7 @@ check(array_column($created['attendees'], 'email') === ['away@example.invalid', 
     'Each valid address must be invited once.');
 check($created['guestsCanSeeOtherGuests'] === false && $created['guestsCanInviteOthers'] === false, 'Players must not see each other.');
 $start = new DateTimeImmutable($db->execute_query('SELECT TIMESTAMP(`date`, `time`) FROM `match` WHERE `id` = ?', [$match])->fetch_column());
-check($created['summary'] === 'Home - Away' && $created['description'] === 'Torneo (Calcio a 5)' && $created['location'] === 'Campo, Via Fixture'
+check($created['summary'] === '⚽ Home - Away' && $created['description'] === 'Torneo' && $created['location'] === 'Campo, Via Fixture'
     && $created['start'] === ['dateTime' => $start->format('Y-m-d\TH:i:s'), 'timeZone' => 'Europe/Rome']
     && $created['end']['dateTime'] === $start->modify('+30 minutes')->format('Y-m-d\TH:i:s'), 'Incorrect match details.');
 check($run() === [], 'An unchanged match must not notify anyone again.');

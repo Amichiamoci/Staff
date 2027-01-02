@@ -4,7 +4,6 @@ SELECT
     m.`home`,
     m.`away`,
     m.`tournament_name`,
-    m.`sport_name`,
     m.`sport_area`,
     TIMESTAMP(m.`date`, m.`time`)                     AS "starts_at",
     CONCAT_WS(', ', m.`field_name`, m.`field_address`) AS "location"

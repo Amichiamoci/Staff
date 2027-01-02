@@ -61,12 +61,14 @@ final class MatchInvitations
                 $match['guests'] = [$testAddress];
             }
 
-            $match['minutes'] = Sport::PLANNING_MINUTES_BY_AREA[$match['sport_area']];
+            $sport = new Sport(null, null, $match['sport_area']);
+            $match['icon'] = $sport->getIcon();
+            $match['minutes'] = $sport->planningMinutes();
             $fingerprint = hash('sha256', json_encode([
                 $match['home'],
                 $match['away'],
                 $match['tournament_name'],
-                $match['sport_name'],
+                $match['icon'],
                 $match['starts_at'],
                 $match['minutes'],
                 $match['location'],
