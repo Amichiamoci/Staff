@@ -50,6 +50,8 @@
   Query those views from PHP and keep request-specific filters and parameters in PHP.
 - Configure collations in database and table definitions and at connection setup.
   Keep collation overrides out of queries, views, functions, and procedures.
+- Reserve `MIGRATION.md` for the migration from v2 to v3.
+  Document updates between v3 releases in the header of their script in `Database/migration`.
 - Write SQL compatible with MariaDB 12+ and MySQL 8+.
 - Start each major clause on its own line, including `SELECT`, `FROM`, each `JOIN`, `WHERE`, `GROUP BY`, `HAVING`, `ORDER BY`, and `LIMIT`.
   Indent each `JOIN` one tab deeper than its corresponding `FROM`.

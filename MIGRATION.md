@@ -98,26 +98,3 @@ Per un conflitto su Drive verifica cartella, chiave e contenuti con l’operator
 Se un vincolo SQL rifiuta dati storici, individua la tabella dall’ultima riga `Copying` e risolvi l’incompatibilità su una copia di lavoro verificata di v2.
 Se la destinazione preesiste senza un marcatore valido, lo script si ferma.
 Conserva quel database e verifica la sua provenienza prima di riprovare.
-
-## Rinominare la tabella degli iscritti in un database v3 esistente
-
-Durante la manutenzione, ferma il portale e il cron e avvia il client MariaDB o MySQL dalla radice di questa revisione, selezionando il database v3 indicato da `MYSQL_DATABASE`.
-Esegui `SOURCE Database/migration/rename-participant.sql` con l’account che gestisce viste e routine.
-La migrazione rinomina `event_participant` in `participant` conservando righe e chiavi esterne, quindi aggiorna le viste e le routine che usano la tabella.
-Se la rinomina è riuscita ma una definizione successiva fallisce, correggi l’errore e riprendi dalle istruzioni successive a `RENAME TABLE` prima di riattivare il portale aggiornato.
-
-## Aggiungere gli inviti agli eventi a un database v3 esistente
-
-Prima di aggiornare il portale, avvia il client MariaDB o MySQL dalla radice di questa revisione e seleziona il database v3 indicato da `MYSQL_DATABASE`.
-Esegui `SOURCE Database/migration/event-invitations.sql` con l’account che gestisce le viste.
-Da phpMyAdmin, dove `SOURCE` non è disponibile, esegui i due `ALTER TABLE` e poi il contenuto di `Database/views/14_event_invitation.sql`.
-La migrazione aggiunge le colonne `edition.google_group` e `edition_event.invited_at` e le viste usate dagli inviti.
-Il portale aggiornato richiede queste colonne, mentre la versione precedente le ignora.
-
-## Aggiungere gli inviti alle partite a un database v3 esistente
-
-Prima di aggiornare il portale, applica la migrazione degli inviti agli eventi se non lo hai già fatto.
-Dalla radice di questa revisione, esegui `SOURCE Database/migration/match-invitations.sql` con l’account che gestisce le viste.
-Da phpMyAdmin, dove `SOURCE` non è disponibile, esegui il `CREATE TABLE` e l’`INSERT`, poi il contenuto di `Database/views/15_match_invitation.sql`.
-La migrazione aggiunge la tabella `match_invitation`, l’interruttore disattivato `match_invitations_enabled` e le viste usate dagli inviti.
-Fuori da Docker, pianifica il cron ogni 30 minuti.

@@ -13,7 +13,7 @@ use Amichiamoci\Models\{MatchInvitation, Sport};
 final class MatchInvitations
 {
     /** Spreads the invitations over the day, because Google limits them without publishing the limit. */
-    private const NEW_ENTRIES_PER_RUN = 5;
+    private const NEW_ENTRIES_PER_RUN = 9;
 
     /** @var array<int, string> Calendar identifiers to cancel, by match. */
     private array $cancelled = [];

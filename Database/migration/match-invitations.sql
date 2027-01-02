@@ -1,4 +1,6 @@
 -- Run from the repository root against an existing v3 database before updating the portal.
+-- Run event-invitations.sql first.
+-- In phpMyAdmin, where SOURCE is not available, run the contents of the file it names instead.
 SET NAMES utf8mb4 COLLATE utf8mb4_unicode_520_ci;
 
 -- There is no foreign key to `match`, because the calendar entry of a deleted match still has to be cancelled.

@@ -169,9 +169,9 @@ $run();
 $db->execute_query('UPDATE `match_invitation` SET `fingerprint` = NULL WHERE `match_id` = ?', [$match]);
 $id = $entry($match)['id'];
 check($run() === ['POST', 'GET', 'PUT'] && $entry($match)['id'] === $id && $run() === [], 'An interrupted creation must not be repeated.');
-$others = array_map($schedule, array_fill(0, 7, '30 HOUR'));
+$others = array_map($schedule, array_fill(0, 11, '30 HOUR'));
 $failure = 400;
-check(count($run()) === 7 && $log->hasErrorRecords(), 'An error on one match must not stop the others.');
+check(count($run()) === 11 && $log->hasErrorRecords(), 'An error on one match must not stop the others.');
 $failure = 403;
 try {
     $run();
@@ -181,7 +181,7 @@ try {
 }
 check($refused && count($requests) === 1, 'A usage limit must stop the run.');
 $failure = null;
-check($run() === array_fill(0, 5, 'POST') && $run() === ['POST', 'POST'] && $run() === [], 'New invitations must be spread over the runs.');
+check($run() === array_fill(0, 9, 'POST') && $run() === ['POST', 'POST'] && $run() === [], 'New invitations must be spread over the runs.');
 
 // Test address
 $real = $entries;

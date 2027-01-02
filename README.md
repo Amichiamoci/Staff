@@ -314,7 +314,7 @@ Il cron invita i giocatori delle due squadre a ogni partita con data e ora che i
 Gli invitati non vedono gli altri indirizzi e chi non ha un’email valida non riceve l’invito.
 A ogni esecuzione, il cron aggiorna le voci quando cambiano data, ora, campo o giocatori.
 Le voci delle partite eliminate, senza più data o ora, oppure assegnate a tavolino prima dell’inizio vengono annullate.
-Ogni esecuzione crea al massimo cinque nuove voci, per distribuire gli inviti nella giornata.
+Ogni esecuzione crea al massimo nove nuove voci, per distribuire gli inviti nella giornata.
 Se Google rifiuta una richiesta per i suoi limiti, il cron si ferma e riprende dall’esecuzione successiva.
 
 Gli inviti usano le stesse variabili `GOOGLE_CALENDAR_*` degli eventi, ma non il gruppo Google.

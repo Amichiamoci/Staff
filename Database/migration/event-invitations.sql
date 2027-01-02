@@ -1,4 +1,5 @@
 -- Run from the repository root against an existing v3 database before updating the portal.
+-- In phpMyAdmin, where SOURCE is not available, run the contents of the file it names instead.
 SET NAMES utf8mb4 COLLATE utf8mb4_unicode_520_ci;
 
 ALTER TABLE `edition`
