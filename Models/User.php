@@ -316,12 +316,17 @@ implements DbEntity
     /** Refreshes only account access flags without reloading cached model data. */
     public function RefreshAccessState(\mysqli $connection): bool
     {
+        // Require the backing session record to still exist, so that removing it
+        // (for example after a password change) ends the session on the next request.
         $result = $connection->execute_query(
-            'SELECT `is_admin`, `is_blocked` FROM `user` WHERE `id` = ?',
-            [$this->Id],
+            'SELECT `u`.`is_admin`
+             FROM `user` `u`
+                INNER JOIN `login_session` `s` ON `s`.`user_id` = `u`.`id` AND `s`.`id` = ?
+             WHERE `u`.`id` = ? AND `u`.`is_blocked` = 0',
+            [$this->SessionDbId, $this->Id],
         );
         $row = $result?->fetch_assoc();
-        if ($row === null || (bool)$row['is_blocked']) {
+        if ($row === null) {
             return false;
         }
         $this->Admin = (bool)$row['is_admin'];
@@ -451,6 +456,17 @@ implements DbEntity
         $ret = (bool)$result;
 
         $connection->next_result();
+
+        if ($ret) {
+            // End this account's other sessions, so a reset or recovery logs out existing devices.
+            // When loaded without an active session (SessionDbId 0, e.g. an admin reset or a recovery
+            // link) this removes every session; a self-service change keeps the current one.
+            $connection->execute_query(
+                'DELETE FROM `login_session`
+                 WHERE `user_id` = ? AND `id` <> ?',
+                [$this->Id, $this->SessionDbId],
+            );
+        }
         return $ret;
     }
 
