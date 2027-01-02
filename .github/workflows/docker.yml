@@ -50,7 +50,7 @@ jobs:
             ${{ env.DOCKER_USERNAME }}/${{ env.APP_NAME }}
           flavor: latest=false
           tags: |
-            type=raw,value=nighly,enable=${{ github.event_name == 'push' }}
+            type=raw,value=nightly,enable=${{ github.event_name == 'push' }}
             type=raw,value=latest,enable=${{ github.event_name == 'release' }}
             type=ref,event=tag,enable=${{ github.event_name == 'release' }}
           labels: |

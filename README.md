@@ -369,7 +369,7 @@ The application is available as `amichiamoci/staff` on Docker Hub and as `ghcr.i
 | --- | --- |
 | `:latest` | Image of the most recent published release. |
 | `:v1.2.3` | Image of a specific release, identified by its version number. |
-| `:nighly` | Development image with the latest changes, suitable for testing. |
+| `:nightly` | Development image with the latest changes, suitable for testing. |
 
 ## 📱 Installable application (PWA)
 
