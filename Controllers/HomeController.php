@@ -42,7 +42,7 @@ extends Controller
     }
 
 
-    /** Publishes the current edition's motto and status without login, even when the API is disabled. */
+    /** Publishes the current edition's motto and status without login. */
     public function status(): StatusCode
     {
         $edition = Edition::Current($this->DB);

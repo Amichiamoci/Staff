@@ -4,35 +4,9 @@ Use the Portal installation URL with paths such as `/api/edition` when the API i
 The examples use `https://staff.example.invalid/api`.
 Keep any installation prefix before `/api`, such as `/staff/api`.
 
-## Public status
-
-`GET /status` needs no token or login and works even when the API is disabled.
-It sits outside `/api`, as in `https://staff.example.invalid/status`, and pages on other sites can read it from the browser.
-
-```json
-{
-  "motto": "motto here",
-  "status": "Le iscrizioni sono aperte!",
-  "app_url": "https://app.example.invalid"
-}
-```
-
-`motto` is `null` when the current edition has none.
-`app_url` is present only when the `APP_URL` environment variable is set.
-`status` depends on the registration switch and on the number of participants in the current year's edition.
-
-| Registrations | Participants | `status` |
-| --- | --- | --- |
-| Open | Fewer than 100 | `Le iscrizioni sono aperte!` |
-| Open | 100 or more | `Oltre 150 persone sono già iscritti. Affrettati anche tu!`, rounded down to a multiple of 50 |
-| Closed | Fewer than 100 | `Amichiamoci 2026 è in lavorazione` |
-| Closed | 100 or more | `163 persone partecipano ad Amichiamoci 2026`, with the exact number |
-
-Without an edition for the current year, `motto` is `null` and registrations count as closed.
-
 ## Authentication and responses
 
-Send the active application token in the `App-Bearer` header on every request under `/api`.
+Send the active application token in the `App-Bearer` header on every request.
 Use HTTPS and make requests from the Web App backend.
 Every application key is trusted to assert verified OpenID identities across the shared account directory.
 Keep the OpenID branch server-side and never forward a browser-supplied `trusted_source`.
