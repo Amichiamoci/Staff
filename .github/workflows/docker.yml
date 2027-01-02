@@ -33,6 +33,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
+          submodules: true
           persist-credentials: false
 
       - name: Change repository owner to lowercase

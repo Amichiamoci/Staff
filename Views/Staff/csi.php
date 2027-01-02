@@ -2,6 +2,7 @@
 use Amichiamoci\Utils\Security;
 use Amichiamoci\Utils\ExternalAssets;
 
+assert(isset($P) && is_string($P), 'var $P not valid');
 assert(isset($participants) && is_array($participants), 'var $participants not valid');
 
 $amichiamoci_full_address = Security::LoadEnvironmentOrFromFile(
@@ -20,12 +21,23 @@ $csi_committee_code = Security::LoadEnvironmentOrFromFile(var: 'CODICE_COMITATO_
 $csi_organization_code = Security::LoadEnvironmentOrFromFile(var: 'CODICE_SOCIETA_CSI', default: '');
 
 ?>
-<h1>
-    Tesseramenti per C.S.I.
-</h1>
-<p class="ps-1 pe-1">
-    I valori che vengono riportati nelle tabelle rispecchiano le attuali iscrizioni registrate nel sistema.
-</p>
+<header class="d-flex flex-wrap align-items-center gap-3 mb-3">
+    <img
+        src="<?= $P ?>/images/loghi/csi/csi-livorno.svg"
+        width="118"
+        height="120"
+        alt="Centro Sportivo Italiano, Comitato di Livorno"
+        class="bg-white border rounded-3 p-2"
+    >
+    <div>
+        <h1>
+            Tesseramenti per C.S.I.
+        </h1>
+        <p class="mb-0">
+            I valori che vengono riportati nelle tabelle rispecchiano le attuali iscrizioni registrate nel sistema.
+        </p>
+    </div>
+</header>
 
 <button
     type="button"

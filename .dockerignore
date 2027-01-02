@@ -3,6 +3,8 @@ data
 ./.vscode
 ./vendor
 ./.git
+Public/images/loghi/.git
+Public/images/loghi/edizioni
 .env
 .env.*
 .gitignore

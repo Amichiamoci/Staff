@@ -1,0 +1,4 @@
+[submodule "Public/images/loghi"]
+	path = Public/images/loghi
+	url = https://github.com/Amichiamoci/Loghi.git
+	branch = main

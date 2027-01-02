@@ -73,7 +73,7 @@ $attendees = array_sum(array_column($totals, 'count'));
     type="button"
     id="event-export"
     data-title="Iscrizioni per <?= htmlspecialchars(mb_strtoupper($event['name'], 'UTF-8')) ?> <?= (int)$event['edition_year'] ?>"
-    data-logo="<?= $P ?>/images/banner/banner.svg"
+    data-logo="<?= $P ?>/images/loghi/banner/amichiamoci-banner.svg"
     class="btn btn-outline-primary mb-3"
     title="Scarica l’elenco delle iscrizioni in formato Excel"
 >

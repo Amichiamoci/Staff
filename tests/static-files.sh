@@ -31,7 +31,7 @@ printf '%s' "$manifest" | php -r '
     if ($m["id"] !== $scope || $m["scope"] !== $scope || $m["start_url"] !== $scope) exit(1);
     if ($m["display"] !== "standalone" || $m["prefer_related_applications"] !== false) exit(1);
 ' -- "$base"
-for endpoint in manifest.json worker.js offline.html images/logo/icon-192.png images/logo/icon-512.png images/logo/icon-maskable-512.png images/logo/icon-180.png images/logo/icon.svg; do
+for endpoint in manifest.json worker.js offline.html images/logo/icon-192.png images/logo/icon-512.png images/logo/icon-maskable-512.png images/logo/icon-180.png images/logo/icon.svg images/loghi/banner/amichiamoci-banner.svg images/loghi/csi/csi-livorno.svg images/loghi/oratori/logo-oratori.svg; do
     check_status "$endpoint" 200
 done
 curl -fsSI "$base/manifest.json" | grep -iq '^Content-Type: application/manifest+json'
