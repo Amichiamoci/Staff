@@ -268,9 +268,6 @@ Gli errori interni sono registrati in `data/log/errors.log` e nel log PHP, che i
 ### Configurazione generale
 
 Le modifiche agli interruttori in **Configurazione generale** vengono salvate singolarmente e automaticamente.
-Lo switch cron HTTP è disattivato per impostazione predefinita.
-Quando attivo, consente l’esecuzione di `script/cron.php` via HTTP senza autenticazione, se il server web espone quel percorso.
-Il cron è disponibile anche da CLI.
 
 ### 📧 Posta elettronica
 

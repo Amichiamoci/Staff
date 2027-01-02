@@ -15,7 +15,6 @@ assert(isset($recaptcha_enabled) && is_bool($recaptcha_enabled));
 assert(isset($api_enabled) && is_bool($api_enabled));
 assert(isset($email_tracking_enabled) && is_bool($email_tracking_enabled));
 assert(isset($session_cookie_secure) && is_bool($session_cookie_secure));
-assert(isset($cron_enable_http) && is_bool($cron_enable_http));
 assert(isset($match_invitations_enabled) && is_bool($match_invitations_enabled));
 assert(isset($login_providers) && is_array($login_providers));
 assert(isset($php_info) && is_string($php_info));
@@ -104,11 +103,6 @@ assert(isset($php_info) && is_string($php_info));
                             'Invita i giocatori alle partite con Google Calendar',
                             'Gli inviti partono due giorni prima e seguono le modifiche al calendario. Da spento, quelli già inviati non vengono più aggiornati.',
                             $match_invitations_enabled,
-                        ],
-                        'cron_enable_http' => [
-                            'Consenti esecuzione cron via HTTP',
-                            'Consente di avviare script/cron.php tramite HTTP senza autenticazione.',
-                            $cron_enable_http,
                         ],
                         'api_enabled' => [
                             'Abilita API',
